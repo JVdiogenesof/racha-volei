@@ -8,7 +8,8 @@ import { BirthdaysCard } from "@/components/BirthdaysCard";
 import { TodayBirthdayCard } from "@/components/TodayBirthdayCard";
 import { RecentTournamentChampionCard } from "@/components/RecentTournamentChampionCard";
 import { CopaHomeCard } from "@/components/CopaHomeCard";
-import { COPA_PATH, copaPaymentCta, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCopaHomeSummary } from "@/lib/copaVpa";
+import { COPA_PATH, copaDrawIsLive, copaPaymentCta, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCopaHomeSummary } from "@/lib/copaVpa";
+import { CopaDrawLiveCard } from "@/components/CopaDrawLiveCard";
 import { OrganizerPanel } from "@/components/OrganizerPanel";
 import { NicknamePromptCard } from "@/components/NicknamePromptCard";
 import { getRachaLevel } from "@/lib/rachaLevel";
@@ -302,8 +303,15 @@ export default async function HomePage() {
       ? await getHomeStats(supabase, community, birthdayProfiles ?? [], seasonScores, profile.id, todayStringInFortaleza()).catch(() => null)
       : null;
 
+  const copaDrawLive = copaSummary ? copaDrawIsLive(copaSummary.draw) : false;
+  const copaDrawPath = `${COPA_PATH}/sorteio`;
+
   return (
     <div className="space-y-3">
+      {copaSummary && copaDrawLive && (
+        <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
+      )}
+
       {profile.status === "approved" && (
         <NeonCard href="/ranking" solid label={myPosition !== null ? `Sua posição no Índice VPA: ${myPosition}º` : "Ver Índice VPA"} innerClassName="flex items-center gap-3 px-3.5 py-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white">
@@ -333,7 +341,7 @@ export default async function HomePage() {
 
       {copaSummary && (
         <CopaHomeCard
-          href={COPA_PATH}
+          href={copaDrawLive ? copaDrawPath : COPA_PATH}
           name={copaSummary.cup.name}
           finalDateLabel={cupFinalDateLabel(copaSummary.cup)}
           remaining={copaSummary.cup.final_date ? daysUntilInBrazil(copaSummary.cup.final_date) : null}

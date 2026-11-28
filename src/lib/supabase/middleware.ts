@@ -14,6 +14,9 @@ const PUBLIC_PATHS = [
   "/manifest.json",
   "/sw.js",
 ];
+/** Para onde levar depois do login (link aberto sem estar logado). */
+export const NEXT_PATH_COOKIE = "vpa_next";
+
 const ONBOARDING_PATHS = ["/cadastro", "/aguardando-aprovacao"];
 const RESERVE_PATH = "/lista-de-reserva";
 
@@ -52,7 +55,15 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    url.search = "";
+    const redirect = NextResponse.redirect(url);
+    // Link mandado no grupo (ex.: tela do sorteio): depois do login com o
+    // Google a pessoa volta para onde ia, não para o início.
+    const wanted = `${pathname}${request.nextUrl.search}`;
+    if (request.method === "GET" && pathname !== "/" && !pathname.startsWith("/api/")) {
+      redirect.cookies.set(NEXT_PATH_COOKIE, wanted, { path: "/", maxAge: 60 * 15, sameSite: "lax", httpOnly: true, secure: true });
+    }
+    return redirect;
   }
 
   if (user && !isPublic) {

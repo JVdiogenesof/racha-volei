@@ -105,12 +105,17 @@ export function confirmDeadlineFor(cup: Pick<Cup, "confirm_deadline" | "final_da
 export async function getCopaHomeSummary(supabase: SupabaseClient, community: Community, profileId: string) {
   const cup = await getUpcomingCup(supabase, community);
   if (!cup) return null;
-  const [{ count }, { data: mine }, { data: myConfirmation }] = await Promise.all([
+  const [{ count }, { data: mine }, { data: myConfirmation }, { count: teamCount }, { count: revealedCount }, { count: matchCount }] = await Promise.all([
     supabase.from("cup_qualified_players").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
     supabase.from("cup_qualified_players").select("id, added_at").eq("cup_id", cup.id).eq("profile_id", profileId).maybeSingle(),
     supabase.from("cup_confirmations").select("status").eq("cup_id", cup.id).eq("profile_id", profileId).maybeSingle(),
+    supabase.from("cup_teams").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
+    supabase.from("cup_team_members").select("id", { count: "exact", head: true }).eq("cup_id", cup.id).not("revealed_at", "is", null),
+    supabase.from("cup_matches").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
   ]);
-  return { cup, qualifiedCount: count ?? 0, iAmQualified: Boolean(mine), myDeadline: confirmDeadlineFor(cup, mine?.added_at as string | undefined), myConfirmation: (myConfirmation?.status as "confirmed" | "declined" | undefined) ?? null };
+  return {
+    cup,
+    draw: { hasTeams: (teamCount ?? 0) > 0, revealed: revealedCount ?? 0, finished: (matchCount ?? 0) > 0 }, qualifiedCount: count ?? 0, iAmQualified: Boolean(mine), myDeadline: confirmDeadlineFor(cup, mine?.added_at as string | undefined), myConfirmation: (myConfirmation?.status as "confirmed" | "declined" | undefined) ?? null };
 }
 
 /** Chamada de pagamento da Copa para o classificado que ainda não confirmou (tela de início). */
@@ -636,4 +641,19 @@ export async function releaseCupPlayerFromFinal(supabase: SupabaseClient, cupId:
 
 export async function lockCupPlayersIntoFinal(supabase: SupabaseClient, cupId: string, profileIds: string[]) {
   return lockIntoFinal(supabase, await getCup(supabase, cupId), profileIds);
+}
+
+/** Horário da live do sorteio dos times (hora de Fortaleza). */
+export const COPA_DRAW_LIVE_WINDOW = { start: "20:00", end: "20:15" };
+
+/**
+ * A tela de início destaca o sorteio das 20h às 20h15, e também enquanto a
+ * revelação já começou e ainda não terminou (se a live atrasar). Depois que
+ * os jogos são gerados (sorteio concluído) o destaque some.
+ */
+export function copaDrawIsLive(draw: { hasTeams: boolean; revealed: number; finished: boolean }, now = new Date()) {
+  if (!draw.hasTeams || draw.finished) return false;
+  if (draw.revealed > 0) return true;
+  const hhmm = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+  return hhmm >= COPA_DRAW_LIVE_WINDOW.start && hhmm < COPA_DRAW_LIVE_WINDOW.end;
 }
