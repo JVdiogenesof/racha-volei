@@ -644,10 +644,10 @@ export async function lockCupPlayersIntoFinal(supabase: SupabaseClient, cupId: s
 }
 
 /** Horário da live do sorteio dos times (hora de Fortaleza). */
-export const COPA_DRAW_LIVE_WINDOW = { start: "20:00", end: "20:15" };
+export const COPA_DRAW_LIVE_WINDOW = { start: "19:45", end: "20:15" };
 
 /**
- * A tela de início destaca o sorteio das 20h às 20h15, e também enquanto a
+ * A tela de início destaca o sorteio das 19h45 (aquecimento) às 20h15, e também enquanto a
  * revelação já começou e ainda não terminou (se a live atrasar). Depois que
  * os jogos são gerados (sorteio concluído) o destaque some.
  */

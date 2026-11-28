@@ -24,7 +24,7 @@ export function CopaDrawLiveCard({ href, name, started }: { href: string; name: 
           <div className="min-w-0 flex-1">
             <p className="copa-title text-2xl font-black uppercase leading-tight">Sorteio dos times</p>
             <p className="mt-0.5 text-sm text-white/85">
-              {started ? "Os times estão sendo revelados agora. Vem ver!" : "Começa já já. Entre para ver cada jogador sendo revelado."}
+              {started ? "Os times estão sendo revelados agora. Vem ver!" : "Começa às 20h. Entre agora para ver cada jogador sendo revelado."}
             </p>
           </div>
         </div>
