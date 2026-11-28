@@ -48,6 +48,7 @@ export function CopaSorteioAoVivo({
   initialMembers,
   isOrganizer,
   hasPlan,
+  hasFixtures,
   pool,
   readiness,
 }: {
@@ -61,6 +62,8 @@ export function CopaSorteioAoVivo({
   initialMembers: DrawMember[];
   isOrganizer: boolean;
   hasPlan: boolean;
+  /** Os jogos já foram criados (sorteio concluído de verdade). */
+  hasFixtures: boolean;
   pool: PoolPlayer[];
   /** Só o organizador: quantos já podem entrar no sorteio. */
   readiness: DrawReadinessView | null;
@@ -73,6 +76,7 @@ export function CopaSorteioAoVivo({
   const [rollFace, setRollFace] = useState<PoolPlayer | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [auto, setAuto] = useState(false);
+  const [fixtures, setFixtures] = useState(hasFixtures);
   const [busy, setBusy] = useState(false);
   const [big, setBig] = useState(false);
   const [plan, setPlan] = useState(hasPlan);
@@ -105,6 +109,8 @@ export function CopaSorteioAoVivo({
   const pots = Math.max(1, Math.ceil(total / numTeams));
   const done = placed.length >= total && total > 0 && !spot;
   const remaining = Math.max(0, total - placed.length);
+  // Com todos revelados mas sem jogos (falha na última escolha), o botão continua ativo para tentar de novo.
+  const finishedForGood = remaining === 0 && fixtures;
   const currentPot = spot ? spot.member.pot : Math.min(pots - 1, Math.floor(placed.length / numTeams));
   const lastPick = placed.at(-1) ?? null;
   const lastPickTeam = lastPick ? teams.find((team) => team.id === lastPick.team_id) : null;
@@ -115,6 +121,12 @@ export function CopaSorteioAoVivo({
     if (running.current) return;
     running.current = true;
     while (queue.current.length) {
+      // Atrasado (celular bloqueado, internet caiu): coloca os antigos direto nos
+      // times e anima só os mais recentes, para ficar junto com a live.
+      if (queue.current.length > 2) {
+        const late = queue.current.splice(0, queue.current.length - 1);
+        setPlaced((list) => [...list, ...late]);
+      }
       const member = queue.current.shift()!;
       setSpot({ member, phase: "rolling" });
       await sleep(ROLL_MS);
@@ -137,7 +149,12 @@ export function CopaSorteioAoVivo({
   useEffect(() => {
     const supabase = createClient();
     let stopped = false;
+    // Com internet lenta uma consulta antiga pode responder depois de uma nova;
+    // sem descartar a antiga, ela pareceria um sorteio refeito e duplicaria nomes.
+    let requested = 0;
+    let applied = 0;
     const tick = async () => {
+      const sequence = ++requested;
       if (teamsRef.current.some((team) => team.id.startsWith("preview-"))) {
         const { data: realTeams } = await supabase.from("cup_teams").select("id, slug, name, position").eq("cup_id", cupId).order("position");
         if (stopped) return;
@@ -152,7 +169,8 @@ export function CopaSorteioAoVivo({
         .eq("cup_id", cupId)
         .not("revealed_at", "is", null)
         .order("pick_order");
-      if (stopped || !data) return;
+      if (stopped || !data || sequence < applied) return;
+      applied = sequence;
       const rows = data as unknown as DrawMember[];
       if (rows.length < knownOrders.current.size) {
         // Sorteio refeito: recomeça limpo.
@@ -174,6 +192,32 @@ export function CopaSorteioAoVivo({
       window.clearInterval(id);
     };
   }, [cupId, playQueue]);
+
+  // Mantém a tela acesa enquanto o sorteio está no ar: se o celular de quem
+  // comanda bloquear, a revelação automática para. Sem suporte, segue normal.
+  const keepAwake = !done && (plan || placed.length > 0);
+  useEffect(() => {
+    if (!keepAwake || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) void next.release();
+        else lock = next;
+      } catch {
+        // Bateria fraca ou navegador sem permissão: só não segura a tela.
+      }
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release().catch(() => {});
+    };
+  }, [keepAwake]);
 
   // Canal ao vivo: quantas pessoas assistindo, reações de todo mundo e o
   // "revelou agora" do organizador. Se o canal falhar, o sorteio segue igual.
@@ -250,7 +294,10 @@ export function CopaSorteioAoVivo({
     if (!result) return;
     void channelRef.current?.send({ type: "broadcast", event: "tick", payload: {} });
     tickRef.current();
-    if (result.remaining === 0) setAuto(false);
+    if (result.remaining === 0) {
+      setAuto(false);
+      setFixtures(true);
+    }
   }, [runAction]);
 
   useEffect(() => {
@@ -563,10 +610,10 @@ export function CopaSorteioAoVivo({
               </div>
             ) : (
               <>
-                <button type="button" disabled={busy || remaining === 0} onClick={() => setAuto((value) => !value)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-300 px-4 text-sm font-black text-[#2a1760] disabled:opacity-50">
+                <button type="button" disabled={busy || finishedForGood} onClick={() => setAuto((value) => !value)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-300 px-4 text-sm font-black text-[#2a1760] disabled:opacity-50">
                   {auto ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />} {auto ? "Pausar" : placed.length ? "Continuar" : "Iniciar revelação"}
                 </button>
-                <button type="button" disabled={busy || auto || remaining === 0} onClick={() => void nextPick()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold disabled:opacity-50">
+                <button type="button" disabled={busy || auto || finishedForGood} onClick={() => void nextPick()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold disabled:opacity-50">
                   <SkipForward className="h-4 w-4" /> Próximo
                 </button>
                 <button
@@ -581,6 +628,7 @@ export function CopaSorteioAoVivo({
                       knownOrders.current = new Set();
                       setPlaced([]);
                       setPlan(false);
+                      setFixtures(false);
                       showToast(result.message);
                       router.refresh();
                     }

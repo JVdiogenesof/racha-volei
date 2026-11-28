@@ -225,7 +225,17 @@ export async function revealNextPick(supabase: SupabaseClient, cup: Cup) {
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!next) return { remaining: 0, finished: false };
+  if (!next) {
+    // Todos revelados mas sem jogos: a criação falhou na última escolha; tenta de novo.
+    const [{ count: members }, { count: matches }] = await Promise.all([
+      supabase.from("cup_team_members").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
+      supabase.from("cup_matches").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
+    ]);
+    if (!members || matches) return { remaining: 0, finished: false };
+    await createGroupFixtures(supabase, cup);
+    await notifyTeams(supabase, cup);
+    return { remaining: 0, finished: true };
+  }
 
   // Antes da primeira revelação, confere se os times salvos ainda batem com
   // quem está na Copa (desistência, substituto que ainda não pagou).

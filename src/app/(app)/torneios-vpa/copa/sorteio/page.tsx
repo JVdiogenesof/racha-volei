@@ -17,7 +17,7 @@ export default async function CopaSorteioPage() {
     return <p className="rounded-2xl border border-white/10 p-6 text-sm text-white/60">Nenhuma copa marcada por enquanto.</p>;
   }
 
-  const [{ data: teams }, { data: revealed }, { count: planned }, { data: qualifiedRows }, drawPool] = await Promise.all([
+  const [{ data: teams }, { data: revealed }, { count: planned }, { data: qualifiedRows }, drawPool, { count: matchCount }] = await Promise.all([
     supabase.from("cup_teams").select("id, slug, name, position").eq("cup_id", cup.id).order("position"),
     supabase.from("cup_team_members").select(MEMBER_SELECT).eq("cup_id", cup.id).not("revealed_at", "is", null).order("pick_order"),
     supabase.from("cup_team_members").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
@@ -26,6 +26,7 @@ export default async function CopaSorteioPage() {
       .select("profile_id, plays_as_setter, player:profiles!cup_qualified_players_profile_id_fkey(full_name, avatar_url, avatar_frame, is_setter)")
       .eq("cup_id", cup.id),
     profile.is_organizer ? getDrawPool(supabase, cup).catch(() => null) : Promise.resolve(null),
+    supabase.from("cup_matches").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
   ]);
 
   const members = ((revealed ?? []) as unknown as CupMember[]).map<DrawMember>((member) => ({
@@ -57,10 +58,13 @@ export default async function CopaSorteioPage() {
         cupName={cup.name}
         teams={shownTeams}
         teamSize={cup.team_size}
-        totalPicks={planned || cupCapacity(cup)}
+        // Para a plateia a contagem acima só enxerga os já revelados (regra do banco),
+        // então o total vem do formato da copa; o organizador enxerga o plano todo.
+        totalPicks={(profile.is_organizer && planned) || cupCapacity(cup)}
         initialMembers={members}
         isOrganizer={profile.is_organizer}
         hasPlan={(planned ?? 0) > 0}
+        hasFixtures={(matchCount ?? 0) > 0}
         pool={pool}
         readiness={drawPool?.readiness ?? null}
       />
