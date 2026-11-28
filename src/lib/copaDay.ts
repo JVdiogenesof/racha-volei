@@ -192,6 +192,28 @@ export async function saveManualDrawPlan(supabase: SupabaseClient, cup: Cup, tea
   return writeDrawPlan(supabase, cup, picks);
 }
 
+/** Recusa começar a revelação se os times salvos têm quem saiu da Copa ou deixam de fora quem confirmou. */
+async function assertPlanMatchesPool(supabase: SupabaseClient, cup: Cup) {
+  const [{ pool, readiness }, { data: members, error }] = await Promise.all([
+    getDrawPool(supabase, cup),
+    supabase.from("cup_team_members").select("profile_id").eq("cup_id", cup.id),
+  ]);
+  if (error) throw new Error(error.message);
+  const poolIds = new Set(pool.map((row) => row.profileId));
+  const planIds = new Set((members ?? []).map((row) => row.profile_id as string));
+  const gone = [...planIds].filter((id) => !poolIds.has(id));
+  const missing = [...poolIds].filter((id) => !planIds.has(id));
+  if (!gone.length && !missing.length) return;
+
+  const { data: people } = await supabase.from("profiles").select("id, full_name").in("id", [...gone, ...missing]);
+  const name = (id: string) => (people ?? []).find((row) => row.id === id)?.full_name ?? "um jogador";
+  const parts: string[] = [];
+  if (gone.length) parts.push(`${gone.map(name).join(", ")} está nos times salvos mas não está mais confirmado na Copa`);
+  if (missing.length) parts.push(`${missing.map(name).join(", ")} confirmou e não está em nenhum time`);
+  const short = readiness.ready < readiness.needed ? ` Hoje há ${readiness.ready} de ${readiness.needed} confirmados.` : "";
+  throw userError(`Os times salvos estão desatualizados: ${parts.join("; ")}.${short} Use "Editar times salvos" antes de começar.`);
+}
+
 /** Revela a próxima escolha. Ao revelar a última, a tabela de jogos é criada e os jogadores avisados. */
 export async function revealNextPick(supabase: SupabaseClient, cup: Cup) {
   const { data: next, error } = await supabase
@@ -204,6 +226,10 @@ export async function revealNextPick(supabase: SupabaseClient, cup: Cup) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!next) return { remaining: 0, finished: false };
+
+  // Antes da primeira revelação, confere se os times salvos ainda batem com
+  // quem está na Copa (desistência, substituto que ainda não pagou).
+  if (next.pick_order === 1) await assertPlanMatchesPool(supabase, cup);
 
   const { error: updateError } = await supabase
     .from("cup_team_members")
