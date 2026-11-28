@@ -15,7 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getActiveCommunity, COMMUNITY_INFO } from "@/lib/community";
-import { cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCupExcludedIds, getCupRankingQueue, getEventChampionIds, getFeaturedCup, missingSetterSlots, type Cup, type CupQualifiedSource } from "@/lib/copaVpa";
+import { confirmDeadlineFor, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCupExcludedIds, getCupRankingQueue, getEventChampionIds, getFeaturedCup, missingSetterSlots, type Cup, type CupQualifiedSource } from "@/lib/copaVpa";
 import { Avatar } from "@/components/Avatar";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmActionButton } from "@/components/ConfirmActionButton";
@@ -250,7 +250,7 @@ export default async function CopaVpaPage() {
           cupId={cup.id}
           cupName={cup.name}
           amount={cup.confirm_amount == null ? null : Number(cup.confirm_amount)}
-          deadline={cup.confirm_deadline}
+          deadline={confirmDeadlineFor(cup, myRow.added_at)}
           opensAt={cup.confirm_opens_at}
           status={myConfirmation?.status ?? null}
           source={myConfirmation?.payment_source ?? null}

@@ -23,6 +23,8 @@ export type Cup = {
   confirm_deadline: string | null;
   /** Quando a confirmação/pagamento abre; nulo = abre na hora. */
   confirm_opens_at: string | null;
+  /** Horário do primeiro jogo da final (HH:MM:SS). */
+  day_start?: string | null;
 };
 
 export type CupQualifiedSource = "champion" | "ranking" | "manual";
@@ -38,7 +40,7 @@ export type RankingCandidate = {
   eligible: boolean;
 };
 
-const CUP_COLUMNS = "id, community, name, final_date, qualifier_dates, num_teams, team_size, final_event_id, confirm_amount, confirm_deadline, confirm_opens_at";
+const CUP_COLUMNS = "id, community, name, final_date, qualifier_dates, num_teams, team_size, final_event_id, confirm_amount, confirm_deadline, confirm_opens_at, day_start";
 
 /** Dias corridos até a data, contando pelo calendário de Brasília. */
 export function daysUntilInBrazil(date: string) {
@@ -86,16 +88,29 @@ export async function getFeaturedCup(supabase: SupabaseClient, community: Commun
   return (latest as Cup | null) ?? null;
 }
 
+/**
+ * Prazo de confirmação de um classificado. Quem entrou como substituto depois
+ * do fim do prazo geral (desistência de última hora) pode pagar até o início
+ * da final; é a mesma regra de public.cup_confirm_closes_at no banco.
+ */
+export function confirmDeadlineFor(cup: Pick<Cup, "confirm_deadline" | "final_date" | "day_start">, addedAt: string | null | undefined) {
+  if (!cup.confirm_deadline || !cup.final_date || !addedAt) return cup.confirm_deadline;
+  const general = new Date(cup.confirm_deadline).getTime();
+  if (new Date(addedAt).getTime() < general) return cup.confirm_deadline;
+  const finalStart = new Date(`${cup.final_date}T${(cup.day_start ?? "00:00").slice(0, 5)}:00-03:00`).getTime();
+  return new Date(Math.max(general, finalStart)).toISOString();
+}
+
 /** Resumo da copa para o card da tela de início (só enquanto a final não passou). */
 export async function getCopaHomeSummary(supabase: SupabaseClient, community: Community, profileId: string) {
   const cup = await getUpcomingCup(supabase, community);
   if (!cup) return null;
   const [{ count }, { data: mine }, { data: myConfirmation }] = await Promise.all([
     supabase.from("cup_qualified_players").select("id", { count: "exact", head: true }).eq("cup_id", cup.id),
-    supabase.from("cup_qualified_players").select("id").eq("cup_id", cup.id).eq("profile_id", profileId).maybeSingle(),
+    supabase.from("cup_qualified_players").select("id, added_at").eq("cup_id", cup.id).eq("profile_id", profileId).maybeSingle(),
     supabase.from("cup_confirmations").select("status").eq("cup_id", cup.id).eq("profile_id", profileId).maybeSingle(),
   ]);
-  return { cup, qualifiedCount: count ?? 0, iAmQualified: Boolean(mine), myConfirmation: (myConfirmation?.status as "confirmed" | "declined" | undefined) ?? null };
+  return { cup, qualifiedCount: count ?? 0, iAmQualified: Boolean(mine), myDeadline: confirmDeadlineFor(cup, mine?.added_at as string | undefined), myConfirmation: (myConfirmation?.status as "confirmed" | "declined" | undefined) ?? null };
 }
 
 /** Chamada de pagamento da Copa para o classificado que ainda não confirmou (tela de início). */

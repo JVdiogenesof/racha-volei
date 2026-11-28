@@ -340,7 +340,7 @@ export default async function HomePage() {
           capacity={cupCapacity(copaSummary.cup)}
           qualifiedCount={copaSummary.qualifiedCount}
           iAmQualified={copaSummary.iAmQualified}
-          payment={copaSummary.iAmQualified ? copaPaymentCta(copaSummary.cup, copaSummary.myConfirmation) : null}
+          payment={copaSummary.iAmQualified ? copaPaymentCta({ ...copaSummary.cup, confirm_deadline: copaSummary.myDeadline }, copaSummary.myConfirmation) : null}
         />
       )}
 
