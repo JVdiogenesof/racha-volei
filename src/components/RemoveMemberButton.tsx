@@ -18,7 +18,7 @@ export function RemoveMemberButton({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   return (
     <button
@@ -38,7 +38,7 @@ export function RemoveMemberButton({
             showToast(`${fullName} foi removido(a) do grupo.`);
             router.refresh();
           } catch (err) {
-            showToast(actionErrorMessage(err, "Não foi possível remover."));
+            showError(actionErrorMessage(err, "Não foi possível remover."));
           }
         });
       }}

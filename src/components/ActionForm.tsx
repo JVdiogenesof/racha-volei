@@ -42,7 +42,7 @@ export function ActionForm({
    * um editor sem desmontar o formulário antes do toast aparecer. */
   onSuccess?: () => void;
 }) {
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -59,7 +59,7 @@ export function ActionForm({
         router.refresh();
         onSuccess?.();
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
+        showError(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

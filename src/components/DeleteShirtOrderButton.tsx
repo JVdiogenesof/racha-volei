@@ -20,7 +20,7 @@ export function DeleteShirtOrderButton({
 }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   return (
     <button
@@ -37,7 +37,7 @@ export function DeleteShirtOrderButton({
             showToast(`Pedido ${model} excluído.`);
             router.refresh();
           } catch (error) {
-            showToast(actionErrorMessage(error, "Não foi possível excluir o pedido."));
+            showError(actionErrorMessage(error, "Não foi possível excluir o pedido."));
           }
         });
       }}

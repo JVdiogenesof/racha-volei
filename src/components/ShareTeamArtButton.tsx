@@ -9,7 +9,7 @@ import { shareImageOrSave } from "@/lib/clientImageShare";
 
 export function ShareTeamArtButton({ eventId, teamId, teamName, mode }: { eventId: string; teamId: string; teamName: string; mode: "escalacao" | "resultado" }) {
   const [busy, setBusy] = useState(false);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const label = mode === "resultado" ? "Arte do resultado" : "Arte da escalação";
 
   async function handle() {
@@ -22,7 +22,7 @@ export function ShareTeamArtButton({ eventId, teamId, teamName, mode }: { eventI
       const result = await shareImageOrSave({ blob, filename: `time-${teamName.toLowerCase().replace(/\s+/g, "-")}-${mode}.png`, title: `Time ${teamName}`, text: `Time ${teamName} 🏐💜` });
       if (result === "saved") showToast("Arte salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível gerar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível gerar a arte."));
     } finally {
       setBusy(false);
     }

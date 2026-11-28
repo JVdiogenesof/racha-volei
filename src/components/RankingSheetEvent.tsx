@@ -33,7 +33,7 @@ export function RankingSheetEvent({
   setFlag: Action;
 }) {
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const [isPending, startTransition] = useTransition();
   // Valores mostrados na hora; o servidor confirma e a tela inteira se atualiza.
   const [view, setView] = useState(event.effective);
@@ -58,7 +58,7 @@ export function RankingSheetEvent({
         showToast("Ranking atualizado");
       } catch (error) {
         setView(previous);
-        showToast(actionErrorMessage(error, "Não foi possível ajustar."));
+        showError(actionErrorMessage(error, "Não foi possível ajustar."));
       }
     });
   }

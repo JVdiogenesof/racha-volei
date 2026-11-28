@@ -27,7 +27,7 @@ export function ConfirmActionButton({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   return (
     <button
@@ -44,7 +44,7 @@ export function ConfirmActionButton({
             showToast(result || successMessage);
             router.refresh();
           } catch (error) {
-            showToast(actionErrorMessage(error, "Não foi possível concluir a ação."));
+            showError(actionErrorMessage(error, "Não foi possível concluir a ação."));
           }
         });
       }}

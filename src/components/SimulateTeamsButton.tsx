@@ -26,7 +26,7 @@ export function SimulateTeamsButton({
 }) {
   const [teams, setTeams] = useState<SimulatedTeam[] | null>(null);
   const [isPending, startTransition] = useTransition();
-  const { showToast } = useToast();
+  const { showError } = useToast();
 
   useEffect(() => {
     if (!compact || !teams) return;
@@ -51,7 +51,7 @@ export function SimulateTeamsButton({
         const result = await action(eventId, previousSignature, fixedTeamProfileIds);
         setTeams(result);
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível simular os times."));
+        showError(actionErrorMessage(err, "Não foi possível simular os times."));
       }
     });
   }

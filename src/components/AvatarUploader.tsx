@@ -35,7 +35,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   useEffect(() => {
     if (!picked) return;
@@ -71,7 +71,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
       setOffset({ x: 0, y: 0 });
       setPicked(next);
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível abrir essa imagem."));
+      showError(actionErrorMessage(error, "Não foi possível abrir essa imagem."));
     } finally {
       if (input.current) input.current.value = "";
     }
@@ -108,7 +108,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
         setPicked(null);
         showToast("Foto atualizada! 📸");
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível trocar a foto."));
+        showError(actionErrorMessage(error, "Não foi possível trocar a foto."));
       }
     });
   }
@@ -119,7 +119,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
         const result = await resetAvatarToGoogle();
         showToast(result.ok ? "Voltou para a foto da sua conta Google." : result.error);
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível voltar a foto."));
+        showError(actionErrorMessage(error, "Não foi possível voltar a foto."));
       }
     });
   }

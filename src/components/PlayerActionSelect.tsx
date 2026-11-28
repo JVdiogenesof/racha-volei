@@ -40,7 +40,7 @@ export function PlayerActionSelect({
   unassignedConfirmed: { profileId: string; fullName: string }[];
   compact?: boolean;
 }) {
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -85,7 +85,7 @@ export function PlayerActionSelect({
         }
         router.refresh();
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
+        showError(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

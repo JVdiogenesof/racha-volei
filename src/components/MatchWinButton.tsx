@@ -21,7 +21,7 @@ export function MatchWinButton({
   teamId: string;
   teamNumber: number;
 }) {
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [celebrating, setCelebrating] = useState(false);
@@ -39,7 +39,7 @@ export function MatchWinButton({
         setTimeout(() => setCelebrating(false), 700);
         router.refresh();
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
+        showError(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

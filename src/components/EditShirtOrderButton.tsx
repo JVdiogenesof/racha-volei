@@ -27,7 +27,7 @@ export function EditShirtOrderButton({ order, fullName, action }: {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   return <>
     <button type="button" onClick={() => setOpen(true)} aria-label={`Editar pedido de ${fullName}`}
@@ -56,7 +56,7 @@ export function EditShirtOrderButton({ order, fullName, action }: {
               setOpen(false);
               router.refresh();
             } catch (error) {
-              showToast(actionErrorMessage(error, "Não foi possível editar o pedido."));
+              showError(actionErrorMessage(error, "Não foi possível editar o pedido."));
             }
           });
         }}>

@@ -42,7 +42,7 @@ export function NormalMatchRecorder({
   const [scoreB, setScoreB] = useState("");
   const [undoingId, setUndoingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const router = useRouter();
   const labels = new Map(teams.map((team) => [team.id, team.name]));
   const hints = new Map(teams.map((team) => [team.id, team.hint ?? null]));
@@ -67,7 +67,7 @@ export function NormalMatchRecorder({
         setScoreB("");
         router.refresh();
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível registrar o confronto."));
+        showError(actionErrorMessage(error, "Não foi possível registrar o confronto."));
       }
     });
   }
@@ -83,7 +83,7 @@ export function NormalMatchRecorder({
         showToast("Confronto desfeito.");
         router.refresh();
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível desfazer o confronto."));
+        showError(actionErrorMessage(error, "Não foi possível desfazer o confronto."));
       } finally {
         setUndoingId(null);
       }

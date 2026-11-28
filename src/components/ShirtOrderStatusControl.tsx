@@ -17,7 +17,7 @@ export function ShirtOrderStatusControl({ orderId, status, hasPayment, label, ac
 }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   return <label className="mt-3 block text-xs text-white/60">
     Andamento do pedido
     <span className="mt-1 flex items-center gap-2">
@@ -29,7 +29,7 @@ export function ShirtOrderStatusControl({ orderId, status, hasPayment, label, ac
           data.set("status", event.target.value);
           startTransition(async () => {
             try { await action(data); showToast("Andamento atualizado!"); router.refresh(); }
-            catch (error) { showToast(actionErrorMessage(error, "Não foi possível atualizar.")); }
+            catch (error) { showError(actionErrorMessage(error, "Não foi possível atualizar.")); }
           });
         }}>
         {(Object.entries(SHIRT_ORDER_STATUS_LABELS) as [ShirtOrderStatus, string][]).map(([value, text]) =>

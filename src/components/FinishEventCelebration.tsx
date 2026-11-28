@@ -18,7 +18,7 @@ export function FinishEventCelebration({ eventId, confirmedCount, totalMatches, 
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   function finish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,7 +29,7 @@ export function FinishEventCelebration({ eventId, confirmedCount, totalMatches, 
         showToast("Racha finalizado!");
         setOpen(true);
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível finalizar o racha."));
+        showError(actionErrorMessage(error, "Não foi possível finalizar o racha."));
       }
     });
   }

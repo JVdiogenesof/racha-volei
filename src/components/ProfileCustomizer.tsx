@@ -38,7 +38,7 @@ export function ProfileCustomizer({
   const [draft, setDraft] = useState<Draft>(current);
   const [section, setSection] = useState<"frame" | "banner" | "effect">("frame");
   const [pending, startTransition] = useTransition();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   const dirty = draft.frame !== saved.frame || draft.banner !== saved.banner || draft.effect !== saved.effect;
   // Dá pra testar qualquer item na prévia; só não dá pra salvar o que está bloqueado.
@@ -61,7 +61,7 @@ export function ProfileCustomizer({
         setSaved(draft);
         showToast("Visual do perfil salvo! 💜");
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível salvar."));
+        showError(actionErrorMessage(error, "Não foi possível salvar."));
       }
     });
   }

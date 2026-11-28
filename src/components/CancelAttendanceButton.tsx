@@ -18,7 +18,7 @@ export function CancelAttendanceButton({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   function handleClick() {
     const confirmed = window.confirm(
@@ -36,7 +36,7 @@ export function CancelAttendanceButton({
         showToast("Você marcou que não vai mais.");
         router.refresh();
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
+        showError(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

@@ -17,7 +17,7 @@ async function fetchFinalResultArt(eventId: string) {
 
 export function ShareFinalResultArtButton({ eventId, eventDate }: { eventId: string; eventDate: string }) {
   const [busyAction, setBusyAction] = useState<"share" | "save" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const filename = `resultado-final-${eventDate}.png`;
 
   async function handleShare() {
@@ -31,7 +31,7 @@ export function ShareFinalResultArtButton({ eventId, eventDate }: { eventId: str
       });
       if (result === "saved") showToast("Arte do resultado salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte do resultado."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte do resultado."));
     } finally {
       setBusyAction(null);
     }
@@ -43,7 +43,7 @@ export function ShareFinalResultArtButton({ eventId, eventDate }: { eventId: str
       saveImageBlob(await fetchFinalResultArt(eventId), filename);
       showToast("Arte do resultado salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível salvar a arte do resultado."));
+      showError(actionErrorMessage(error, "Não foi possível salvar a arte do resultado."));
     } finally {
       setBusyAction(null);
     }

@@ -17,7 +17,7 @@ async function fetchMvpArt(eventId: string) {
 
 export function ShareMvpArtButton({ eventId, eventDate }: { eventId: string; eventDate: string }) {
   const [busyAction, setBusyAction] = useState<"share" | "save" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const filename = `destaques-racha-${eventDate}.png`;
 
   async function handleShare() {
@@ -31,7 +31,7 @@ export function ShareMvpArtButton({ eventId, eventDate }: { eventId: string; eve
       });
       if (result === "saved") showToast("Arte dos destaques salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte dos destaques."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte dos destaques."));
     } finally {
       setBusyAction(null);
     }
@@ -43,7 +43,7 @@ export function ShareMvpArtButton({ eventId, eventDate }: { eventId: string; eve
       saveImageBlob(await fetchMvpArt(eventId), filename);
       showToast("Arte dos destaques salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível salvar a arte dos destaques."));
+      showError(actionErrorMessage(error, "Não foi possível salvar a arte dos destaques."));
     } finally {
       setBusyAction(null);
     }

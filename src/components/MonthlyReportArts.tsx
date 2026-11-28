@@ -34,7 +34,7 @@ function filename(monthKey: string, art: ArtId) {
 
 export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   async function shareOne(art: ArtId) {
     setBusy(`share-${art}`);
@@ -47,7 +47,7 @@ export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
       });
       if (result === "saved") showToast("Arte salva no aparelho.");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
     } finally {
       setBusy(null);
     }
@@ -59,7 +59,7 @@ export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
       saveImageBlob(await fetchArt(monthKey, art), filename(monthKey, art));
       showToast("Arte salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível salvar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível salvar a arte."));
     } finally {
       setBusy(null);
     }
@@ -82,7 +82,7 @@ export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
       blobs.forEach((blob, index) => saveImageBlob(blob, filename(monthKey, ARTS[index].id)));
       showToast("As cinco artes foram salvas no aparelho.");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível gerar o pacote de artes."));
+      showError(actionErrorMessage(error, "Não foi possível gerar o pacote de artes."));
     } finally {
       setBusy(null);
     }

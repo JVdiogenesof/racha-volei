@@ -63,7 +63,7 @@ export function SharePlayerCard({
   featuredBadges,
 }: Props) {
   const [busyAction, setBusyAction] = useState<"share" | "download" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   async function handleShare() {
     setBusyAction("share");
@@ -77,7 +77,7 @@ export function SharePlayerCard({
       });
       if (result === "saved") showToast("Cartão salvo no aparelho! Agora é só compartilhar.");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar seu cartão."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar seu cartão."));
     } finally {
       setBusyAction(null);
     }
@@ -89,7 +89,7 @@ export function SharePlayerCard({
       saveImageBlob(await fetchCardImage(), "meu-cartao-volei-por-amor.png");
       showToast("Seu cartão foi salvo no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível baixar seu cartão."));
+      showError(actionErrorMessage(error, "Não foi possível baixar seu cartão."));
     } finally {
       setBusyAction(null);
     }

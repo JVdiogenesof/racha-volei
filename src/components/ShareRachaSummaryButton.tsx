@@ -15,7 +15,7 @@ async function fetchSummaryImage(eventId: string) {
 
 export function ShareRachaSummaryButton({ eventId, eventDate }: { eventId: string; eventDate: string }) {
   const [busyAction, setBusyAction] = useState<"share" | "download" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   async function handleShare() {
     setBusyAction("share");
@@ -29,7 +29,7 @@ export function ShareRachaSummaryButton({ eventId, eventDate }: { eventId: strin
       });
       if (result === "saved") showToast("A arte foi salva no aparelho. Agora é só enviar ou postar.");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
     } finally {
       setBusyAction(null);
     }
@@ -41,7 +41,7 @@ export function ShareRachaSummaryButton({ eventId, eventDate }: { eventId: strin
       saveImageBlob(await fetchSummaryImage(eventId), `resumo-racha-${eventDate}.png`);
       showToast("Arte salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível baixar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível baixar a arte."));
     } finally {
       setBusyAction(null);
     }

@@ -22,7 +22,7 @@ export function BadgeShowcase({
   const [featured, setFeatured] = useState<string[]>(featuredIds.filter((id) => earned.some((item) => item.badge_id === id)));
   const [selected, setSelected] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   const earnedById = new Map(earned.map((item) => [item.badge_id, item]));
   const catalogById = new Map(catalog.map((badge) => [badge.id, badge]));
@@ -43,7 +43,7 @@ export function BadgeShowcase({
         showToast(next.includes(id) ? "Medalha em destaque no seu cartão! 🏅" : "Medalha removida do destaque.");
       } catch (error) {
         setFeatured(previous);
-        showToast(actionErrorMessage(error, "Não foi possível salvar."));
+        showError(actionErrorMessage(error, "Não foi possível salvar."));
       }
     });
   }

@@ -20,7 +20,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(true);
   const [pending, startTransition] = useTransition();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   const catalogById = new Map(catalog.map((badge) => [badge.id, badge]));
   const filtered = useMemo(() => {
@@ -49,7 +49,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
         setPicked(new Set());
         setNote("");
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível entregar."));
+        showError(actionErrorMessage(error, "Não foi possível entregar."));
       }
     });
   }
@@ -61,7 +61,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
         await revokeBadge(id);
         showToast("Medalha retirada.");
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível retirar."));
+        showError(actionErrorMessage(error, "Não foi possível retirar."));
       }
     });
   }
@@ -74,7 +74,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
         if (badgeId === badge.id) setBadgeId(catalog.find((item) => item.id !== badge.id)?.id ?? "");
         showToast("Medalha apagada.");
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível apagar."));
+        showError(actionErrorMessage(error, "Não foi possível apagar."));
       }
     });
   }
@@ -178,7 +178,7 @@ function NewBadgeForm({ onCreated }: { onCreated: (id: string) => void }) {
   const [kind, setKind] = useState<BadgeKind>("event");
   const [color, setColor] = useState<BadgeColor>("amber");
   const [pending, startTransition] = useTransition();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   function create() {
     startTransition(async () => {
@@ -190,7 +190,7 @@ function NewBadgeForm({ onCreated }: { onCreated: (id: string) => void }) {
         setDescription("");
         setOpen(false);
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível criar."));
+        showError(actionErrorMessage(error, "Não foi possível criar."));
       }
     });
   }

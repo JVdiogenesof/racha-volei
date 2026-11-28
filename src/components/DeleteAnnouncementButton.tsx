@@ -16,7 +16,7 @@ export function DeleteAnnouncementButton({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   return (
     <button
@@ -31,7 +31,7 @@ export function DeleteAnnouncementButton({
             showToast("Aviso removido.");
             router.refresh();
           } catch (e) {
-            showToast(actionErrorMessage(e, "Não foi possível remover o aviso."));
+            showError(actionErrorMessage(e, "Não foi possível remover o aviso."));
           }
         });
       }}

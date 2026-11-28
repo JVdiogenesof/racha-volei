@@ -17,7 +17,7 @@ async function fetchTeamsArt(eventId: string) {
 
 export function ShareTeamsArtButton({ eventId, eventDate, compact = false }: { eventId: string; eventDate: string; compact?: boolean }) {
   const [busyAction, setBusyAction] = useState<"share" | "save" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const filename = `times-racha-${eventDate}.png`;
 
   async function handleShare() {
@@ -31,7 +31,7 @@ export function ShareTeamsArtButton({ eventId, eventDate, compact = false }: { e
       });
       if (result === "saved") showToast("Arte dos times salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte dos times."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte dos times."));
     } finally {
       setBusyAction(null);
     }
@@ -43,7 +43,7 @@ export function ShareTeamsArtButton({ eventId, eventDate, compact = false }: { e
       saveImageBlob(await fetchTeamsArt(eventId), filename);
       showToast("Arte dos times salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível salvar a arte dos times."));
+      showError(actionErrorMessage(error, "Não foi possível salvar a arte dos times."));
     } finally {
       setBusyAction(null);
     }

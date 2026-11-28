@@ -21,7 +21,7 @@ export function RankingAdjustControl({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showError } = useToast();
 
   function adjust(delta: number) {
     const formData = new FormData();
@@ -33,7 +33,7 @@ export function RankingAdjustControl({
         await action(formData);
         router.refresh();
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível ajustar."));
+        showError(actionErrorMessage(err, "Não foi possível ajustar."));
       }
     });
   }

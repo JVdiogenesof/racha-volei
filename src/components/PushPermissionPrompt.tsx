@@ -29,7 +29,7 @@ function recentlyDismissed() {
 export function PushPermissionPrompt() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +83,7 @@ export function PushPermissionPrompt() {
       setOpen(false);
       showToast("Notificações ativadas!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível ativar as notificações."));
+      showError(actionErrorMessage(error, "Não foi possível ativar as notificações."));
     } finally {
       setBusy(false);
     }

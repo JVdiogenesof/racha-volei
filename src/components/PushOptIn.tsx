@@ -13,7 +13,7 @@ type Status = "checking" | "unsupported" | "denied" | "off" | "on";
 export function PushOptIn() {
   const [status, setStatus] = useState<Status>("checking");
   const [busy, setBusy] = useState(false);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   useEffect(() => {
     async function check() {
@@ -56,7 +56,7 @@ export function PushOptIn() {
       setStatus("on");
       showToast("Notificações ativadas!");
     } catch (err) {
-      showToast(actionErrorMessage(err, "Não deu pra ativar as notificações."));
+      showError(actionErrorMessage(err, "Não deu pra ativar as notificações."));
     } finally {
       setBusy(false);
     }
@@ -73,7 +73,7 @@ export function PushOptIn() {
       setStatus("off");
       showToast("Notificações desativadas.");
     } catch (err) {
-      showToast(actionErrorMessage(err, "Não deu pra desativar as notificações."));
+      showError(actionErrorMessage(err, "Não deu pra desativar as notificações."));
     } finally {
       setBusy(false);
     }

@@ -10,7 +10,7 @@ import { shareImageOrSave } from "@/lib/clientImageShare";
 /** Gera a imagem do comprovante "Minha vaga" e abre o compartilhar do celular (ou baixa, no computador). */
 export function SaveReceiptImageButton({ eventId }: { eventId: string }) {
   const [busy, setBusy] = useState(false);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   async function handleClick() {
     setBusy(true);
@@ -25,7 +25,7 @@ export function SaveReceiptImageButton({ eventId }: { eventId: string }) {
       });
       if (result === "saved") showToast("Imagem salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível gerar a imagem."));
+      showError(actionErrorMessage(error, "Não foi possível gerar a imagem."));
     } finally {
       setBusy(false);
     }

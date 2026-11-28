@@ -18,7 +18,7 @@ export function UndoFinalButton({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   return (
     <button
@@ -40,7 +40,7 @@ export function UndoFinalButton({
             showToast("Final e disputa de 3º lugar desfeitas.");
             router.refresh();
           } catch (err) {
-            showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
+            showError(actionErrorMessage(err, "Não foi possível concluir a ação."));
           }
         });
       }}

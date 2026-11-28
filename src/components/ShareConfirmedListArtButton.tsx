@@ -18,7 +18,7 @@ async function fetchConfirmedListImage(eventId: string) {
 
 export function ShareConfirmedListArtButton({ eventId, eventDate, compact = false }: { eventId: string; eventDate: string; compact?: boolean }) {
   const [busyAction, setBusyAction] = useState<"share" | "download" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   async function handleShare() {
     setBusyAction("share");
@@ -32,7 +32,7 @@ export function ShareConfirmedListArtButton({ eventId, eventDate, compact = fals
       });
       if (result === "saved") showToast("Arte salva no aparelho! Agora é só postar nos Stories.");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
     } finally {
       setBusyAction(null);
     }
@@ -44,7 +44,7 @@ export function ShareConfirmedListArtButton({ eventId, eventDate, compact = fals
       saveImageBlob(await fetchConfirmedListImage(eventId), `confirmados-racha-${eventDate}.png`);
       showToast("Arte dos confirmados salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível baixar a arte."));
+      showError(actionErrorMessage(error, "Não foi possível baixar a arte."));
     } finally {
       setBusyAction(null);
     }

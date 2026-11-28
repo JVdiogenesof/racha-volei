@@ -13,7 +13,7 @@ export function ShirtPaymentButton({ profileId, orderIds, fullName, payment, act
 }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   return <div className="flex flex-wrap gap-2" aria-label={"Pagamento de " + fullName}>
     {(["pending", "half", "paid"] as const).map((status) => <button key={status} type="button"
       disabled={pending || payment === status} aria-pressed={payment === status}
@@ -26,7 +26,7 @@ export function ShirtPaymentButton({ profileId, orderIds, fullName, payment, act
         orderIds.forEach((id) => data.append("orderId", id));
         startTransition(async () => {
           try { await action(data); showToast("Pagamento atualizado!"); router.refresh(); }
-          catch (error) { showToast(actionErrorMessage(error, "Não foi possível atualizar.")); }
+          catch (error) { showError(actionErrorMessage(error, "Não foi possível atualizar.")); }
         });
       }}>{SHIRT_PAYMENT_LABELS[status]}</button>)}
     {pending && <Loader2 aria-label="Salvando pagamento" className="h-4 w-4 animate-spin" />}

@@ -16,7 +16,7 @@ export function CancelTeamsButton({
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   function cancelTeams() {
     const confirmed = window.confirm(
@@ -32,7 +32,7 @@ export function CancelTeamsButton({
         showToast("Times cancelados. Você pode gerar uma nova formação quando quiser.");
         router.refresh();
       } catch (error) {
-        showToast(actionErrorMessage(error, "Não foi possível cancelar os times."));
+        showError(actionErrorMessage(error, "Não foi possível cancelar os times."));
       }
     });
   }

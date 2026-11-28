@@ -18,7 +18,7 @@ export function AddToTeamSelect({
   teamId: string;
   players: { profileId: string; fullName: string; status: "confirmed" | "interested" }[];
 }) {
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -37,7 +37,7 @@ export function AddToTeamSelect({
         showToast("Jogador adicionado no time!");
         router.refresh();
       } catch (err) {
-        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
+        showError(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

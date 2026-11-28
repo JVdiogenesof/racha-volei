@@ -17,7 +17,7 @@ async function fetchConfrontationsArt(eventId: string) {
 
 export function ShareConfrontationsArtButton({ eventId, eventDate, compact = false }: { eventId: string; eventDate: string; compact?: boolean }) {
   const [busyAction, setBusyAction] = useState<"share" | "save" | null>(null);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
   const filename = `confrontos-racha-${eventDate}.png`;
 
   async function handleShare() {
@@ -31,7 +31,7 @@ export function ShareConfrontationsArtButton({ eventId, eventDate, compact = fal
       });
       if (result === "saved") showToast("Arte dos confrontos salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte dos confrontos."));
+      showError(actionErrorMessage(error, "Não foi possível compartilhar a arte dos confrontos."));
     } finally {
       setBusyAction(null);
     }
@@ -43,7 +43,7 @@ export function ShareConfrontationsArtButton({ eventId, eventDate, compact = fal
       saveImageBlob(await fetchConfrontationsArt(eventId), filename);
       showToast("Arte dos confrontos salva no aparelho!");
     } catch (error) {
-      showToast(actionErrorMessage(error, "Não foi possível salvar a arte dos confrontos."));
+      showError(actionErrorMessage(error, "Não foi possível salvar a arte dos confrontos."));
     } finally {
       setBusyAction(null);
     }

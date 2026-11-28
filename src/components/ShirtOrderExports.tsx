@@ -53,7 +53,7 @@ function ModelExports({ orders, community, model, filter }: {
   const communityLabel = "Quadra";
   const [busy, setBusy] = useState<"share" | "download" | null>(null);
   const [copied, setCopied] = useState(false);
-  const { showToast } = useToast();
+  const { showToast, showError } = useToast();
 
   function downloadCsv() {
     const escape = (value: string | number) => {
@@ -105,14 +105,14 @@ function ModelExports({ orders, community, model, filter }: {
     try {
       const result = await shareImageOrSave({ blob: await getImage(), filename: `${filename}.png`, title: `Camisas VPA · ${modelLabel} · ${communityLabel}`, text: `Pedidos de ${modelLabel} · ${communityLabel} 👕💜` });
       if (result === "saved") showToast("Arte salva no aparelho!");
-    } catch (error) { showToast(actionErrorMessage(error, "Não foi possível compartilhar.")); }
+    } catch (error) { showError(actionErrorMessage(error, "Não foi possível compartilhar.")); }
     finally { setBusy(null); }
   }
 
   async function downloadArt() {
     setBusy("download");
     try { saveImageBlob(await getImage(), `${filename}.png`); showToast("Arte salva no aparelho!"); }
-    catch (error) { showToast(actionErrorMessage(error, "Não foi possível baixar.")); }
+    catch (error) { showError(actionErrorMessage(error, "Não foi possível baixar.")); }
     finally { setBusy(null); }
   }
 
