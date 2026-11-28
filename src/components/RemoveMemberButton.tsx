@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { UserX, Loader2 } from "lucide-react";
@@ -36,7 +38,7 @@ export function RemoveMemberButton({
             showToast(`${fullName} foi removido(a) do grupo.`);
             router.refresh();
           } catch (err) {
-            showToast(err instanceof Error ? err.message : "Não foi possível remover.");
+            showToast(actionErrorMessage(err, "Não foi possível remover."));
           }
         });
       }}

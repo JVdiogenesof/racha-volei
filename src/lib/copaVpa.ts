@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
 import { sendPushToProfiles } from "@/lib/push";
+import { userError } from "@/lib/userError";
 
 export const COPA_PATH = "/torneios-vpa/copa";
 
@@ -306,7 +307,7 @@ async function releaseFromFinal(supabase: SupabaseClient, cup: Cup, profileIds: 
 async function getCup(supabase: SupabaseClient, cupId: string): Promise<Cup> {
   const { data, error } = await supabase.from("cups").select(CUP_COLUMNS).eq("id", cupId).maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error("Copa não encontrada.");
+  if (!data) throw userError("Copa não encontrada.");
   return data as Cup;
 }
 

@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -21,12 +23,12 @@ export async function setMvp(formData: FormData) {
     .eq("id", eventId)
     .maybeSingle();
   if (event?.status !== "finished") {
-    throw new Error("Só dá pra escolher o Jogador Destaque depois que o racha for finalizado.");
+    throw userError("Só dá pra escolher o Jogador Destaque depois que o racha for finalizado.");
   }
 
   const otherSlotValue = slot === "1" ? event.mvp_profile_id_2 : event.mvp_profile_id;
   if (otherSlotValue === profileId) {
-    throw new Error("Essa pessoa já foi escolhida como o outro Jogador Destaque desse racha.");
+    throw userError("Essa pessoa já foi escolhida como o outro Jogador Destaque desse racha.");
   }
 
   const { data: attendanceRows } = await supabase
@@ -35,11 +37,11 @@ export async function setMvp(formData: FormData) {
     .eq("event_id", eventId);
   const myAttendance = attendanceRows?.find((a) => a.profile_id === profileId);
   if (myAttendance?.status !== "confirmed") {
-    throw new Error("O Jogador Destaque precisa ser alguém confirmado nesse racha.");
+    throw userError("O Jogador Destaque precisa ser alguém confirmado nesse racha.");
   }
 
   const { error } = await supabase.from("events").update({ [column]: profileId }).eq("id", eventId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   const { data: destaqueProfile } = await supabase.from("profiles").select("full_name").eq("id", profileId).maybeSingle();
   const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR");
@@ -68,7 +70,7 @@ export async function clearMvp(formData: FormData) {
   const column = SLOT_COLUMN[slot];
 
   const { error } = await supabase.from("events").update({ [column]: null }).eq("id", eventId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/mvp`);
   revalidatePath(`/racha/${eventId}/resumo`);
   revalidatePath("/ranking");

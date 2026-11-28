@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -11,7 +13,7 @@ export async function toggleContacted(formData: FormData) {
   const contacted = String(formData.get("contacted")) === "true";
 
   const { error } = await supabase.from("reserve_list").update({ contacted }).eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/reserva");
 }
 
@@ -21,7 +23,7 @@ export async function removeFromReserveList(formData: FormData) {
   const id = String(formData.get("id"));
 
   const { error } = await supabase.from("reserve_list").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/reserva");
 }
 
@@ -32,14 +34,14 @@ export async function inviteToEvent(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
 
   if (!eventId) {
-    throw new Error("Escolha um racha pra chamar essa pessoa.");
+    throw userError("Escolha um racha pra chamar essa pessoa.");
   }
 
   const { error } = await supabase.rpc("invite_reserve_to_event", {
     p_reserve_entry_id: reserveEntryId,
     p_event_id: eventId,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath("/admin/reserva");
   revalidatePath(`/racha/${eventId}/confirmar`);
@@ -53,7 +55,7 @@ export async function promoteReserveToMember(formData: FormData) {
   const { error } = await supabase.rpc("promote_reserve_to_member", {
     p_reserve_entry_id: reserveEntryId,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath("/admin/reserva");
   revalidatePath("/jogadores");
@@ -70,12 +72,12 @@ export async function makeGuestPermanent(formData: FormData) {
     .select("id")
     .eq("auth_user_id", profileId)
     .maybeSingle();
-  if (lookupError) throw new Error(lookupError.message);
-  if (!entry) throw new Error("Pessoa não encontrada na lista de reserva.");
+  if (lookupError) throw userError(lookupError.message);
+  if (!entry) throw userError("Pessoa não encontrada na lista de reserva.");
   const { error } = await supabase.rpc("promote_reserve_to_member", {
     p_reserve_entry_id: entry.id,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath("/admin/reserva");
   revalidatePath("/jogadores");
@@ -92,6 +94,6 @@ export async function endGuestAccess(formData: FormData) {
     .update({ status: "visitor", guest_for_event_id: null, approved_by: null })
     .eq("id", profileId)
     .eq("status", "guest");
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/reserva");
 }

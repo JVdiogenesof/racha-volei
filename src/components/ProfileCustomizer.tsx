@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useMemo, useState, useTransition } from "react";
 import { Check, Frame, ImageIcon, Lock, RotateCcw, Save, Sparkles } from "lucide-react";
 import { Avatar } from "./Avatar";
@@ -59,7 +61,7 @@ export function ProfileCustomizer({
         setSaved(draft);
         showToast("Visual do perfil salvo! 💜");
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível salvar.");
+        showToast(actionErrorMessage(error, "Não foi possível salvar."));
       }
     });
   }

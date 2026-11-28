@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -21,14 +23,14 @@ const CUP_SELECT =
 async function loadCup(cupId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.from("cups").select(CUP_SELECT).eq("id", cupId).maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Copa não encontrada.");
+  if (error) throw userError(error.message);
+  if (!data) throw userError("Copa não encontrada.");
   return { supabase, cup: data as Cup };
 }
 
 function cupIdOf(formData: FormData) {
   const value = String(formData.get("cupId") ?? "").trim();
-  if (!value) throw new Error("Copa não informada.");
+  if (!value) throw userError("Copa não informada.");
   return value;
 }
 
@@ -95,10 +97,10 @@ export async function saveDrawPlan(formData: FormData): Promise<DrawActionResult
     try {
       teams = JSON.parse(String(formData.get("teams") ?? ""));
     } catch {
-      throw new Error("Times inválidos.");
+      throw userError("Times inválidos.");
     }
     if (!Array.isArray(teams) || teams.some((team) => !Array.isArray(team) || team.some((id) => typeof id !== "string"))) {
-      throw new Error("Times inválidos.");
+      throw userError("Times inválidos.");
     }
     const total = await saveManualDrawPlan(supabase, cup, teams as string[][]);
     refresh();
@@ -119,7 +121,7 @@ export async function resetDraw(formData: FormData): Promise<DrawActionResult> {
   return guarded(async () => {
     const { supabase, cup } = await loadCup(cupIdOf(formData));
     const { error } = await supabase.from("cup_teams").delete().eq("cup_id", cup.id);
-    if (error) throw new Error(error.message);
+    if (error) throw userError(error.message);
     refresh();
     return { ok: true, message: "Sorteio e jogos apagados." };
   });
@@ -132,7 +134,7 @@ export async function saveScore(formData: FormData) {
   const scoreA = Number(formData.get("scoreA"));
   const scoreB = Number(formData.get("scoreB"));
   if (!matchId || !Number.isInteger(scoreA) || !Number.isInteger(scoreB) || scoreA < 0 || scoreB < 0 || scoreA > 99 || scoreB > 99) {
-    throw new Error("Informe um placar válido.");
+    throw userError("Informe um placar válido.");
   }
   await saveCupScore(supabase, cup, matchId, scoreA, scoreB);
   refresh();

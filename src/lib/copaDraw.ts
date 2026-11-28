@@ -1,3 +1,5 @@
+import { userError } from "@/lib/userError";
+
 /**
  * Regras puras do dia da Copa VPA: identidade dos times, sorteio em potes
  * equilibrado, tabela de jogos e classificação. Sem acesso a banco, para
@@ -54,7 +56,7 @@ export function planDraw(
   random: () => number = Math.random,
 ): DrawPick[] {
   if (players.length !== numTeams * teamSize) {
-    throw new Error(`Para sortear são necessários ${numTeams * teamSize} jogadores confirmados (há ${players.length}).`);
+    throw userError(`Para sortear são necessários ${numTeams * teamSize} jogadores confirmados (há ${players.length}).`);
   }
 
   const bySetter = [...players].filter((player) => player.isSetter).sort((a, b) => b.strength - a.strength);

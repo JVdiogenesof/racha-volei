@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState, useTransition } from "react";
 import { RotateCcw, Swords, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -65,7 +67,7 @@ export function NormalMatchRecorder({
         setScoreB("");
         router.refresh();
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível registrar o confronto.");
+        showToast(actionErrorMessage(error, "Não foi possível registrar o confronto."));
       }
     });
   }
@@ -81,7 +83,7 @@ export function NormalMatchRecorder({
         showToast("Confronto desfeito.");
         router.refresh();
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível desfazer o confronto.");
+        showToast(actionErrorMessage(error, "Não foi possível desfazer o confronto."));
       } finally {
         setUndoingId(null);
       }

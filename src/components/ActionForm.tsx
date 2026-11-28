@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "./Toast";
@@ -57,7 +59,7 @@ export function ActionForm({
         router.refresh();
         onSuccess?.();
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Não foi possível concluir a ação.");
+        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock3, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -113,7 +115,7 @@ export function PixReservationButton({
           } catch (interestError) {
             // Em produção o Next esconde o texto do erro da action, então
             // uma mensagem que não é nossa é tratada como falha técnica.
-            const message = interestError instanceof Error ? interestError.message : "";
+            const message = actionErrorMessage(interestError, "");
             const ours = /inscri|racha|responder/i.test(message) && !/server component/i.test(message);
             setPhase(ours ? { kind: "blocked", message } : { kind: "failure", message: "Não conseguimos registrar seu pedido." });
             router.refresh();

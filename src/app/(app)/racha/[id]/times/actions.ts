@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -20,26 +22,26 @@ async function ensureTeamHasSpace(supabase: SupabaseClient, teamId: string) {
     .select("generation_id")
     .eq("id", teamId)
     .maybeSingle();
-  if (teamError) throw new Error(teamError.message);
-  if (!team) throw new Error("Time não encontrado.");
+  if (teamError) throw userError(teamError.message);
+  if (!team) throw userError("Time não encontrado.");
 
   const [{ data: generation, error: generationError }, { count, error: countError }] = await Promise.all([
     supabase.from("team_generations").select("event_id").eq("id", team.generation_id).maybeSingle(),
     supabase.from("team_members").select("id", { count: "exact", head: true }).eq("team_id", teamId),
   ]);
-  if (generationError) throw new Error(generationError.message);
-  if (countError) throw new Error(countError.message);
-  if (!generation) throw new Error("Geração de times não encontrada.");
+  if (generationError) throw userError(generationError.message);
+  if (countError) throw userError(countError.message);
+  if (!generation) throw userError("Geração de times não encontrada.");
 
   const { data: event, error: eventError } = await supabase
     .from("events")
     .select("team_size")
     .eq("id", generation.event_id)
     .maybeSingle();
-  if (eventError) throw new Error(eventError.message);
-  if (!event) throw new Error("Racha não encontrado.");
+  if (eventError) throw userError(eventError.message);
+  if (!event) throw userError("Racha não encontrado.");
   if ((count ?? 0) >= event.team_size) {
-    throw new Error(`Esse ${event.team_size === 3 ? "trio" : event.team_size === 4 ? "quarteto" : "sexteto"} já está completo.`);
+    throw userError(`Esse ${event.team_size === 3 ? "trio" : event.team_size === 4 ? "quarteto" : "sexteto"} já está completo.`);
   }
 
   return { eventId: generation.event_id, generationId: team.generation_id };
@@ -55,9 +57,9 @@ export async function generateTeams(formData: FormData) {
     .select("date, num_teams, team_size, max_players, official_list_open, is_pre_torneio, is_mini_torneio, status")
     .eq("id", eventId)
     .maybeSingle();
-  if (!event) throw new Error("Racha não encontrado.");
+  if (!event) throw userError("Racha não encontrado.");
   if (event.status === "finished" || event.status === "cancelled") {
-    throw new Error("Esse racha não aceita uma nova geração de times.");
+    throw userError("Esse racha não aceita uma nova geração de times.");
   }
   const { data: existingGeneration, error: generationError } = await supabase
     .from("team_generations")
@@ -66,13 +68,13 @@ export async function generateTeams(formData: FormData) {
     .order("generated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (generationError) throw new Error(generationError.message);
+  if (generationError) throw userError(generationError.message);
 
   // Depois que os times existem, o organizador ainda pode refazê-los mesmo
   // com a lista fechada. Isso é necessário para corrigir uma mudança antes
   // do primeiro placar; os bloqueios de resultados abaixo continuam valendo.
   if (!event.official_list_open && !existingGeneration) {
-    throw new Error("Abra a lista oficial antes de gerar os times.");
+    throw userError("Abra a lista oficial antes de gerar os times.");
   }
 
   if (event.is_pre_torneio || event.is_mini_torneio) {
@@ -82,7 +84,7 @@ export async function generateTeams(formData: FormData) {
       .eq("event_id", eventId)
       .not("score_a", "is", null);
     if (playedCount) {
-      throw new Error(
+      throw userError(
         'Já tem placar lançado nesse torneio. Use "Reiniciar fase de grupos" antes de gerar os times de novo.',
       );
     }
@@ -93,7 +95,7 @@ export async function generateTeams(formData: FormData) {
       .eq("event_id", eventId)
       .not("loser_team_id", "is", null);
     if (confrontationCount) {
-      throw new Error("Desfaça os confrontos registrados antes de gerar novos times.");
+      throw userError("Desfaça os confrontos registrados antes de gerar novos times.");
     }
   }
 
@@ -103,7 +105,7 @@ export async function generateTeams(formData: FormData) {
     .eq("event_id", eventId)
     .eq("status", "confirmed");
 
-  if (!confirmed?.length) throw new Error("Nenhum jogador confirmado ainda.");
+  if (!confirmed?.length) throw userError("Nenhum jogador confirmado ainda.");
   const { data: setterOverrideRows } = await supabase
     .from("event_setter_overrides")
     .select("profile_id, is_setter")
@@ -111,7 +113,7 @@ export async function generateTeams(formData: FormData) {
   const setterOverrides = await withConfirmedSetterSpots(supabase, eventId, new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])));
   const teamCapacity = event.num_teams * event.team_size;
   if (confirmed.length > teamCapacity) {
-    throw new Error(
+    throw userError(
       `Há ${confirmed.length} confirmados, mas ${event.num_teams} times desse formato comportam no máximo ${teamCapacity}.`,
     );
   }
@@ -144,7 +146,7 @@ export async function generateTeams(formData: FormData) {
     .insert({ event_id: eventId, generated_by: organizer.id })
     .select("id")
     .single();
-  if (genError) throw new Error(genError.message);
+  if (genError) throw userError(genError.message);
 
   const { data: teamRows, error: teamsError } = await supabase
     .from("teams")
@@ -152,7 +154,7 @@ export async function generateTeams(formData: FormData) {
       result.map((t, index) => ({ generation_id: generation.id, team_number: t.teamNumber, name: teamNames[index] })),
     )
     .select("id, team_number, name");
-  if (teamsError) throw new Error(teamsError.message);
+  if (teamsError) throw userError(teamsError.message);
 
   const teamIdByNumber = new Map(teamRows.map((t) => [t.team_number, t.id]));
   const memberRows = result.flatMap((t) =>
@@ -163,7 +165,7 @@ export async function generateTeams(formData: FormData) {
   );
 
   const { error: membersError } = await supabase.from("team_members").insert(memberRows);
-  if (membersError) throw new Error(membersError.message);
+  if (membersError) throw userError(membersError.message);
 
   if (event.is_pre_torneio) {
     // Sem placar lançado (checado acima), então é seguro limpar e recriar
@@ -174,12 +176,12 @@ export async function generateTeams(formData: FormData) {
     const { error: matchesError } = await supabase
       .from("tournament_matches")
       .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
-    if (matchesError) throw new Error(matchesError.message);
+    if (matchesError) throw userError(matchesError.message);
   } else if (event.is_mini_torneio) {
     // A tabela do mini torneio é criada pelo organizador na aba Confrontos.
     // Ao gerar times novos, uma tabela antiga ainda sem placar deixa de valer.
     const { error: clearMatchesError } = await supabase.from("tournament_matches").delete().eq("event_id", eventId);
-    if (clearMatchesError) throw new Error(clearMatchesError.message);
+    if (clearMatchesError) throw userError(clearMatchesError.message);
   }
 
   await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId);
@@ -198,17 +200,17 @@ export async function cancelTeams(formData: FormData) {
   await requireOrganizer();
   const supabase = await createClient();
   const eventId = String(formData.get("eventId"));
-  if (!eventId) throw new Error("Racha não informado.");
+  if (!eventId) throw userError("Racha não informado.");
 
   const { data: event, error: eventError } = await supabase
     .from("events")
     .select("status")
     .eq("id", eventId)
     .maybeSingle();
-  if (eventError) throw new Error(eventError.message);
-  if (!event) throw new Error("Racha não encontrado.");
+  if (eventError) throw userError(eventError.message);
+  if (!event) throw userError("Racha não encontrado.");
   if (event.status === "finished" || event.status === "cancelled") {
-    throw new Error("Não é possível cancelar os times de um racha encerrado.");
+    throw userError("Não é possível cancelar os times de um racha encerrado.");
   }
 
   const [{ count: recordedWins, error: winsError }, { count: recordedScores, error: scoresError }] =
@@ -220,20 +222,20 @@ export async function cancelTeams(formData: FormData) {
         .eq("event_id", eventId)
         .or("score_a.not.is.null,score_b.not.is.null"),
     ]);
-  if (winsError) throw new Error(winsError.message);
-  if (scoresError) throw new Error(scoresError.message);
+  if (winsError) throw userError(winsError.message);
+  if (scoresError) throw userError(scoresError.message);
   if ((recordedWins ?? 0) > 0 || (recordedScores ?? 0) > 0) {
-    throw new Error("Já existem resultados registrados. Desfaça os confrontos ou placares antes de cancelar os times.");
+    throw userError("Já existem resultados registrados. Desfaça os confrontos ou placares antes de cancelar os times.");
   }
 
   const { error: matchesError } = await supabase.from("tournament_matches").delete().eq("event_id", eventId);
-  if (matchesError) throw new Error(matchesError.message);
+  if (matchesError) throw userError(matchesError.message);
 
   const { error: generationsError } = await supabase.from("team_generations").delete().eq("event_id", eventId);
-  if (generationsError) throw new Error(generationsError.message);
+  if (generationsError) throw userError(generationsError.message);
 
   const { error: statusError } = await supabase.from("events").update({ status: "open" }).eq("id", eventId);
-  if (statusError) throw new Error(statusError.message);
+  if (statusError) throw userError(statusError.message);
 
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/times`);
@@ -259,7 +261,7 @@ export async function simulateTeams(eventId: string, previousSignature?: string,
   const supabase = await createClient();
 
   const { data: event } = await supabase.from("events").select("num_teams, team_size").eq("id", eventId).maybeSingle();
-  if (!event) throw new Error("Racha não encontrado.");
+  if (!event) throw userError("Racha não encontrado.");
 
   const { data: confirmed } = await supabase
     .from("attendance")
@@ -267,7 +269,7 @@ export async function simulateTeams(eventId: string, previousSignature?: string,
     .eq("event_id", eventId)
     .eq("status", "confirmed");
 
-  if (!confirmed?.length) throw new Error("Nenhum jogador confirmado ainda pra simular.");
+  if (!confirmed?.length) throw userError("Nenhum jogador confirmado ainda pra simular.");
   const { data: setterOverrideRows } = await supabase
     .from("event_setter_overrides")
     .select("profile_id, is_setter")
@@ -275,7 +277,7 @@ export async function simulateTeams(eventId: string, previousSignature?: string,
   const setterOverrides = await withConfirmedSetterSpots(supabase, eventId, new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])));
   const teamCapacity = event.num_teams * event.team_size;
   if (confirmed.length > teamCapacity) {
-    throw new Error(`Esse formato comporta no máximo ${teamCapacity} jogadores.`);
+    throw userError(`Esse formato comporta no máximo ${teamCapacity} jogadores.`);
   }
 
   const [{ selfByProfile, organizerByProfile }, weights] = await Promise.all([
@@ -302,7 +304,7 @@ export async function simulateTeams(eventId: string, previousSignature?: string,
   const fixedIds = fixedTeamProfileIds?.length ? fixedTeamProfileIds : undefined;
   if (fixedIds) {
     const missing = fixedIds.filter((id) => !players.some((p) => p.profileId === id));
-    if (missing.length) throw new Error("Algum jogador do time fixo não está confirmado nesse racha.");
+    if (missing.length) throw userError("Algum jogador do time fixo não está confirmado nesse racha.");
   }
 
   // Cada simulação começa por uma nova escalação equilibrada. Caso o sorteio
@@ -340,10 +342,10 @@ export async function addToTeam(formData: FormData) {
   const teamId = String(formData.get("teamId"));
   const profileId = String(formData.get("profileId"));
 
-  if (!eventId || !teamId || !profileId) throw new Error("Escolha uma pessoa para completar o time.");
+  if (!eventId || !teamId || !profileId) throw userError("Escolha uma pessoa para completar o time.");
 
   const teamContext = await ensureTeamHasSpace(supabase, teamId);
-  if (teamContext.eventId !== eventId) throw new Error("Esse time não pertence ao racha informado.");
+  if (teamContext.eventId !== eventId) throw userError("Esse time não pertence ao racha informado.");
 
   const [{ data: generationTeams, error: teamsError }, { data: attendance, error: attendanceError }] = await Promise.all([
     supabase.from("teams").select("id").eq("generation_id", teamContext.generationId),
@@ -354,10 +356,10 @@ export async function addToTeam(formData: FormData) {
       .eq("profile_id", profileId)
       .maybeSingle(),
   ]);
-  if (teamsError) throw new Error(teamsError.message);
-  if (attendanceError) throw new Error(attendanceError.message);
+  if (teamsError) throw userError(teamsError.message);
+  if (attendanceError) throw userError(attendanceError.message);
   if (!attendance || (attendance.status !== "confirmed" && attendance.status !== "interested")) {
-    throw new Error("Essa pessoa precisa estar confirmada ou na lista de interessados.");
+    throw userError("Essa pessoa precisa estar confirmada ou na lista de interessados.");
   }
 
   const generationTeamIds = (generationTeams ?? []).map((team) => team.id);
@@ -367,8 +369,8 @@ export async function addToTeam(formData: FormData) {
       .select("id", { count: "exact", head: true })
       .eq("profile_id", profileId)
       .in("team_id", generationTeamIds);
-    if (existingError) throw new Error(existingError.message);
-    if (existingCount) throw new Error("Essa pessoa já está em outro time desta geração.");
+    if (existingError) throw userError(existingError.message);
+    if (existingCount) throw userError("Essa pessoa já está em outro time desta geração.");
   }
 
   if (attendance.status === "interested") {
@@ -376,14 +378,14 @@ export async function addToTeam(formData: FormData) {
       p_event_id: eventId,
       p_profile_id: profileId,
     });
-    if (confirmationError) throw new Error(confirmationError.message);
+    if (confirmationError) throw userError(confirmationError.message);
   }
 
   // Pra completar um time que ficou com menos gente (ex: alguém saiu e ainda
   // não tinha substituto) sem precisar "substituir" ninguém que já está lá.
   const { error } = await supabase.from("team_members").insert({ team_id: teamId, profile_id: profileId });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/confirmar`);
   revalidatePath(`/racha/${eventId}/times`);
@@ -401,8 +403,8 @@ export async function moveMember(formData: FormData) {
     .select("team_id")
     .eq("id", teamMemberId)
     .maybeSingle();
-  if (currentMemberError) throw new Error(currentMemberError.message);
-  if (!currentMember) throw new Error("Jogador não encontrado no time.");
+  if (currentMemberError) throw userError(currentMemberError.message);
+  if (!currentMember) throw userError("Jogador não encontrado no time.");
   if (currentMember.team_id === targetTeamId) return;
 
   await ensureTeamHasSpace(supabase, targetTeamId);
@@ -412,7 +414,7 @@ export async function moveMember(formData: FormData) {
     .update({ team_id: targetTeamId })
     .eq("id", teamMemberId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
 }
 
@@ -429,18 +431,18 @@ export async function swapMembers(formData: FormData) {
     .from("team_members")
     .select("id, team_id")
     .in("id", [memberIdA, memberIdB]);
-  if (fetchError) throw new Error(fetchError.message);
+  if (fetchError) throw userError(fetchError.message);
 
   const a = rows?.find((r) => r.id === memberIdA);
   const b = rows?.find((r) => r.id === memberIdB);
-  if (!a || !b) throw new Error("Jogador não encontrado.");
-  if (a.team_id === b.team_id) throw new Error("Esses dois jogadores já estão no mesmo time.");
+  if (!a || !b) throw userError("Jogador não encontrado.");
+  if (a.team_id === b.team_id) throw userError("Esses dois jogadores já estão no mesmo time.");
 
   const { error: e1 } = await supabase.from("team_members").update({ team_id: b.team_id }).eq("id", a.id);
-  if (e1) throw new Error(e1.message);
+  if (e1) throw userError(e1.message);
 
   const { error: e2 } = await supabase.from("team_members").update({ team_id: a.team_id }).eq("id", b.id);
-  if (e2) throw new Error(e2.message);
+  if (e2) throw userError(e2.message);
 
   revalidatePath(`/racha/${eventId}/times`);
 }
@@ -458,7 +460,7 @@ export async function replaceMember(formData: FormData) {
   // existirem) — aqui só troca o dono do lugar que já existe no time.
   const { error } = await supabase.from("team_members").update({ profile_id: newProfileId }).eq("id", teamMemberId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
 }
 
@@ -473,7 +475,7 @@ export async function removeFromTeam(formData: FormData) {
   // "substituir", só sobra tirar ela do time mesmo.
   const { error } = await supabase.from("team_members").delete().eq("id", teamMemberId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
 }
 
@@ -487,14 +489,14 @@ export async function recordNormalMatch(formData: FormData) {
   const scoreB = Number(formData.get("scoreB"));
 
   if (!eventId || !teamAId || !teamBId) {
-    throw new Error("Escolha os dois times do confronto.");
+    throw userError("Escolha os dois times do confronto.");
   }
-  if (teamAId === teamBId) throw new Error("Escolha dois times diferentes.");
+  if (teamAId === teamBId) throw userError("Escolha dois times diferentes.");
   if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA < 0 || scoreB < 0) {
-    throw new Error("Placar inválido.");
+    throw userError("Placar inválido.");
   }
   if (scoreA === scoreB) {
-    throw new Error("Vôlei não empata — os placares não podem ser iguais.");
+    throw userError("Vôlei não empata — os placares não podem ser iguais.");
   }
   const winnerTeamId = scoreA > scoreB ? teamAId : teamBId;
 
@@ -508,25 +510,25 @@ export async function recordNormalMatch(formData: FormData) {
       .limit(1)
       .maybeSingle(),
   ]);
-  if (!event) throw new Error("Racha não encontrado.");
+  if (!event) throw userError("Racha não encontrado.");
   if (event.is_pre_torneio || event.is_mini_torneio) {
-    throw new Error("Use a tabela automática para registrar os confrontos deste torneio.");
+    throw userError("Use a tabela automática para registrar os confrontos deste torneio.");
   }
-  if (!generation) throw new Error("Gere os times antes de registrar um confronto.");
+  if (!generation) throw userError("Gere os times antes de registrar um confronto.");
 
   const { data: selectedTeams } = await supabase
     .from("teams")
     .select("id")
     .eq("generation_id", generation.id)
     .in("id", [teamAId, teamBId]);
-  if (selectedTeams?.length !== 2) throw new Error("Escolha dois times da geração atual.");
+  if (selectedTeams?.length !== 2) throw userError("Escolha dois times da geração atual.");
 
   const loserTeamId = winnerTeamId === teamAId ? teamBId : teamAId;
   const { data: memberRows, error: memberError } = await supabase
     .from("team_members")
     .select("team_id, profile_id")
     .in("team_id", [winnerTeamId, loserTeamId]);
-  if (memberError) throw new Error(memberError.message);
+  if (memberError) throw userError(memberError.message);
 
   const winningProfileIds = (memberRows ?? [])
     .filter((member) => member.team_id === winnerTeamId)
@@ -535,7 +537,7 @@ export async function recordNormalMatch(formData: FormData) {
     .filter((member) => member.team_id === loserTeamId)
     .map((member) => member.profile_id);
   if (!winningProfileIds.length || !losingProfileIds.length) {
-    throw new Error("Os dois times precisam ter jogadores antes do confronto.");
+    throw userError("Os dois times precisam ter jogadores antes do confronto.");
   }
 
   const winnerScore = Math.max(scoreA, scoreB);
@@ -551,7 +553,7 @@ export async function recordNormalMatch(formData: FormData) {
     loser_score: loserScore,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath("/ranking");
   revalidatePath("/jogadores");
@@ -573,11 +575,11 @@ export async function undoNormalMatch(formData: FormData) {
 
   const event = confrontation?.events as unknown as { is_pre_torneio: boolean; is_mini_torneio: boolean } | null;
   if (!confrontation?.loser_team_id || event?.is_pre_torneio || event?.is_mini_torneio) {
-    throw new Error("Confronto normal não encontrado.");
+    throw userError("Confronto normal não encontrado.");
   }
 
   const { error } = await supabase.from("match_wins").delete().eq("id", confrontation.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath("/ranking");
   revalidatePath("/jogadores");
@@ -603,24 +605,24 @@ export async function generateMiniTournamentSchedule(formData: FormData) {
       .limit(1)
       .maybeSingle(),
   ]);
-  if (eventError) throw new Error(eventError.message);
-  if (generationError) throw new Error(generationError.message);
-  if (!event?.is_mini_torneio) throw new Error("Esse racha não está configurado como mini torneio.");
+  if (eventError) throw userError(eventError.message);
+  if (generationError) throw userError(generationError.message);
+  if (!event?.is_mini_torneio) throw userError("Esse racha não está configurado como mini torneio.");
   if (event.status === "finished" || event.status === "cancelled") {
-    throw new Error("Esse racha não aceita uma nova tabela de jogos.");
+    throw userError("Esse racha não aceita uma nova tabela de jogos.");
   }
-  if (!generation) throw new Error("Gere os times antes de criar a tabela de jogos.");
+  if (!generation) throw userError("Gere os times antes de criar a tabela de jogos.");
 
   const [{ data: teamRows, error: teamsError }, { count: existingCount, error: matchesError }] = await Promise.all([
     supabase.from("teams").select("id").eq("generation_id", generation.id).order("team_number"),
     supabase.from("tournament_matches").select("id", { count: "exact", head: true }).eq("event_id", eventId),
   ]);
-  if (teamsError) throw new Error(teamsError.message);
-  if (matchesError) throw new Error(matchesError.message);
-  if ((existingCount ?? 0) > 0) throw new Error("A tabela desse mini torneio já foi gerada.");
+  if (teamsError) throw userError(teamsError.message);
+  if (matchesError) throw userError(matchesError.message);
+  if ((existingCount ?? 0) > 0) throw userError("A tabela desse mini torneio já foi gerada.");
 
   const teamIds = (teamRows ?? []).map((team) => team.id);
-  if (teamIds.length < 4) throw new Error("O mini torneio precisa de pelo menos 4 times.");
+  if (teamIds.length < 4) throw userError("O mini torneio precisa de pelo menos 4 times.");
   const pairs = generateRoundRobinPairs(teamIds);
   const { error } = await supabase.from("tournament_matches").insert(
     pairs.map(([teamAId, teamBId]) => ({
@@ -630,7 +632,7 @@ export async function generateMiniTournamentSchedule(formData: FormData) {
       stage: "group",
     })),
   );
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/times`);
 }
@@ -679,7 +681,7 @@ async function maybeCreateFinal(supabase: SupabaseClient, eventId: string) {
   if (!toInsert.length) return;
 
   const { error } = await supabase.from("tournament_matches").insert(toInsert);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }
 
 /**
@@ -733,10 +735,10 @@ export async function recordTournamentMatchScore(formData: FormData) {
   const scoreB = Number(formData.get("scoreB"));
 
   if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA < 0 || scoreB < 0) {
-    throw new Error("Placar inválido.");
+    throw userError("Placar inválido.");
   }
   if (scoreA === scoreB) {
-    throw new Error("Vôlei não empata — os placares não podem ser iguais.");
+    throw userError("Vôlei não empata — os placares não podem ser iguais.");
   }
 
   const [{ data: match, error: matchError }, { data: event, error: eventError }] = await Promise.all([
@@ -752,11 +754,11 @@ export async function recordTournamentMatchScore(formData: FormData) {
       .eq("id", eventId)
       .maybeSingle(),
   ]);
-  if (matchError) throw new Error(matchError.message);
-  if (eventError) throw new Error(eventError.message);
-  if (!match) throw new Error("Confronto não encontrado.");
+  if (matchError) throw userError(matchError.message);
+  if (eventError) throw userError(eventError.message);
+  if (!match) throw userError("Confronto não encontrado.");
   if (!event || (!event.is_pre_torneio && !event.is_mini_torneio)) {
-    throw new Error("Esse racha não usa a tabela de torneio.");
+    throw userError("Esse racha não usa a tabela de torneio.");
   }
   if (event.is_mini_torneio && match.stage === "final") {
     const { data: bottomMatch, error: bottomMatchError } = await supabase
@@ -765,9 +767,9 @@ export async function recordTournamentMatchScore(formData: FormData) {
       .eq("event_id", eventId)
       .eq("stage", "third_place")
       .maybeSingle();
-    if (bottomMatchError) throw new Error(bottomMatchError.message);
+    if (bottomMatchError) throw userError(bottomMatchError.message);
     if (!bottomMatch || bottomMatch.score_a == null || bottomMatch.score_b == null) {
-      throw new Error("Registre primeiro o jogo dos dois últimos antes da final.");
+      throw userError("Registre primeiro o jogo dos dois últimos antes da final.");
     }
   }
 
@@ -776,7 +778,7 @@ export async function recordTournamentMatchScore(formData: FormData) {
     .update({ score_a: scoreA, score_b: scoreB, played_at: new Date().toISOString() })
     .eq("id", matchId)
     .eq("event_id", eventId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   // Cada confronto vencido conta pro ranking de vitórias igual um racha
   // normal (recordMatchWin manual) -- apaga o que já tinha sido creditado
@@ -794,7 +796,7 @@ export async function recordTournamentMatchScore(formData: FormData) {
     .from("team_members")
     .select("team_id, profile_id")
     .in("team_id", [winnerTeamId, loserTeamId]);
-  if (memberError) throw new Error(memberError.message);
+  if (memberError) throw userError(memberError.message);
   const winningProfileIds = (memberRows ?? [])
     .filter((member) => member.team_id === winnerTeamId)
     .map((member) => member.profile_id);
@@ -802,7 +804,7 @@ export async function recordTournamentMatchScore(formData: FormData) {
     .filter((member) => member.team_id === loserTeamId)
     .map((member) => member.profile_id);
   if (!winningProfileIds.length || !losingProfileIds.length) {
-    throw new Error("Os dois times precisam ter jogadores antes do confronto.");
+    throw userError("Os dois times precisam ter jogadores antes do confronto.");
   }
   const { error: winError } = await supabase
     .from("match_wins")
@@ -815,7 +817,7 @@ export async function recordTournamentMatchScore(formData: FormData) {
       winning_profile_ids: winningProfileIds,
       losing_profile_ids: losingProfileIds,
     });
-  if (winError) throw new Error(winError.message);
+  if (winError) throw userError(winError.message);
 
   if (match.stage === "group") {
     await maybeCreateFinal(supabase, eventId);
@@ -849,11 +851,11 @@ export async function resetGroupStage(formData: FormData) {
     .order("generated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (!generation) throw new Error("Gere os times antes de reiniciar a fase de grupos.");
+  if (!generation) throw userError("Gere os times antes de reiniciar a fase de grupos.");
 
   const { data: teamRows } = await supabase.from("teams").select("id").eq("generation_id", generation.id);
   const teamIds = (teamRows ?? []).map((t) => t.id);
-  if (!teamIds.length) throw new Error("Nenhum time encontrado pra esse racha.");
+  if (!teamIds.length) throw userError("Nenhum time encontrado pra esse racha.");
 
   await supabase.from("tournament_reserved_players").delete().eq("source_event_id", eventId);
   await clearCupQualificationsFromEvent(supabase, eventId);
@@ -863,7 +865,7 @@ export async function resetGroupStage(formData: FormData) {
   const { error } = await supabase
     .from("tournament_matches")
     .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath("/torneios-vpa");
@@ -900,7 +902,7 @@ export async function undoFinal(formData: FormData) {
     .delete()
     .eq("event_id", eventId)
     .in("stage", ["final", "third_place"]);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath("/torneios-vpa");

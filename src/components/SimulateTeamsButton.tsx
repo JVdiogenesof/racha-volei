@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { FlaskConical, X, Loader2 } from "lucide-react";
@@ -49,7 +51,7 @@ export function SimulateTeamsButton({
         const result = await action(eventId, previousSignature, fixedTeamProfileIds);
         setTeams(result);
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Não foi possível simular os times.");
+        showToast(actionErrorMessage(err, "Não foi possível simular os times."));
       }
     });
   }

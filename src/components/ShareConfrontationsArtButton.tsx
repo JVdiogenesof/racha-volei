@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { Download, Loader2, Share2, Swords } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/Toast";
@@ -29,7 +31,7 @@ export function ShareConfrontationsArtButton({ eventId, eventDate, compact = fal
       });
       if (result === "saved") showToast("Arte dos confrontos salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível compartilhar a arte dos confrontos.");
+      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte dos confrontos."));
     } finally {
       setBusyAction(null);
     }
@@ -41,7 +43,7 @@ export function ShareConfrontationsArtButton({ eventId, eventDate, compact = fal
       saveImageBlob(await fetchConfrontationsArt(eventId), filename);
       showToast("Arte dos confrontos salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível salvar a arte dos confrontos.");
+      showToast(actionErrorMessage(error, "Não foi possível salvar a arte dos confrontos."));
     } finally {
       setBusyAction(null);
     }

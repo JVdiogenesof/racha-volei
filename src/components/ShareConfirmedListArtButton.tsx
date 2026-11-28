@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState } from "react";
 import { Download, ImageIcon, Loader2, Share2 } from "lucide-react";
 import { useToast } from "./Toast";
@@ -30,7 +32,7 @@ export function ShareConfirmedListArtButton({ eventId, eventDate, compact = fals
       });
       if (result === "saved") showToast("Arte salva no aparelho! Agora é só postar nos Stories.");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível compartilhar a arte.");
+      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
     } finally {
       setBusyAction(null);
     }
@@ -42,7 +44,7 @@ export function ShareConfirmedListArtButton({ eventId, eventDate, compact = fals
       saveImageBlob(await fetchConfirmedListImage(eventId), `confirmados-racha-${eventDate}.png`);
       showToast("Arte dos confirmados salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível baixar a arte.");
+      showToast(actionErrorMessage(error, "Não foi possível baixar a arte."));
     } finally {
       setBusyAction(null);
     }

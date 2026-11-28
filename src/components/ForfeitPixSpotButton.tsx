@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2 } from "lucide-react";
@@ -33,7 +35,7 @@ export function ForfeitPixSpotButton({
         showToast("Você desistiu da vaga. Ela foi oferecida pra próxima pessoa da fila.");
         router.refresh();
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Não foi possível concluir a ação.");
+        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

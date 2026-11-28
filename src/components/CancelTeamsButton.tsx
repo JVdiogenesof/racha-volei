@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
@@ -30,7 +32,7 @@ export function CancelTeamsButton({
         showToast("Times cancelados. Você pode gerar uma nova formação quando quiser.");
         router.refresh();
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível cancelar os times.");
+        showToast(actionErrorMessage(error, "Não foi possível cancelar os times."));
       }
     });
   }

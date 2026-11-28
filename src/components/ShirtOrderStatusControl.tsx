@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -27,7 +29,7 @@ export function ShirtOrderStatusControl({ orderId, status, hasPayment, label, ac
           data.set("status", event.target.value);
           startTransition(async () => {
             try { await action(data); showToast("Andamento atualizado!"); router.refresh(); }
-            catch (error) { showToast(error instanceof Error ? error.message : "Não foi possível atualizar."); }
+            catch (error) { showToast(actionErrorMessage(error, "Não foi possível atualizar.")); }
           });
         }}>
         {(Object.entries(SHIRT_ORDER_STATUS_LABELS) as [ShirtOrderStatus, string][]).map(([value, text]) =>

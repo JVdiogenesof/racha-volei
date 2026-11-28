@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
@@ -35,7 +37,7 @@ export function DeleteShirtOrderButton({
             showToast(`Pedido ${model} excluído.`);
             router.refresh();
           } catch (error) {
-            showToast(error instanceof Error ? error.message : "Não foi possível excluir o pedido.");
+            showToast(actionErrorMessage(error, "Não foi possível excluir o pedido."));
           }
         });
       }}

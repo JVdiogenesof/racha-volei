@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -42,7 +44,7 @@ export function ConfirmActionButton({
             showToast(result || successMessage);
             router.refresh();
           } catch (error) {
-            showToast(error instanceof Error ? error.message : "Não foi possível concluir a ação.");
+            showToast(actionErrorMessage(error, "Não foi possível concluir a ação."));
           }
         });
       }}

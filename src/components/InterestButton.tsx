@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ThumbsUp, Loader2 } from "lucide-react";
@@ -65,7 +67,7 @@ export function InterestButton({
         }
       } catch (err) {
         // Em produção o Next esconde o texto do erro da action.
-        const message = err instanceof Error ? err.message : "";
+        const message = actionErrorMessage(err, "");
         showToast(!message || /server component/i.test(message) ? "Não foi possível concluir. Tente de novo." : message);
       }
     });

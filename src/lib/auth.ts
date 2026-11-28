@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { readProfileFromHeaders } from "@/lib/supabase/profile-header";
 import { PROFILE_COLUMNS } from "@/lib/supabase/session-headers";
+import { userError } from "@/lib/userError";
 
 export type OrganizerScope = "full" | "lists" | "lists_arts";
 /** lists = listas/times/confrontos; arts = geração de artes; admin = notas, ranking, reserva, finanças etc. */
@@ -41,7 +42,7 @@ export interface CurrentProfile {
 export async function requireMember(): Promise<CurrentProfile> {
   const profile = await requireProfile();
   if (profile.status !== "approved") {
-    throw new Error("Essa ação é liberada para membros do VPA.");
+    throw userError("Essa ação é liberada para membros do VPA.");
   }
   return profile;
 }
@@ -54,7 +55,7 @@ export async function requireEventParticipant(eventId: string): Promise<CurrentP
     (profile.status === "approved" && event !== null && profile.communities.includes(event.community)) ||
     (profile.status === "guest" && profile.guest_for_event_id === eventId);
   if (!canParticipate) {
-    throw new Error("Você não tem acesso para participar desse racha.");
+    throw userError("Você não tem acesso para participar desse racha.");
   }
   return profile;
 }

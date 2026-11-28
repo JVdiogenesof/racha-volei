@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -26,7 +28,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function requiredId(formData: FormData, key: string, label: string) {
   const value = String(formData.get(key) ?? "").trim();
-  if (!value) throw new Error(`Escolha ${label}.`);
+  if (!value) throw userError(`Escolha ${label}.`);
   return value;
 }
 
@@ -34,7 +36,7 @@ function requiredId(formData: FormData, key: string, label: string) {
 function parseOptionalFinalDate(formData: FormData) {
   const value = String(formData.get("finalDate") ?? "").trim();
   if (!value) return null;
-  if (!DATE_PATTERN.test(value)) throw new Error("Data da final inválida.");
+  if (!DATE_PATTERN.test(value)) throw userError("Data da final inválida.");
   return value;
 }
 
@@ -54,15 +56,15 @@ async function loadCup(supabase: Awaited<ReturnType<typeof createClient>>, cupId
     .select("id, community, name, final_date, qualifier_dates, num_teams, team_size, final_event_id, confirm_amount, confirm_deadline")
     .eq("id", cupId)
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Copa não encontrada.");
+  if (error) throw userError(error.message);
+  if (!data) throw userError("Copa não encontrada.");
   return data as Cup;
 }
 
 async function requireEventInCommunity(supabase: Awaited<ReturnType<typeof createClient>>, eventId: string, cup: Cup) {
   const { data: event, error } = await supabase.from("events").select("id, community, status, date").eq("id", eventId).maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!event || event.community !== cup.community) throw new Error("Racha não encontrado nesta modalidade.");
+  if (error) throw userError(error.message);
+  if (!event || event.community !== cup.community) throw userError("Racha não encontrado nesta modalidade.");
   return event;
 }
 
@@ -80,15 +82,15 @@ export async function createCup(formData: FormData) {
     .map((value) => value.trim())
     .filter(Boolean);
 
-  if (name.length > 80) throw new Error("O nome deve ter no máximo 80 caracteres.");
-  if (!Number.isInteger(numTeams) || numTeams < 2 || numTeams > 8) throw new Error("Informe entre 2 e 8 times.");
-  if (!Number.isInteger(teamSize) || teamSize < 2 || teamSize > 12) throw new Error("Informe entre 2 e 12 jogadores por time.");
+  if (name.length > 80) throw userError("O nome deve ter no máximo 80 caracteres.");
+  if (!Number.isInteger(numTeams) || numTeams < 2 || numTeams > 8) throw userError("Informe entre 2 e 8 times.");
+  if (!Number.isInteger(teamSize) || teamSize < 2 || teamSize > 12) throw userError("Informe entre 2 e 12 jogadores por time.");
   const year = (finalDate ?? new Date().toISOString()).slice(0, 4);
   const parsedDates = qualifierDates.map((value) => {
     const match = value.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
     const iso = match ? `${match[3] ?? year}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}` : value;
-    if (!DATE_PATTERN.test(iso)) throw new Error(`Data de classificatória inválida: ${value}`);
-    if (finalDate && iso >= finalDate) throw new Error("As classificatórias precisam acontecer antes da final.");
+    if (!DATE_PATTERN.test(iso)) throw userError(`Data de classificatória inválida: ${value}`);
+    if (finalDate && iso >= finalDate) throw userError("As classificatórias precisam acontecer antes da final.");
     return iso;
   });
 
@@ -101,7 +103,7 @@ export async function createCup(formData: FormData) {
     team_size: teamSize,
     created_by: organizer.id,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   // Rachas que já existem nas datas escolhidas entram na hora.
   const { data: events } = await supabase
@@ -125,12 +127,12 @@ export async function addCupQualifier(formData: FormData) {
   const cup = await loadCup(supabase, requiredId(formData, "cupId", "a copa"));
   const eventId = requiredId(formData, "eventId", "o racha");
   await requireEventInCommunity(supabase, eventId, cup);
-  if (eventId === cup.final_event_id) throw new Error("Esse racha já é a final da copa.");
+  if (eventId === cup.final_event_id) throw userError("Esse racha já é a final da copa.");
 
   const { error } = await supabase.from("cup_qualifiers").insert({ cup_id: cup.id, event_id: eventId });
   if (error) {
-    if (error.code === "23505") throw new Error("Esse racha já é classificatório de uma copa.");
-    throw new Error(error.message);
+    if (error.code === "23505") throw userError("Esse racha já é classificatório de uma copa.");
+    throw userError(error.message);
   }
   const processed = await reprocessCupQualifier(supabase, eventId, organizer.id);
 
@@ -146,7 +148,7 @@ export async function removeCupQualifier(formData: FormData) {
 
   await clearCupQualificationsFromEvent(supabase, eventId);
   const { error } = await supabase.from("cup_qualifiers").delete().eq("cup_id", cup.id).eq("event_id", eventId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   await settleCupRankingSpots(supabase, cup, organizer.id);
 
   revalidateCup([eventId, cup.final_event_id]);
@@ -159,7 +161,7 @@ export async function reprocessQualifier(formData: FormData) {
   const eventId = requiredId(formData, "eventId", "o racha");
 
   const processed = await reprocessCupQualifier(supabase, eventId, organizer.id);
-  if (!processed) throw new Error("A final desse racha ainda não tem placar.");
+  if (!processed) throw userError("A final desse racha ainda não tem placar.");
 
   revalidateCup([eventId, cup.final_event_id]);
 }
@@ -174,13 +176,13 @@ export async function setCupFinalEvent(formData: FormData) {
   if (eventId) {
     const event = await requireEventInCommunity(supabase, eventId, cup);
     const { data: qualifier } = await supabase.from("cup_qualifiers").select("id").eq("event_id", eventId).maybeSingle();
-    if (qualifier) throw new Error("Esse racha é uma classificatória, não pode ser a final.");
+    if (qualifier) throw userError("Esse racha é uma classificatória, não pode ser a final.");
     // A data da final passa a ser a do racha escolhido.
     finalDate = event.date;
   }
 
   const { error } = await supabase.from("cups").update({ final_event_id: eventId, final_date: finalDate }).eq("id", cup.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   let message = eventId ? "Final definida!" : "Final desvinculada.";
   if (eventId) {
@@ -199,11 +201,11 @@ export async function setCupFinalDate(formData: FormData) {
   const cup = await loadCup(supabase, requiredId(formData, "cupId", "a copa"));
   const finalDate = parseOptionalFinalDate(formData);
   if (finalDate && cup.qualifier_dates.some((date) => date >= finalDate)) {
-    throw new Error("A final precisa ser depois da última classificatória.");
+    throw userError("A final precisa ser depois da última classificatória.");
   }
 
   const { error } = await supabase.from("cups").update({ final_date: finalDate }).eq("id", cup.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   // Já existe racha nesse dia? Vira a final na hora e recebe os classificados.
   let linked = false;
@@ -231,7 +233,7 @@ export async function syncCupFinal(formData: FormData) {
   await requireOrganizer();
   const supabase = await createClient();
   const cup = await loadCup(supabase, requiredId(formData, "cupId", "a copa"));
-  if (!cup.final_event_id) throw new Error("Defina primeiro qual racha é a final.");
+  if (!cup.final_event_id) throw userError("Defina primeiro qual racha é a final.");
 
   const result = await syncCupFinalList(supabase, cup);
   revalidateCup([cup.final_event_id]);
@@ -255,8 +257,8 @@ export async function addCupPlayer(formData: FormData) {
     added_by: organizer.id,
   });
   if (error) {
-    if (error.code === "23505") throw new Error("Essa pessoa já está classificada.");
-    throw new Error(error.message);
+    if (error.code === "23505") throw userError("Essa pessoa já está classificada.");
+    throw userError(error.message);
   }
   await refreshCupSetters(supabase, cup.id);
   const failed = await lockCupPlayersIntoFinal(supabase, cup.id, [profileId]);
@@ -274,14 +276,14 @@ export async function fillCupSpotFromRanking(formData: FormData) {
     .from("cup_qualified_players")
     .select("profile_id")
     .eq("cup_id", cup.id);
-  if (qualifiedError) throw new Error(qualifiedError.message);
-  if ((qualified?.length ?? 0) >= cup.num_teams * cup.team_size) throw new Error("Todas as vagas da copa já estão preenchidas.");
+  if (qualifiedError) throw userError(qualifiedError.message);
+  if ((qualified?.length ?? 0) >= cup.num_teams * cup.team_size) throw userError("Todas as vagas da copa já estão preenchidas.");
 
   const excluded = await getCupExcludedIds(supabase, cup.id);
   const queue = await getCupRankingQueue(supabase, cup.community, new Set([...(qualified ?? []).map((row) => row.profile_id), ...excluded]));
   const setterSlots = missingSetterSlots(cup, await countQualifiedSetters(supabase, cup.id));
   const next = pickFromRankingQueue(queue, 1, setterSlots)[0];
-  if (!next) throw new Error("Não há mais ninguém na fila do ranking.");
+  if (!next) throw userError("Não há mais ninguém na fila do ranking.");
 
   const { error } = await supabase.from("cup_qualified_players").insert({
     cup_id: cup.id,
@@ -290,7 +292,7 @@ export async function fillCupSpotFromRanking(formData: FormData) {
     ranking_position: next.position,
     added_by: organizer.id,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   await refreshCupSetters(supabase, cup.id);
   await lockCupPlayersIntoFinal(supabase, cup.id, [next.profileId]);
 
@@ -305,7 +307,7 @@ export async function removeCupPlayer(formData: FormData) {
   const profileId = requiredId(formData, "profileId", "o jogador");
 
   const { error } = await supabase.from("cup_qualified_players").delete().eq("cup_id", cup.id).eq("profile_id", profileId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   // Quem sai da copa não volta sozinho por campeão nem pela fila do ranking.
   const { error: excludeError } = await supabase
     .from("cup_excluded_players")
@@ -313,7 +315,7 @@ export async function removeCupPlayer(formData: FormData) {
       { cup_id: cup.id, profile_id: profileId, reason: "Retirado da copa pela organização", added_by: organizer.id },
       { onConflict: "cup_id,profile_id", ignoreDuplicates: true },
     );
-  if (excludeError) throw new Error(excludeError.message);
+  if (excludeError) throw userError(excludeError.message);
   await refreshCupSetters(supabase, cup.id);
   await releaseCupPlayerFromFinal(supabase, cup.id, profileId);
 

@@ -5,6 +5,7 @@ import { getMercadoPagoOrder, isApprovedMercadoPagoOrder } from "@/lib/mercadoPa
 import { notifyPixSettled } from "@/lib/listNotifications";
 import { settleApprovedCupOrder } from "@/lib/copaConfirm";
 import { settleApprovedDonationOrder } from "@/lib/donations";
+import { userError } from "@/lib/userError";
 
 /**
  * Confere o pedido no Mercado Pago e, se já foi pago, conclui a reserva
@@ -16,7 +17,7 @@ export async function settleMercadoPagoOrder(orderId: string): Promise<"paid" | 
   if (!isApprovedMercadoPagoOrder(order)) return "pending";
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY ausente.");
+  if (!serviceKey) throw userError("SUPABASE_SERVICE_ROLE_KEY ausente.");
   const supabase = createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "./Toast";
@@ -37,7 +39,7 @@ export function MatchWinButton({
         setTimeout(() => setCelebrating(false), 700);
         router.refresh();
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Não foi possível concluir a ação.");
+        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

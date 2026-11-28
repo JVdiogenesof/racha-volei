@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireMember, requireProfile } from "@/lib/auth";
@@ -24,7 +26,7 @@ export async function updateProfileData(formData: FormData) {
   const playerLevel = String(formData.get("playerLevel") ?? "");
 
   if (!fullName || !birthdate || !["beginner", "intermediate", "advanced"].includes(playerLevel)) {
-    throw new Error("Nome, data de aniversário e nível são obrigatórios.");
+    throw userError("Nome, data de aniversário e nível são obrigatórios.");
   }
 
   // avatar_url não entra aqui de propósito: é definido no cadastro (foto do
@@ -45,7 +47,7 @@ export async function updateProfileData(formData: FormData) {
     })
     .eq("id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/perfil");
   revalidatePath("/perfil/dados");
   revalidatePath("/jogadores");
@@ -67,7 +69,7 @@ export async function updateSelfRatings(formData: FormData) {
     .from("self_ratings")
     .upsert(rows, { onConflict: "profile_id,category" });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/perfil");
   revalidatePath("/perfil/autoavaliacao");
 }
@@ -88,7 +90,7 @@ export async function savePushSubscription(subscription: { endpoint: string; key
   if (existing) {
     // Só apaga se a inscrição for da própria pessoa (ou se ela for organizadora); de outra conta no mesmo aparelho, fica como está.
     const { error: deleteError } = await supabase.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint);
-    if (deleteError) throw new Error(deleteError.message);
+    if (deleteError) throw userError(deleteError.message);
     const { data: stillThere } = await supabase.from("push_subscriptions").select("id").eq("endpoint", subscription.endpoint).maybeSingle();
     if (stillThere) return;
   }
@@ -100,7 +102,7 @@ export async function savePushSubscription(subscription: { endpoint: string; key
     auth: subscription.keys.auth,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }
 
 export async function deletePushSubscription(endpoint: string) {
@@ -108,7 +110,7 @@ export async function deletePushSubscription(endpoint: string) {
   const supabase = await createClient();
 
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }
 
 /**
@@ -118,9 +120,9 @@ export async function deletePushSubscription(endpoint: string) {
  */
 export async function saveCosmetics(input: { frame: string | null; banner: string | null; effect: string | null }) {
   const profile = await requireMember();
-  if (input.frame !== null && !isAvatarFrameId(input.frame)) throw new Error("Moldura inválida.");
-  if (input.banner !== null && !isBannerId(input.banner)) throw new Error("Banner inválido.");
-  if (input.effect !== null && !isEffectId(input.effect)) throw new Error("Efeito inválido.");
+  if (input.frame !== null && !isAvatarFrameId(input.frame)) throw userError("Moldura inválida.");
+  if (input.banner !== null && !isBannerId(input.banner)) throw userError("Banner inválido.");
+  if (input.effect !== null && !isEffectId(input.effect)) throw userError("Efeito inválido.");
 
   const supabase = await createClient();
   const current = { frame: profile.avatar_frame, ...(await getProfileExtras(supabase, profile.id)) };
@@ -134,14 +136,14 @@ export async function saveCosmetics(input: { frame: string | null; banner: strin
   for (const [wanted, equipped, catalog, label] of checks) {
     if (wanted === null || wanted === equipped) continue;
     const item = catalog.find((entry) => entry.id === wanted);
-    if (!item || !isUnlocked(item, unlocked)) throw new Error(`${label} ainda está bloqueado.`);
+    if (!item || !isUnlocked(item, unlocked)) throw userError(`${label} ainda está bloqueado.`);
   }
 
   const { error } = await supabase
     .from("profiles")
     .update({ avatar_frame: input.frame, profile_banner: input.banner, profile_effect: input.effect })
     .eq("id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/", "layout");
 }
 
@@ -153,10 +155,10 @@ export async function setFeaturedBadges(badgeIds: string[]) {
   if (ids.length) {
     const { data } = await supabase.from("profile_badges").select("badge_id").eq("profile_id", profile.id).in("badge_id", ids);
     const owned = new Set((data ?? []).map((row) => row.badge_id as string));
-    if (ids.some((id) => !owned.has(id))) throw new Error("Você só pode destacar medalhas que já ganhou.");
+    if (ids.some((id) => !owned.has(id))) throw userError("Você só pode destacar medalhas que já ganhou.");
   }
   const { error } = await supabase.from("profiles").update({ featured_badges: ids }).eq("id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/", "layout");
 }
 
@@ -170,7 +172,7 @@ export async function markUnlocksSeen(levelIds: string[]) {
   const extras = await getProfileExtras(supabase, profile.id);
   const merged = [...new Set([...extras.seen_unlocks, ...incoming])].slice(-200);
   const { error } = await supabase.from("profiles").update({ seen_unlocks: merged }).eq("id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }
 
 // ── Avisos de novidade (uma vez por pessoa; fica gravado em seen_unlocks) ──────
@@ -193,7 +195,7 @@ export async function markAnnouncementSeen(id: string) {
   if (extras.seen_unlocks.includes(key)) return;
   const merged = [...extras.seen_unlocks, key].slice(-200);
   const { error } = await supabase.from("profiles").update({ seen_unlocks: merged }).eq("id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }
 
 const AVATAR_MAX_BYTES = 1024 * 1024;
@@ -271,5 +273,5 @@ export async function markBadgesSeen(awardIds: string[]) {
   if (!ids.length) return;
   const supabase = await createClient();
   const { error } = await supabase.rpc("mark_badges_seen", { p_award_ids: ids });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }

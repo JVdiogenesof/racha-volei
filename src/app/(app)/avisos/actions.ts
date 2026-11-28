@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -15,13 +17,13 @@ export async function createAnnouncement(formData: FormData) {
   const body = String(formData.get("body") ?? "").trim();
   const image = formData.get("image") as File | null;
 
-  if (!title || !body) throw new Error("Título e texto são obrigatórios.");
+  if (!title || !body) throw userError("Título e texto são obrigatórios.");
 
   let imageUrl: string | null = null;
   if (image && image.size > 0) {
     const path = `${organizer.id}/${Date.now()}-${image.name}`;
     const { error: uploadError } = await supabase.storage.from("avisos").upload(path, image);
-    if (uploadError) throw new Error(uploadError.message);
+    if (uploadError) throw userError(uploadError.message);
     imageUrl = supabase.storage.from("avisos").getPublicUrl(path).data.publicUrl;
   }
 
@@ -33,7 +35,7 @@ export async function createAnnouncement(formData: FormData) {
     created_by: organizer.id,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   const { data: approvedProfiles } = await supabase
     .from("profiles")
@@ -57,6 +59,6 @@ export async function deleteAnnouncement(formData: FormData) {
 
   const { error } = await supabase.from("announcements").delete().eq("id", announcementId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/avisos");
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { BellRing, Loader2, X } from "lucide-react";
@@ -81,7 +83,7 @@ export function PushPermissionPrompt() {
       setOpen(false);
       showToast("Notificações ativadas!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível ativar as notificações.");
+      showToast(actionErrorMessage(error, "Não foi possível ativar as notificações."));
     } finally {
       setBusy(false);
     }

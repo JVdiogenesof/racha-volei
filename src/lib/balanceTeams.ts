@@ -1,3 +1,5 @@
+import { userError } from "@/lib/userError";
+
 export interface PlayerInput {
   profileId: string;
   overall: number;
@@ -37,13 +39,13 @@ function balanceTeamsWithFixedTeam(
   const fixedMembers = players.filter((player) => fixedIdSet.has(player.profileId));
   const missing = fixedTeamProfileIds.filter((id) => !players.some((player) => player.profileId === id));
   if (missing.length) {
-    throw new Error("Algum jogador do time fixo não está na lista de confirmados.");
+    throw userError("Algum jogador do time fixo não está na lista de confirmados.");
   }
   if (numTeams < 2) {
-    throw new Error("Precisa de pelo menos 2 times pra reservar um time fixo.");
+    throw userError("Precisa de pelo menos 2 times pra reservar um time fixo.");
   }
   if (maxPlayersPerTeam != null && fixedMembers.length > maxPlayersPerTeam) {
-    throw new Error(`O time fixo tem mais gente do que cabe num time (${maxPlayersPerTeam}).`);
+    throw userError(`O time fixo tem mais gente do que cabe num time (${maxPlayersPerTeam}).`);
   }
 
   const settingScoreById = new Map(players.map((player) => [player.profileId, player.settingScore]));
@@ -81,10 +83,10 @@ export function balanceTeams(
   fixedTeamProfileIds?: string[],
 ): TeamResult[] {
   if (numTeams < 1) {
-    throw new Error("numTeams deve ser maior ou igual a 1");
+    throw userError("numTeams deve ser maior ou igual a 1");
   }
   if (maxPlayersPerTeam != null && players.length > numTeams * maxPlayersPerTeam) {
-    throw new Error("Há mais jogadores do que vagas disponíveis nos times.");
+    throw userError("Há mais jogadores do que vagas disponíveis nos times.");
   }
 
   if (fixedTeamProfileIds?.length) {
@@ -112,7 +114,7 @@ export function balanceTeams(
 
   const ranked = [...candidates.values()].sort((a, b) => a.quality - b.quality);
   const best = ranked[0];
-  if (!best) throw new Error("Não foi possível montar os times.");
+  if (!best) throw userError("Não foi possível montar os times.");
 
   const averageOverall = players.reduce((sum, player) => sum + player.overall, 0) / players.length;
   // Aceita somente alternativas visualmente tão equilibradas quanto a melhor.
@@ -143,7 +145,7 @@ function buildBalancedCandidate(
     const available = teams
       .map((team, index) => ({ team, index }))
       .filter(({ team }) => maxPlayersPerTeam == null || team.members.length < maxPlayersPerTeam);
-    if (!available.length) throw new Error("Todos os times já atingiram o limite de jogadores.");
+    if (!available.length) throw userError("Todos os times já atingiram o limite de jogadores.");
 
     const minimumSum = Math.min(...available.map(({ team }) => team.sum));
     const closestTeams = available.filter(({ team }) => team.sum <= minimumSum + selectionSlack);

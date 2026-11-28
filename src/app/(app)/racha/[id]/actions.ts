@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -19,10 +21,10 @@ export async function startEvent(formData: FormData) {
     .eq("id", eventId)
     .maybeSingle();
   if (!event?.official_list_open) {
-    throw new Error("Abra a lista oficial antes de iniciar o evento.");
+    throw userError("Abra a lista oficial antes de iniciar o evento.");
   }
   if (event.status !== "open" && event.status !== "teams_generated") {
-    throw new Error("Esse racha não pode mais ser iniciado.");
+    throw userError("Esse racha não pode mais ser iniciado.");
   }
 
   const { error } = await supabase
@@ -30,7 +32,7 @@ export async function startEvent(formData: FormData) {
     .update({ status: "in_progress" })
     .eq("id", eventId)
     .in("status", ["open", "teams_generated"]);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}`);
   revalidatePath("/racha");
@@ -49,8 +51,8 @@ export async function finishEvent(formData: FormData) {
     .neq("status", "cancelled")
     .select("id, community")
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!finishedEvent) throw new Error("Esse racha já foi finalizado ou cancelado.");
+  if (error) throw userError(error.message);
+  if (!finishedEvent) throw userError("Esse racha já foi finalizado ou cancelado.");
 
   await applyAttendancePolicy(supabase, finishedEvent.community as Community);
 

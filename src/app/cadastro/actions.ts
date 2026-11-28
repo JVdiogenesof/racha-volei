@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { sendPushToProfiles } from "@/lib/push";
@@ -30,7 +32,7 @@ export async function submitSignup(formData: FormData) {
   const communities = ["court"];
 
   if (!fullName || !birthdate || !phone || !/^@[a-z0-9._]{1,30}$/.test(instagramHandle) || !PLAYER_LEVELS.includes(playerLevel as (typeof PLAYER_LEVELS)[number])) {
-    throw new Error("Preencha nome, aniversário, telefone, Instagram e nível.");
+    throw userError("Preencha nome, aniversário, telefone, Instagram e nível.");
   }
 
   const { data: existingProfile } = await supabase
@@ -60,7 +62,7 @@ export async function submitSignup(formData: FormData) {
   // dados antigos. Ele não volta para a lista nem perde a aprovação.
   if (existingProfile?.status === "approved") {
     const { error: profileError } = await supabase.from("profiles").update(profileData).eq("id", user.id);
-    if (profileError) throw new Error(profileError.message);
+    if (profileError) throw userError(profileError.message);
 
     const ratingRows = SKILL_CATEGORIES.map((category) => ({
       profile_id: user.id,
@@ -70,14 +72,14 @@ export async function submitSignup(formData: FormData) {
     const { error: ratingsError } = await supabase
       .from("self_ratings")
       .upsert(ratingRows, { onConflict: "profile_id,category" });
-    if (ratingsError) throw new Error(ratingsError.message);
+    if (ratingsError) throw userError(ratingsError.message);
     redirect("/");
   }
 
   if (existingProfile) redirect("/");
 
   if (!neighborhood || !howHeard || !knownPeople || !["yes", "no"].includes(officialAnswer)) {
-    throw new Error("Preencha bairro, como conheceu o VPA, quem conhece e o interesse em ser membro.");
+    throw userError("Preencha bairro, como conheceu o VPA, quem conhece e o interesse em ser membro.");
   }
 
   const ratingByCategory = Object.fromEntries(
@@ -106,12 +108,12 @@ export async function submitSignup(formData: FormData) {
     p_self_defense: ratingByCategory.defense,
     p_self_block: ratingByCategory.block,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   const { error: communityError } = await supabase.rpc("set_my_communities", {
     p_communities: communities,
   });
-  if (communityError) throw new Error(communityError.message);
+  if (communityError) throw userError(communityError.message);
 
   const { data: organizers } = await supabase.from("profiles").select("id").eq("is_organizer", true);
   await sendPushToProfiles(supabase, (organizers ?? []).map((profile) => profile.id), {

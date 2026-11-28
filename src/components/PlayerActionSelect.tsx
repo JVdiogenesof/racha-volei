@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Settings2 } from "lucide-react";
@@ -83,7 +85,7 @@ export function PlayerActionSelect({
         }
         router.refresh();
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Não foi possível concluir a ação.");
+        showToast(actionErrorMessage(err, "Não foi possível concluir a ação."));
       }
     });
   }

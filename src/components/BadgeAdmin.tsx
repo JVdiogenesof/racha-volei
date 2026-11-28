@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { AchievementEmblem, GLYPH_IDS, badgeGlyph, badgeTone } from "./AchievementEmblem";
 import { useMemo, useState, useTransition } from "react";
 import { Check, Plus, Search, Trash2, X } from "lucide-react";
@@ -47,7 +49,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
         setPicked(new Set());
         setNote("");
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível entregar.");
+        showToast(actionErrorMessage(error, "Não foi possível entregar."));
       }
     });
   }
@@ -59,7 +61,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
         await revokeBadge(id);
         showToast("Medalha retirada.");
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível retirar.");
+        showToast(actionErrorMessage(error, "Não foi possível retirar."));
       }
     });
   }
@@ -72,7 +74,7 @@ export function BadgeAdmin({ catalog, players, recent }: { catalog: Badge[]; pla
         if (badgeId === badge.id) setBadgeId(catalog.find((item) => item.id !== badge.id)?.id ?? "");
         showToast("Medalha apagada.");
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível apagar.");
+        showToast(actionErrorMessage(error, "Não foi possível apagar."));
       }
     });
   }
@@ -188,7 +190,7 @@ function NewBadgeForm({ onCreated }: { onCreated: (id: string) => void }) {
         setDescription("");
         setOpen(false);
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível criar.");
+        showToast(actionErrorMessage(error, "Não foi possível criar."));
       }
     });
   }

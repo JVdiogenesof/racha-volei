@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
@@ -27,7 +29,7 @@ export function FinishEventCelebration({ eventId, confirmedCount, totalMatches, 
         showToast("Racha finalizado!");
         setOpen(true);
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível finalizar o racha.");
+        showToast(actionErrorMessage(error, "Não foi possível finalizar o racha."));
       }
     });
   }

@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, Loader2 } from "lucide-react";
@@ -29,7 +31,7 @@ export function DeleteAnnouncementButton({
             showToast("Aviso removido.");
             router.refresh();
           } catch (e) {
-            showToast(e instanceof Error ? e.message : "Não foi possível remover o aviso.");
+            showToast(actionErrorMessage(e, "Não foi possível remover o aviso."));
           }
         });
       }}

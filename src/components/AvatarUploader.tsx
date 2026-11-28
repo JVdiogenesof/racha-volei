@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { Camera, RotateCcw, X } from "lucide-react";
@@ -69,7 +71,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
       setOffset({ x: 0, y: 0 });
       setPicked(next);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível abrir essa imagem.");
+      showToast(actionErrorMessage(error, "Não foi possível abrir essa imagem."));
     } finally {
       if (input.current) input.current.value = "";
     }
@@ -106,7 +108,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
         setPicked(null);
         showToast("Foto atualizada! 📸");
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível trocar a foto.");
+        showToast(actionErrorMessage(error, "Não foi possível trocar a foto."));
       }
     });
   }
@@ -117,7 +119,7 @@ export function AvatarUploader({ fullName, avatarUrl, frame }: { fullName: strin
         const result = await resetAvatarToGoogle();
         showToast(result.ok ? "Voltou para a foto da sua conta Google." : result.error);
       } catch (error) {
-        showToast(error instanceof Error ? error.message : "Não foi possível voltar a foto.");
+        showToast(actionErrorMessage(error, "Não foi possível voltar a foto."));
       }
     });
   }

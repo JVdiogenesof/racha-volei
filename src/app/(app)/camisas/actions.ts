@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireMember } from "@/lib/auth";
@@ -75,8 +77,8 @@ export async function cancelShirtOrder(formData: FormData) {
     .eq("profile_id", profile.id)
     .eq("community", community)
     .eq("paid", false).eq("half_paid", false).eq("fulfillment_status", "awaiting_payment").select("id");
-  if (error) throw new Error(error.message);
-  if (!data?.length) throw new Error("Este item não pode ser cancelado. Atualize a página.");
+  if (error) throw userError(error.message);
+  if (!data?.length) throw userError("Este item não pode ser cancelado. Atualize a página.");
   revalidatePath("/camisas");
   revalidatePath("/admin/camisas");
 }
@@ -85,14 +87,14 @@ export async function updateShirtFit(formData: FormData) {
   const profile = await requireMember();
   const community = await getActiveCommunity();
   const fit = String(formData.get("fit"));
-  if (!Object.hasOwn(SHIRT_FITS, fit) || fit === "unspecified") throw new Error("Escolha Feminina ou Tradicional.");
+  if (!Object.hasOwn(SHIRT_FITS, fit) || fit === "unspecified") throw userError("Escolha Feminina ou Tradicional.");
   const supabase = await createClient();
   const { data, error } = await supabase.from("shirt_orders")
     .update({ fit, updated_at: new Date().toISOString() })
     .eq("id", String(formData.get("orderId"))).eq("profile_id", profile.id).eq("community", community)
     .eq("fulfillment_status", "awaiting_payment").select("id").maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Pedido enviado à loja, entregue ou não encontrado. Fale com um organizador.");
+  if (error) throw userError(error.message);
+  if (!data) throw userError("Pedido enviado à loja, entregue ou não encontrado. Fale com um organizador.");
   revalidatePath("/camisas");
   revalidatePath("/admin/camisas");
 }

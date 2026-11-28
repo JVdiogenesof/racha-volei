@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -16,7 +18,7 @@ export async function setOrganizerRatings(formData: FormData) {
     SKILL_CATEGORIES.map((category) => [category, Number(formData.get(category) ?? 2.5)]),
   );
   if (Object.values(values).some((value) => !Number.isFinite(value) || value < 0 || value > 5)) {
-    throw new Error("As notas precisam estar entre 0 e 5.");
+    throw userError("As notas precisam estar entre 0 e 5.");
   }
 
   const rows = SKILL_CATEGORIES.map((category) => ({
@@ -31,7 +33,7 @@ export async function setOrganizerRatings(formData: FormData) {
     .from("organizer_ratings")
     .upsert(rows, { onConflict: "profile_id,category" });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/jogadores");
   if (eventId) {
     revalidatePath(`/racha/${eventId}/confirmar`);
@@ -46,7 +48,7 @@ export async function updatePlayerProfile(formData: FormData) {
   const fullName = String(formData.get("fullName") ?? "").trim();
   const nicknameBadge = String(formData.get("nicknameBadge") ?? "").trim().slice(0, 40) || null;
 
-  if (!fullName) throw new Error("O nome não pode ficar em branco.");
+  if (!fullName) throw userError("O nome não pode ficar em branco.");
 
   const { data: updated, error } = await supabase
     .from("profiles")
@@ -55,8 +57,8 @@ export async function updatePlayerProfile(formData: FormData) {
     .eq("status", "approved")
     .select("id")
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!updated) throw new Error("Jogador não encontrado ou sem acesso completo.");
+  if (error) throw userError(error.message);
+  if (!updated) throw userError("Jogador não encontrado ou sem acesso completo.");
 
   revalidatePath("/admin/jogadores");
   revalidatePath("/admin/reserva");
@@ -72,7 +74,7 @@ export async function removeMember(formData: FormData) {
   const profileId = String(formData.get("profileId"));
 
   if (profileId === organizer.id) {
-    throw new Error("Você não pode remover a si mesmo.");
+    throw userError("Você não pode remover a si mesmo.");
   }
 
   const { data: target } = await supabase
@@ -81,11 +83,11 @@ export async function removeMember(formData: FormData) {
     .eq("id", profileId)
     .maybeSingle();
   if (target?.is_organizer) {
-    throw new Error("Não dá pra remover outro organizador por aqui.");
+    throw userError("Não dá pra remover outro organizador por aqui.");
   }
 
   const { error } = await supabase.from("profiles").update({ status: "removed" }).eq("id", profileId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/jogadores");
   revalidatePath("/jogadores");
   revalidatePath("/ranking");
@@ -111,8 +113,8 @@ export async function restoreMember(formData: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
-  if (!restored) throw new Error("Essa pessoa não está mais removida ou suspensa.");
+  if (error) throw userError(error.message);
+  if (!restored) throw userError("Essa pessoa não está mais removida ou suspensa.");
 
   revalidatePath("/admin/jogadores");
   revalidatePath("/jogadores");
@@ -134,6 +136,6 @@ export async function setRatingWeights(formData: FormData) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/jogadores");
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -98,7 +100,7 @@ export function ShirtOrderForm({
             showToast(result.message);
             if (result.status === "success") router.refresh();
           } catch (error) {
-            const message = error instanceof Error ? error.message : "Não foi possível salvar o pedido.";
+            const message = actionErrorMessage(error, "Não foi possível salvar o pedido.");
             setState({ status: "error", message });
             showToast(message);
           }

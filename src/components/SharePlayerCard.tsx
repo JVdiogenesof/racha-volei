@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
 import { ProfileHero } from "./ProfileHero";
@@ -75,7 +77,7 @@ export function SharePlayerCard({
       });
       if (result === "saved") showToast("Cartão salvo no aparelho! Agora é só compartilhar.");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível compartilhar seu cartão.");
+      showToast(actionErrorMessage(error, "Não foi possível compartilhar seu cartão."));
     } finally {
       setBusyAction(null);
     }
@@ -87,7 +89,7 @@ export function SharePlayerCard({
       saveImageBlob(await fetchCardImage(), "meu-cartao-volei-por-amor.png");
       showToast("Seu cartão foi salvo no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível baixar seu cartão.");
+      showToast(actionErrorMessage(error, "Não foi possível baixar seu cartão."));
     } finally {
       setBusyAction(null);
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState, useTransition } from "react";
 import { ScrollText } from "lucide-react";
 import { Logo } from "./Logo";
@@ -22,7 +24,7 @@ export function RulesAcceptance({ name }: { name: string }) {
       try {
         await acceptRules();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Não foi possível registrar o aceite. Tente de novo.");
+        setError(actionErrorMessage(err, "Não foi possível registrar o aceite. Tente de novo."));
       }
     });
   }

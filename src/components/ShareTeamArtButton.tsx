@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { Image as ImageIcon, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/Toast";
@@ -20,7 +22,7 @@ export function ShareTeamArtButton({ eventId, teamId, teamName, mode }: { eventI
       const result = await shareImageOrSave({ blob, filename: `time-${teamName.toLowerCase().replace(/\s+/g, "-")}-${mode}.png`, title: `Time ${teamName}`, text: `Time ${teamName} 🏐💜` });
       if (result === "saved") showToast("Arte salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível gerar a arte.");
+      showToast(actionErrorMessage(error, "Não foi possível gerar a arte."));
     } finally {
       setBusy(false);
     }

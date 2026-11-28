@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { Download, Loader2, Share2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/Toast";
@@ -29,7 +31,7 @@ export function ShareFinalResultArtButton({ eventId, eventDate }: { eventId: str
       });
       if (result === "saved") showToast("Arte do resultado salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível compartilhar a arte do resultado.");
+      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte do resultado."));
     } finally {
       setBusyAction(null);
     }
@@ -41,7 +43,7 @@ export function ShareFinalResultArtButton({ eventId, eventDate }: { eventId: str
       saveImageBlob(await fetchFinalResultArt(eventId), filename);
       showToast("Arte do resultado salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível salvar a arte do resultado.");
+      showToast(actionErrorMessage(error, "Não foi possível salvar a arte do resultado."));
     } finally {
       setBusyAction(null);
     }

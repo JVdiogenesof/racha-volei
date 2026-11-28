@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -54,7 +56,7 @@ export function EditShirtOrderButton({ order, fullName, action }: {
               setOpen(false);
               router.refresh();
             } catch (error) {
-              showToast(error instanceof Error ? error.message : "Não foi possível editar o pedido.");
+              showToast(actionErrorMessage(error, "Não foi possível editar o pedido."));
             }
           });
         }}>

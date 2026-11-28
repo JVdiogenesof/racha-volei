@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useEffect, useState } from "react";
 import { Bell, BellOff, Loader2 } from "lucide-react";
 import { useToast } from "./Toast";
@@ -54,7 +56,7 @@ export function PushOptIn() {
       setStatus("on");
       showToast("Notificações ativadas!");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não deu pra ativar as notificações.");
+      showToast(actionErrorMessage(err, "Não deu pra ativar as notificações."));
     } finally {
       setBusy(false);
     }
@@ -71,7 +73,7 @@ export function PushOptIn() {
       setStatus("off");
       showToast("Notificações desativadas.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não deu pra desativar as notificações.");
+      showToast(actionErrorMessage(err, "Não deu pra desativar as notificações."));
     } finally {
       setBusy(false);
     }

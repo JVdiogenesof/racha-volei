@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, Loader2 } from "lucide-react";
@@ -31,7 +33,7 @@ export function RankingAdjustControl({
         await action(formData);
         router.refresh();
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Não foi possível ajustar.");
+        showToast(actionErrorMessage(err, "Não foi possível ajustar."));
       }
     });
   }

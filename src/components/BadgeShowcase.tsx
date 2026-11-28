@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { Lock, Pin, PinOff, Plus, X } from "lucide-react";
@@ -41,7 +43,7 @@ export function BadgeShowcase({
         showToast(next.includes(id) ? "Medalha em destaque no seu cartão! 🏅" : "Medalha removida do destaque.");
       } catch (error) {
         setFeatured(previous);
-        showToast(error instanceof Error ? error.message : "Não foi possível salvar.");
+        showToast(actionErrorMessage(error, "Não foi possível salvar."));
       }
     });
   }

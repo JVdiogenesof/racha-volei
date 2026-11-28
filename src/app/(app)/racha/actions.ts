@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +16,7 @@ import { setterSpotsFor } from "@/lib/rachaSpots";
 function validateRegistrationSchedule(registrationOpensAt: string, eventDate: string, eventTime: string | null) {
   const eventStartsAt = new Date(`${eventDate}T${eventTime ?? "23:59"}:00-03:00`);
   if (new Date(registrationOpensAt).getTime() >= eventStartsAt.getTime()) {
-    throw new Error("As inscrições precisam abrir antes do início do racha.");
+    throw userError("As inscrições precisam abrir antes do início do racha.");
   }
 }
 
@@ -37,27 +39,27 @@ function parseEventCapacity(formData: FormData) {
   const teamCapacity = numTeams * teamSize;
   const gameStyle = String(formData.get("gameStyle") ?? "casual") as EventGameStyle;
 
-  if (!Number.isInteger(numTeams) || numTeams < 2) throw new Error("Informe pelo menos 2 times.");
-  if (![3, 4, 6].includes(teamSize)) throw new Error("Escolha Trio, Quarteto ou Sexteto.");
+  if (!Number.isInteger(numTeams) || numTeams < 2) throw userError("Informe pelo menos 2 times.");
+  if (![3, 4, 6].includes(teamSize)) throw userError("Escolha Trio, Quarteto ou Sexteto.");
   if (!["casual", "mini_tournament", "pre_tournament"].includes(gameStyle)) {
-    throw new Error("Escolha um estilo de jogo válido.");
+    throw userError("Escolha um estilo de jogo válido.");
   }
   if (gameStyle !== "casual" && numTeams < 4) {
-    throw new Error("Mini torneio e pré-torneio precisam de pelo menos 4 times.");
+    throw userError("Mini torneio e pré-torneio precisam de pelo menos 4 times.");
   }
   if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > teamCapacity) {
-    throw new Error(`As vagas precisam ficar entre 1 e ${teamCapacity} para esse formato.`);
+    throw userError(`As vagas precisam ficar entre 1 e ${teamCapacity} para esse formato.`);
   }
   if (
     !Number.isInteger(newcomerReservedSpots) ||
     newcomerReservedSpots < 0 ||
     newcomerReservedSpots > maxPlayers
   ) {
-    throw new Error("A quantidade de vagas para novatos não pode ultrapassar o total de vagas.");
+    throw userError("A quantidade de vagas para novatos não pode ultrapassar o total de vagas.");
   }
   const setterReservedSpots = setterSpotsFor(maxPlayers);
   if (newcomerReservedSpots + setterReservedSpots > maxPlayers) {
-    throw new Error(`Reserve no máximo ${maxPlayers - setterReservedSpots} vagas para novatos: ${setterReservedSpots} já ficam protegidas para levantadores.`);
+    throw userError(`Reserve no máximo ${maxPlayers - setterReservedSpots} vagas para novatos: ${setterReservedSpots} já ficam protegidas para levantadores.`);
   }
 
   if (
@@ -67,7 +69,7 @@ function parseEventCapacity(formData: FormData) {
     newcomerSetterSpots > newcomerReservedSpots ||
     newcomerSetterSpots > setterReservedSpots
   ) {
-    throw new Error("Levantadores novatos: escolha 0, 1 ou 2, dentro das vagas de novato e das vagas de levantador.");
+    throw userError("Levantadores novatos: escolha 0, 1 ou 2, dentro das vagas de novato e das vagas de levantador.");
   }
 
   return { numTeams, teamSize, maxPlayers, newcomerReservedSpots, newcomerSetterSpots, countsForRanking, gameStyle };
@@ -88,16 +90,16 @@ export async function createEvent(formData: FormData) {
   const pricePerPlayer = pricePerPlayerRaw ? Number(pricePerPlayerRaw) : null;
   const pixPaymentEnabled = String(formData.get("pixPaymentEnabled")) === "true";
   if (pricePerPlayer !== null && (!Number.isFinite(pricePerPlayer) || pricePerPlayer < 0)) {
-    throw new Error("Informe um valor válido por jogador.");
+    throw userError("Informe um valor válido por jogador.");
   }
   if (pixPaymentEnabled && !(pricePerPlayer !== null && pricePerPlayer > 0)) {
-    throw new Error("Para ativar o Pix automático, informe o valor por jogador (maior que zero).");
+    throw userError("Para ativar o Pix automático, informe o valor por jogador (maior que zero).");
   }
   const isPreTorneio = gameStyle === "pre_tournament";
   const isMiniTorneio = gameStyle === "mini_tournament";
 
   if (!date || numTeams < 1) {
-    throw new Error("Data e número de times são obrigatórios.");
+    throw userError("Data e número de times são obrigatórios.");
   }
 
   const { data, error } = await supabase
@@ -125,7 +127,7 @@ export async function createEvent(formData: FormData) {
     .select("id")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 
   // Racha criado numa data da Copa VPA vira classificatória (ou a final, que
   // já recebe os classificados na lista) sem passo extra do organizador.
@@ -166,7 +168,7 @@ export async function updateEvent(formData: FormData) {
   const registrationOpenDate = String(formData.get("registrationOpenDate") ?? "");
   const registrationOpenTime = String(formData.get("registrationOpenTime") ?? "");
   if ((registrationOpenDate && !registrationOpenTime) || (!registrationOpenDate && registrationOpenTime)) {
-    throw new Error("Preencha data e horário da abertura, ou deixe os dois em branco para manter o agendamento atual.");
+    throw userError("Preencha data e horário da abertura, ou deixe os dois em branco para manter o agendamento atual.");
   }
 
   const { data: currentEvent, error: currentEventError } = await supabase
@@ -174,8 +176,8 @@ export async function updateEvent(formData: FormData) {
     .select("registration_opens_at")
     .eq("id", eventId)
     .maybeSingle();
-  if (currentEventError) throw new Error(currentEventError.message);
-  if (!currentEvent) throw new Error("Racha não encontrado.");
+  if (currentEventError) throw userError(currentEventError.message);
+  if (!currentEvent) throw userError("Racha não encontrado.");
 
   const registrationOpensAt = registrationOpenDate && registrationOpenTime
     ? parseRegistrationSchedule(formData, date, time)
@@ -187,16 +189,16 @@ export async function updateEvent(formData: FormData) {
   const pricePerPlayer = pricePerPlayerRaw ? Number(pricePerPlayerRaw) : null;
   const pixPaymentEnabled = String(formData.get("pixPaymentEnabled")) === "true";
   if (pricePerPlayer !== null && (!Number.isFinite(pricePerPlayer) || pricePerPlayer < 0)) {
-    throw new Error("Informe um valor válido por jogador.");
+    throw userError("Informe um valor válido por jogador.");
   }
   if (pixPaymentEnabled && !(pricePerPlayer !== null && pricePerPlayer > 0)) {
-    throw new Error("Para ativar o Pix automático, informe o valor por jogador (maior que zero).");
+    throw userError("Para ativar o Pix automático, informe o valor por jogador (maior que zero).");
   }
   const isPreTorneio = gameStyle === "pre_tournament";
   const isMiniTorneio = gameStyle === "mini_tournament";
 
   if (!date || numTeams < 1) {
-    throw new Error("Data e número de times são obrigatórios.");
+    throw userError("Data e número de times são obrigatórios.");
   }
 
   const { data: confirmedRows, error: confirmedError } = await supabase
@@ -204,7 +206,7 @@ export async function updateEvent(formData: FormData) {
     .select("profile_id, uses_newcomer_spot, uses_setter_spot")
     .eq("event_id", eventId)
     .eq("status", "confirmed");
-  if (confirmedError) throw new Error(confirmedError.message);
+  if (confirmedError) throw userError(confirmedError.message);
 
   const confirmed = confirmedRows ?? [];
   const setterCount = confirmed.filter((row) => row.uses_setter_spot).length;
@@ -217,16 +219,16 @@ export async function updateEvent(formData: FormData) {
   // não bloqueia a edição: só entra na conta das vagas comuns.
   const regularCount = confirmed.length - setterCount - Math.min(newcomerRegularCount, newcomerReservedSpots - newcomerSetterSpots);
   if (confirmed.length > maxPlayers) {
-    throw new Error(`Já existem ${confirmed.length} confirmados. Aumente o total de vagas antes de salvar.`);
+    throw userError(`Já existem ${confirmed.length} confirmados. Aumente o total de vagas antes de salvar.`);
   }
   if (memberSetterCount > setterReservedSpots - newcomerSetterSpots) {
-    throw new Error(`Já existem ${memberSetterCount} levantadores do grupo confirmados. Mantenha ao menos ${(memberSetterCount + newcomerSetterSpots) * 6} vagas ou ajuste a lista antes de salvar.`);
+    throw userError(`Já existem ${memberSetterCount} levantadores do grupo confirmados. Mantenha ao menos ${(memberSetterCount + newcomerSetterSpots) * 6} vagas ou ajuste a lista antes de salvar.`);
   }
   if (newcomerSetterCount > newcomerSetterSpots) {
-    throw new Error(`Já existem ${newcomerSetterCount} levantadores novatos confirmados. Mantenha ao menos essa quantidade de vagas de levantador novato.`);
+    throw userError(`Já existem ${newcomerSetterCount} levantadores novatos confirmados. Mantenha ao menos essa quantidade de vagas de levantador novato.`);
   }
   if (regularCount > maxPlayers - newcomerReservedSpots - setterReservedSpots + newcomerSetterSpots) {
-    throw new Error(
+    throw userError(
       `Já existem ${regularCount} jogadores nas vagas comuns. Reduza as vagas protegidas ou aumente o total de vagas.`,
     );
   }
@@ -252,7 +254,7 @@ export async function updateEvent(formData: FormData) {
     })
     .eq("id", eventId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath(`/racha/${eventId}`);
@@ -271,7 +273,7 @@ export async function markAsPreTorneio(formData: FormData) {
     .update({ is_pre_torneio: true, is_mini_torneio: false })
     .eq("id", eventId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath(`/racha/${eventId}`);
@@ -285,7 +287,7 @@ export async function cancelEvent(formData: FormData) {
 
   const { error } = await supabase.from("events").update({ status: "cancelled" }).eq("id", eventId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath(`/racha/${eventId}`);
@@ -299,7 +301,7 @@ export async function deleteEvent(formData: FormData) {
 
   const { error } = await supabase.from("events").delete().eq("id", eventId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath("/");

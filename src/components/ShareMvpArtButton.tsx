@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { Download, Loader2, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/Toast";
@@ -29,7 +31,7 @@ export function ShareMvpArtButton({ eventId, eventDate }: { eventId: string; eve
       });
       if (result === "saved") showToast("Arte dos destaques salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível compartilhar a arte dos destaques.");
+      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte dos destaques."));
     } finally {
       setBusyAction(null);
     }
@@ -41,7 +43,7 @@ export function ShareMvpArtButton({ eventId, eventDate }: { eventId: string; eve
       saveImageBlob(await fetchMvpArt(eventId), filename);
       showToast("Arte dos destaques salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível salvar a arte dos destaques.");
+      showToast(actionErrorMessage(error, "Não foi possível salvar a arte dos destaques."));
     } finally {
       setBusyAction(null);
     }

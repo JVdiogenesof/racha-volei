@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { useToast } from "./Toast";
@@ -23,7 +25,7 @@ export function SaveReceiptImageButton({ eventId }: { eventId: string }) {
       });
       if (result === "saved") showToast("Imagem salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível gerar a imagem.");
+      showToast(actionErrorMessage(error, "Não foi possível gerar a imagem."));
     } finally {
       setBusy(false);
     }

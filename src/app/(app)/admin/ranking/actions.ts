@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -17,10 +19,10 @@ export async function adjustRanking(formData: FormData) {
   const delta = Number(formData.get("delta"));
 
   if (!VALID_METRICS.includes(metric)) {
-    throw new Error("Métrica inválida.");
+    throw userError("Métrica inválida.");
   }
   if (!Number.isInteger(delta) || delta === 0) {
-    throw new Error("Ajuste inválido.");
+    throw userError("Ajuste inválido.");
   }
 
   const { error } = await supabase.from("ranking_adjustments").insert({
@@ -31,7 +33,7 @@ export async function adjustRanking(formData: FormData) {
     created_by: organizer.id,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/ranking");
   revalidatePath("/", "layout");
 }
@@ -43,7 +45,7 @@ export async function deleteRankingAdjustment(formData: FormData) {
 
   const { error } = await supabase.from("ranking_adjustments").delete().eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath("/admin/ranking");
   revalidatePath("/", "layout");
 }
@@ -73,7 +75,7 @@ async function saveEventAdjustment(params: {
     .eq("event_id", params.eventId)
     .eq("metric", params.metric)
     .eq("community", params.community);
-  if (deleteError) throw new Error(deleteError.message);
+  if (deleteError) throw userError(deleteError.message);
   if (params.delta === 0) return;
   const { error } = await supabase.from("ranking_adjustments").insert({
     profile_id: params.profileId,
@@ -84,7 +86,7 @@ async function saveEventAdjustment(params: {
     reason: "Ajuste manual no racha",
     created_by: params.organizerId,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
 }
 
 // Vitórias e derrotas de um racha (+1 / -1): mudam o Índice VPA na hora.
@@ -96,15 +98,15 @@ export async function adjustEventResult(formData: FormData) {
   const eventId = String(formData.get("eventId"));
   const metric = String(formData.get("metric"));
   const step = Number(formData.get("delta"));
-  if (metric !== "wins" && metric !== "losses") throw new Error("Métrica inválida.");
-  if (step !== 1 && step !== -1) throw new Error("Ajuste inválido.");
+  if (metric !== "wins" && metric !== "losses") throw userError("Métrica inválida.");
+  if (step !== 1 && step !== -1) throw userError("Ajuste inválido.");
 
   const sheet = await getProfileRankingSheet(supabase, community, profileId);
   const event = sheet.find((item) => item.id === eventId);
-  if (!event) throw new Error("Racha não encontrado entre os últimos rachas encerrados.");
+  if (!event) throw userError("Racha não encontrado entre os últimos rachas encerrados.");
   const registered = metric === "wins" ? event.registered.wins : event.registered.losses;
   const nextAdjust = event.adjust[metric] + step;
-  if (registered + nextAdjust < 0) throw new Error("O valor não pode ficar abaixo de zero.");
+  if (registered + nextAdjust < 0) throw userError("O valor não pode ficar abaixo de zero.");
 
   await saveEventAdjustment({ profileId, eventId, metric, delta: nextAdjust, organizerId: organizer.id, community });
   revalidateRanking(profileId);
@@ -119,11 +121,11 @@ export async function setEventFlag(formData: FormData) {
   const eventId = String(formData.get("eventId"));
   const metric = String(formData.get("metric"));
   const desired = String(formData.get("value")) === "true";
-  if (metric !== "attendance" && metric !== "mvp") throw new Error("Métrica inválida.");
+  if (metric !== "attendance" && metric !== "mvp") throw userError("Métrica inválida.");
 
   const sheet = await getProfileRankingSheet(supabase, community, profileId);
   const event = sheet.find((item) => item.id === eventId);
-  if (!event) throw new Error("Racha não encontrado entre os últimos rachas encerrados.");
+  if (!event) throw userError("Racha não encontrado entre os últimos rachas encerrados.");
   const registered = metric === "attendance" ? event.registered.present : event.registered.mvp;
   const delta = desired === registered ? 0 : desired ? 1 : -1;
 

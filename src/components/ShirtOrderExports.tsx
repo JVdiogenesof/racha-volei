@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState } from "react";
 import { Check, ClipboardCopy, Download, ImageIcon, Loader2, Share2 } from "lucide-react";
 import { saveImageBlob, shareImageOrSave } from "@/lib/clientImageShare";
@@ -103,14 +105,14 @@ function ModelExports({ orders, community, model, filter }: {
     try {
       const result = await shareImageOrSave({ blob: await getImage(), filename: `${filename}.png`, title: `Camisas VPA · ${modelLabel} · ${communityLabel}`, text: `Pedidos de ${modelLabel} · ${communityLabel} 👕💜` });
       if (result === "saved") showToast("Arte salva no aparelho!");
-    } catch (error) { showToast(error instanceof Error ? error.message : "Não foi possível compartilhar."); }
+    } catch (error) { showToast(actionErrorMessage(error, "Não foi possível compartilhar.")); }
     finally { setBusy(null); }
   }
 
   async function downloadArt() {
     setBusy("download");
     try { saveImageBlob(await getImage(), `${filename}.png`); showToast("Arte salva no aparelho!"); }
-    catch (error) { showToast(error instanceof Error ? error.message : "Não foi possível baixar."); }
+    catch (error) { showToast(actionErrorMessage(error, "Não foi possível baixar.")); }
     finally { setBusy(null); }
   }
 

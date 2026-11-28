@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getMercadoPagoOrder, isApprovedMercadoPagoOrder } from "@/lib/mercadoPago";
+import { userError } from "@/lib/userError";
 
 /** Referência enviada ao Mercado Pago: o prefixo separa as doações dos rachas e da Copa. */
 export const DONATION_PIX_REFERENCE_PREFIX = "vpadoa_";
@@ -18,7 +19,7 @@ export type DonationSettleResult = "paid" | "pending" | "unknown";
 /** Conclui a doação de um pedido já pago. "unknown" = o pedido não é de doação. */
 export async function settleApprovedDonationOrder(orderId: string): Promise<DonationSettleResult> {
   const supabase = serviceClient();
-  if (!supabase) throw new Error("SUPABASE_SERVICE_ROLE_KEY ausente.");
+  if (!supabase) throw userError("SUPABASE_SERVICE_ROLE_KEY ausente.");
   const { data: intent, error } = await supabase
     .from("donation_intents")
     .select("id, status")

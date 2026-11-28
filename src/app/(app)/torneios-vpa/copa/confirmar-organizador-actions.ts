@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -8,15 +10,15 @@ import { markCupPaymentRefunded } from "@/lib/copaConfirm";
 
 function requiredId(formData: FormData, key: string, label: string) {
   const value = String(formData.get(key) ?? "").trim();
-  if (!value) throw new Error(`Escolha ${label}.`);
+  if (!value) throw userError(`Escolha ${label}.`);
   return value;
 }
 
 /** Prazo digitado em horário de Brasília (datetime-local, sem fuso). */
 function parseDeadline(raw: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) throw new Error("Prazo inválido.");
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) throw userError("Prazo inválido.");
   const date = new Date(`${raw}:00-03:00`);
-  if (Number.isNaN(date.getTime())) throw new Error("Prazo inválido.");
+  if (Number.isNaN(date.getTime())) throw userError("Prazo inválido.");
   return date.toISOString();
 }
 
@@ -30,13 +32,13 @@ export async function setCupConfirmation(formData: FormData) {
   let amount: number | null = null;
   if (rawAmount) {
     amount = Number(rawAmount);
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) throw new Error("Valor inválido. Deixe em branco para confirmação gratuita.");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) throw userError("Valor inválido. Deixe em branco para confirmação gratuita.");
     amount = Math.round(amount * 100) / 100;
   }
   const deadline = rawDeadline ? parseDeadline(rawDeadline) : null;
 
   const { error } = await supabase.from("cups").update({ confirm_amount: amount, confirm_deadline: deadline }).eq("id", cupId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(COPA_PATH);
   return deadline ? "Confirmação configurada." : "Confirmação fechada (sem prazo).";
 }
@@ -58,7 +60,7 @@ export async function markCupPresencePaid(formData: FormData) {
     },
     { onConflict: "cup_id,profile_id" },
   );
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(COPA_PATH);
   return "Presença confirmada manualmente.";
 }
@@ -69,7 +71,7 @@ export async function clearCupPresence(formData: FormData) {
   const cupId = requiredId(formData, "cupId", "a copa");
   const profileId = requiredId(formData, "profileId", "o jogador");
   const { error } = await supabase.from("cup_confirmations").delete().eq("cup_id", cupId).eq("profile_id", profileId);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidatePath(COPA_PATH);
   return "Confirmação removida.";
 }

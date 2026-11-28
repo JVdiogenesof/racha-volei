@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import Image from "next/image";
 import { Download, Images, Loader2, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -45,7 +47,7 @@ export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
       });
       if (result === "saved") showToast("Arte salva no aparelho.");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível compartilhar a arte.");
+      showToast(actionErrorMessage(error, "Não foi possível compartilhar a arte."));
     } finally {
       setBusy(null);
     }
@@ -57,7 +59,7 @@ export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
       saveImageBlob(await fetchArt(monthKey, art), filename(monthKey, art));
       showToast("Arte salva no aparelho!");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível salvar a arte.");
+      showToast(actionErrorMessage(error, "Não foi possível salvar a arte."));
     } finally {
       setBusy(null);
     }
@@ -80,7 +82,7 @@ export function MonthlyReportArts({ monthKey }: { monthKey: string }) {
       blobs.forEach((blob, index) => saveImageBlob(blob, filename(monthKey, ARTS[index].id)));
       showToast("As cinco artes foram salvas no aparelho.");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "Não foi possível gerar o pacote de artes.");
+      showToast(actionErrorMessage(error, "Não foi possível gerar o pacote de artes."));
     } finally {
       setBusy(null);
     }

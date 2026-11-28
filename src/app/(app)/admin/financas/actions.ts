@@ -1,5 +1,7 @@
 "use server";
 
+import { userError } from "@/lib/userError";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -12,20 +14,20 @@ const TRANSACTION_CATEGORIES = new Set(["sponsorship", "court_rental", "medals",
 
 function requiredText(formData: FormData, key: string, label: string, maxLength: number) {
   const value = String(formData.get(key) ?? "").trim();
-  if (!value) throw new Error(`${label} é obrigatório.`);
-  if (value.length > maxLength) throw new Error(`${label} deve ter no máximo ${maxLength} caracteres.`);
+  if (!value) throw userError(`${label} é obrigatório.`);
+  if (value.length > maxLength) throw userError(`${label} deve ter no máximo ${maxLength} caracteres.`);
   return value;
 }
 
 function optionalText(formData: FormData, key: string, maxLength: number) {
   const value = String(formData.get(key) ?? "").trim();
-  if (value.length > maxLength) throw new Error(`O texto deve ter no máximo ${maxLength} caracteres.`);
+  if (value.length > maxLength) throw userError(`O texto deve ter no máximo ${maxLength} caracteres.`);
   return value || null;
 }
 
 function positiveAmount(formData: FormData) {
   const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) throw new Error("Informe um valor válido maior que zero.");
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) throw userError("Informe um valor válido maior que zero.");
   return Math.round(amount * 100) / 100;
 }
 
@@ -49,15 +51,15 @@ export async function addPlayerBalance(formData: FormData) {
   const cashEffect = requiredText(formData, "cashEffect", "Movimento no caixa", 20);
   const description = requiredText(formData, "description", "Descrição", 120);
   const notes = optionalText(formData, "notes", 500);
-  if (!BALANCE_CATEGORIES.has(category)) throw new Error("Motivo do saldo inválido.");
-  if (!CASH_EFFECTS.has(cashEffect)) throw new Error("Movimento no caixa inválido.");
+  if (!BALANCE_CATEGORIES.has(category)) throw userError("Motivo do saldo inválido.");
+  if (!CASH_EFFECTS.has(cashEffect)) throw userError("Movimento no caixa inválido.");
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_player_balance", {
     p_profile_id: profileId, p_community: community, p_amount: amount,
     p_category: category, p_description: description, p_notes: notes ?? "", p_cash_effect: cashEffect,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance();
 }
 
@@ -67,7 +69,7 @@ export async function applyPlayerBalance(formData: FormData) {
   const eventId = requiredText(formData, "eventId", "Racha", 50);
   const supabase = await createClient();
   const { error } = await supabase.rpc("apply_player_balance", { p_event_id: eventId, p_profile_id: profileId });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance(eventId);
 }
 
@@ -76,7 +78,7 @@ export async function reversePlayerBalance(formData: FormData) {
   const entryId = requiredText(formData, "entryId", "Lançamento", 50);
   const supabase = await createClient();
   const { error } = await supabase.rpc("reverse_player_balance_entry", { p_entry_id: entryId });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance();
 }
 
@@ -86,7 +88,7 @@ export async function deletePlayerBalance(formData: FormData) {
   const community = requiredText(formData, "community", "Comunidade", 50);
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_player_balance", { p_profile_id: profileId, p_community: community });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance();
 }
 
@@ -100,21 +102,21 @@ export async function addFinanceTransaction(formData: FormData) {
   const transactionDate = requiredText(formData, "transactionDate", "Data", 10);
   const eventId = String(formData.get("eventId") ?? "").trim() || null;
   const notes = optionalText(formData, "notes", 500);
-  if (!TRANSACTION_TYPES.has(transactionType)) throw new Error("Tipo de movimentação inválido.");
-  if (!TRANSACTION_CATEGORIES.has(category)) throw new Error("Categoria inválida.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) throw new Error("Data inválida.");
+  if (!TRANSACTION_TYPES.has(transactionType)) throw userError("Tipo de movimentação inválido.");
+  if (!TRANSACTION_CATEGORIES.has(category)) throw userError("Categoria inválida.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) throw userError("Data inválida.");
 
   const supabase = await createClient();
   if (eventId) {
     const { data: event, error: eventError } = await supabase.from("events").select("id").eq("id", eventId).eq("community", community).maybeSingle();
-    if (eventError) throw new Error(eventError.message);
-    if (!event) throw new Error("Racha não encontrado nesta modalidade.");
+    if (eventError) throw userError(eventError.message);
+    if (!event) throw userError("Racha não encontrado nesta modalidade.");
   }
   const { error } = await supabase.from("finance_transactions").insert({
     community, transaction_type: transactionType, category, description, amount,
     transaction_date: transactionDate, event_id: eventId, notes, created_by: organizer.id,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance();
 }
 
@@ -127,8 +129,8 @@ export async function voidFinanceTransaction(formData: FormData) {
     .update({ voided_at: new Date().toISOString(), voided_by: organizer.id })
     .eq("id", transactionId).eq("community", community).is("payment_id", null)
     .is("balance_entry_id", null).is("voided_at", null).select("id").maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Lançamentos automáticos devem ser corrigidos no pagamento ou no saldo da pessoa.");
+  if (error) throw userError(error.message);
+  if (!data) throw userError("Lançamentos automáticos devem ser corrigidos no pagamento ou no saldo da pessoa.");
   revalidateFinance();
 }
 
@@ -138,10 +140,10 @@ export async function addFinanceReminder(formData: FormData) {
   const title = requiredText(formData, "title", "Lembrete", 140);
   const notes = optionalText(formData, "notes", 500);
   const dueDate = String(formData.get("dueDate") ?? "").trim() || null;
-  if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error("Data do lembrete inválida.");
+  if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw userError("Data do lembrete inválida.");
   const supabase = await createClient();
   const { error } = await supabase.from("finance_reminders").insert({ community, title, notes, due_date: dueDate, created_by: organizer.id });
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance();
 }
 
@@ -155,6 +157,6 @@ export async function toggleFinanceReminder(formData: FormData) {
     completed, completed_at: completed ? new Date().toISOString() : null,
     completed_by: completed ? organizer.id : null,
   }).eq("id", reminderId).eq("community", community);
-  if (error) throw new Error(error.message);
+  if (error) throw userError(error.message);
   revalidateFinance();
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getMercadoPagoOrder, isApprovedMercadoPagoOrder } from "@/lib/mercadoPago";
+import { userError } from "@/lib/userError";
 
 /** Referência enviada ao Mercado Pago: o prefixo separa cobranças da Copa das dos rachas. */
 export const CUP_PIX_REFERENCE_PREFIX = "vpacup_";
@@ -22,7 +23,7 @@ export type CupSettleResult = "paid" | "refund_needed" | "pending" | "unknown";
  */
 export async function settleApprovedCupOrder(orderId: string): Promise<CupSettleResult> {
   const supabase = serviceClient();
-  if (!supabase) throw new Error("SUPABASE_SERVICE_ROLE_KEY ausente.");
+  if (!supabase) throw userError("SUPABASE_SERVICE_ROLE_KEY ausente.");
   const { data: intent, error } = await supabase
     .from("cup_payment_intents")
     .select("id, status")
@@ -127,7 +128,7 @@ export async function reconcileAllCupPaymentsWithinBudget(cupId: string, budgetM
 /** Organização registra que devolveu o valor de um Pix pago fora do prazo / sem vaga. */
 export async function markCupPaymentRefunded(intentId: string) {
   const supabase = serviceClient();
-  if (!supabase) throw new Error("SUPABASE_SERVICE_ROLE_KEY ausente.");
+  if (!supabase) throw userError("SUPABASE_SERVICE_ROLE_KEY ausente.");
   const { data, error } = await supabase
     .from("cup_payment_intents")
     .update({ status: "refunded" })
@@ -135,5 +136,5 @@ export async function markCupPaymentRefunded(intentId: string) {
     .eq("status", "refund_needed")
     .select("id");
   if (error) throw new Error(error.message);
-  if (!data?.length) throw new Error("Essa devolução já foi registrada.");
+  if (!data?.length) throw userError("Essa devolução já foi registrada.");
 }

@@ -1,4 +1,6 @@
 "use client";
+
+import { actionErrorMessage } from "@/lib/userError";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -24,7 +26,7 @@ export function ShirtPaymentButton({ profileId, orderIds, fullName, payment, act
         orderIds.forEach((id) => data.append("orderId", id));
         startTransition(async () => {
           try { await action(data); showToast("Pagamento atualizado!"); router.refresh(); }
-          catch (error) { showToast(error instanceof Error ? error.message : "Não foi possível atualizar."); }
+          catch (error) { showToast(actionErrorMessage(error, "Não foi possível atualizar.")); }
         });
       }}>{SHIRT_PAYMENT_LABELS[status]}</button>)}
     {pending && <Loader2 aria-label="Salvando pagamento" className="h-4 w-4 animate-spin" />}

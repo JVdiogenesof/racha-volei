@@ -1,5 +1,7 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/userError";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Minus, Plus } from "lucide-react";
@@ -56,7 +58,7 @@ export function RankingSheetEvent({
         showToast("Ranking atualizado");
       } catch (error) {
         setView(previous);
-        showToast(error instanceof Error ? error.message : "Não foi possível ajustar.");
+        showToast(actionErrorMessage(error, "Não foi possível ajustar."));
       }
     });
   }

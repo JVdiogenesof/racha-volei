@@ -1,4 +1,5 @@
 import { setterSpotsFor } from "@/lib/rachaSpots";
+import { userError } from "@/lib/userError";
 const FORTALEZA_OFFSET = "-03:00";
 
 export function isRegistrationOpen(registrationOpensAt: string | null, officialListOpen = false, now = Date.now()) {
@@ -8,10 +9,10 @@ export function isRegistrationOpen(registrationOpensAt: string | null, officialL
 
 export function registrationOpensAtFromForm(date: string, time: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
-    throw new Error("Informe a data e o horário de abertura das inscrições.");
+    throw userError("Informe a data e o horário de abertura das inscrições.");
   }
   const parsed = new Date(`${date}T${time}:00${FORTALEZA_OFFSET}`);
-  if (Number.isNaN(parsed.getTime())) throw new Error("Data de abertura das inscrições inválida.");
+  if (Number.isNaN(parsed.getTime())) throw userError("Data de abertura das inscrições inválida.");
   return parsed.toISOString();
 }
 
@@ -52,17 +53,17 @@ export function spotBatchesFromForm(formData: FormData, maxPlayers: number, regi
   const time = String(formData.get("secondBatchTime") ?? "").trim();
   if (!spotsRaw && !date && !time) return { first_batch_spots: null, second_batch_opens_at: null };
   if (!spotsRaw || !date || !time) {
-    throw new Error("Para usar lotes, preencha as vagas do Lote 1 e a data e o horário de abertura do Lote 2 (ou deixe os três em branco).");
+    throw userError("Para usar lotes, preencha as vagas do Lote 1 e a data e o horário de abertura do Lote 2 (ou deixe os três em branco).");
   }
   const spots = Number(spotsRaw);
   if (!Number.isInteger(spots) || spots < 1 || spots >= maxPlayers) {
-    throw new Error(`O Lote 1 precisa ter entre 1 e ${maxPlayers - 1} vagas (o total do racha é ${maxPlayers}).`);
+    throw userError(`O Lote 1 precisa ter entre 1 e ${maxPlayers - 1} vagas (o total do racha é ${maxPlayers}).`);
   }
   const opensAt = registrationOpensAtFromForm(date, time);
   if (registrationOpensAt && new Date(opensAt).getTime() <= new Date(registrationOpensAt).getTime()) {
-    throw new Error("O Lote 2 precisa abrir depois da abertura das inscrições (Lote 1).");
+    throw userError("O Lote 2 precisa abrir depois da abertura das inscrições (Lote 1).");
   }
-  if (date > eventDate) throw new Error("O Lote 2 não pode abrir depois do dia do racha.");
+  if (date > eventDate) throw userError("O Lote 2 não pode abrir depois do dia do racha.");
   return { first_batch_spots: spots, second_batch_opens_at: opensAt };
 }
 

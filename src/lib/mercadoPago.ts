@@ -1,4 +1,5 @@
 import "server-only";
+import { userError } from "@/lib/userError";
 
 type MercadoPagoPayment = {
   id?: string;
@@ -31,7 +32,7 @@ type MercadoPagoErrorBody = {
 
 function accessToken() {
   const token = process.env.MERCADO_PAGO_ACCESS_TOKEN;
-  if (!token) throw new Error("Os pagamentos Pix ainda não foram configurados.");
+  if (!token) throw userError("Os pagamentos Pix ainda não foram configurados.");
   return token;
 }
 
@@ -80,7 +81,7 @@ async function mercadoPagoRequest(path: string, init: RequestInit) {
       response = await fetchWithTimeout(path, requestInit);
     } catch (retryError) {
       console.error("[mercado-pago] Falha de rede na segunda tentativa", { path, message: (retryError as Error).message });
-      throw new Error("O Mercado Pago não respondeu a tempo. Tente novamente em alguns instantes.");
+      throw userError("O Mercado Pago não respondeu a tempo. Tente novamente em alguns instantes.");
     }
   }
 
@@ -90,7 +91,7 @@ async function mercadoPagoRequest(path: string, init: RequestInit) {
     try {
       response = await fetchWithTimeout(path, requestInit);
     } catch {
-      throw new Error("O Mercado Pago está instável agora. Tente novamente em alguns instantes.");
+      throw userError("O Mercado Pago está instável agora. Tente novamente em alguns instantes.");
     }
   }
 
@@ -110,7 +111,7 @@ async function mercadoPagoRequest(path: string, init: RequestInit) {
       message: message || "Resposta sem mensagem",
     });
     if (response.status >= 500) {
-      throw new Error("O Mercado Pago está instável agora. Tente novamente em alguns instantes.");
+      throw userError("O Mercado Pago está instável agora. Tente novamente em alguns instantes.");
     }
     throw new Error(message || "Não foi possível gerar a cobrança Pix.");
   }
@@ -155,7 +156,7 @@ export function pixDataFromOrder(order: MercadoPagoOrder) {
   const payment = order.transactions?.payments?.[0];
   const method = payment?.payment_method;
   if (!method?.qr_code || !method.qr_code_base64 || !method.ticket_url) {
-    throw new Error("O Mercado Pago não retornou os dados do Pix.");
+    throw userError("O Mercado Pago não retornou os dados do Pix.");
   }
   return {
     qrCode: method.qr_code,

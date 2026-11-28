@@ -5,6 +5,7 @@ import { getRatingWeights, getRatingsFor } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
 import { sendPushToProfiles } from "@/lib/push";
 import { COPA_TEAMS, computeStandings, matchWinner, planDraw, roundRobin, scheduleAt, shuffled, teamIdentity, type DrawPick } from "@/lib/copaDraw";
+import { userError } from "@/lib/userError";
 
 export type CupTeam = { id: string; slug: string; name: string; position: number };
 export type CupMember = {
@@ -104,7 +105,7 @@ export async function prepareCupDraw(supabase: SupabaseClient, cup: Cup) {
   const { pool, readiness } = await getDrawPool(supabase, cup);
   if (readiness.ready !== readiness.needed) {
     const who = readiness.usesConfirmation ? `${readiness.ready} confirmados (de ${readiness.qualified} classificados)` : `${readiness.ready} classificados`;
-    throw new Error(`Para sortear são necessários ${readiness.needed} jogadores e hoje há ${who}.`);
+    throw userError(`Para sortear são necessários ${readiness.needed} jogadores e hoje há ${who}.`);
   }
 
   const notes = await playerNotes(supabase, pool.map((row) => row.profileId));
@@ -125,7 +126,7 @@ async function writeDrawPlan(supabase: SupabaseClient, cup: Cup, picks: DrawPick
   if (clearError) throw new Error(clearError.message);
 
   const identities = COPA_TEAMS.slice(0, cup.num_teams);
-  if (identities.length < cup.num_teams) throw new Error("Há mais times na copa do que identidades cadastradas.");
+  if (identities.length < cup.num_teams) throw userError("Há mais times na copa do que identidades cadastradas.");
   const { data: teams, error: teamsError } = await supabase
     .from("cup_teams")
     .insert(identities.map((team, index) => ({ cup_id: cup.id, slug: team.slug, name: team.name, position: index + 1 })))
@@ -159,20 +160,20 @@ export async function saveManualDrawPlan(supabase: SupabaseClient, cup: Cup, tea
     .eq("cup_id", cup.id)
     .not("revealed_at", "is", null);
   if (revealedError) throw new Error(revealedError.message);
-  if ((revealedCount ?? 0) > 0) throw new Error("A revelação já começou. Use Refazer antes de trocar os times.");
+  if ((revealedCount ?? 0) > 0) throw userError("A revelação já começou. Use Refazer antes de trocar os times.");
 
   const { pool, readiness } = await getDrawPool(supabase, cup);
   if (readiness.ready !== readiness.needed) {
     const who = readiness.usesConfirmation ? `${readiness.ready} confirmados` : `${readiness.ready} classificados`;
-    throw new Error(`Para salvar os times são necessários ${readiness.needed} jogadores e hoje há ${who}.`);
+    throw userError(`Para salvar os times são necessários ${readiness.needed} jogadores e hoje há ${who}.`);
   }
   if (teamsInput.length !== cup.num_teams || teamsInput.some((team) => team.length !== cup.team_size)) {
-    throw new Error(`Cada um dos ${cup.num_teams} times precisa de ${cup.team_size} jogadores.`);
+    throw userError(`Cada um dos ${cup.num_teams} times precisa de ${cup.team_size} jogadores.`);
   }
   const poolById = new Map(pool.map((row) => [row.profileId, row]));
   const all = teamsInput.flat();
-  if (new Set(all).size !== all.length) throw new Error("Tem jogador repetido em dois times.");
-  if (all.some((id) => !poolById.has(id))) throw new Error("Tem jogador que não está no sorteio (confirmação mudou). Simule de novo.");
+  if (new Set(all).size !== all.length) throw userError("Tem jogador repetido em dois times.");
+  if (all.some((id) => !poolById.has(id))) throw userError("Tem jogador que não está no sorteio (confirmação mudou). Simule de novo.");
 
   const notes = await playerNotes(supabase, all);
   const strength = (id: string) => notes.get(id) ?? 0;
@@ -260,10 +261,10 @@ async function notifyTeams(supabase: SupabaseClient, cup: Cup) {
 
 /** Salva o placar; terminando a fase de grupos, cria final e disputa de 3º sozinho. */
 export async function saveCupScore(supabase: SupabaseClient, cup: Cup, matchId: string, scoreA: number, scoreB: number) {
-  if (scoreA === scoreB) throw new Error("Não há empate no vôlei: confira o placar.");
+  if (scoreA === scoreB) throw userError("Não há empate no vôlei: confira o placar.");
   const { data: match, error } = await supabase.from("cup_matches").select("id, stage").eq("id", matchId).eq("cup_id", cup.id).maybeSingle();
   if (error) throw new Error(error.message);
-  if (!match) throw new Error("Jogo não encontrado.");
+  if (!match) throw userError("Jogo não encontrado.");
   const { error: updateError } = await supabase.from("cup_matches").update({ score_a: scoreA, score_b: scoreB }).eq("id", matchId);
   if (updateError) throw new Error(updateError.message);
   if (match.stage === "group") await createFinalsIfReady(supabase, cup);
@@ -331,8 +332,8 @@ export async function loadSavedDrawPlan(supabase: SupabaseClient, cup: Cup): Pro
   if (teamsError) throw new Error(teamsError.message);
   if (membersError) throw new Error(membersError.message);
   const rows = (members ?? []) as unknown as { profile_id: string; team_id: string; pot: number; revealed_at: string | null; player: { full_name: string; avatar_url: string | null } | null }[];
-  if (!(teams ?? []).length || !rows.length) throw new Error("Ainda não há times salvos.");
-  if (rows.some((row) => row.revealed_at)) throw new Error("A revelação já começou. Use Refazer antes de editar os times.");
+  if (!(teams ?? []).length || !rows.length) throw userError("Ainda não há times salvos.");
+  if (rows.some((row) => row.revealed_at)) throw userError("A revelação já começou. Use Refazer antes de editar os times.");
 
   const { data: qualified } = await supabase.from("cup_qualified_players").select("profile_id, plays_as_setter").eq("cup_id", cup.id);
   const setter = new Map((qualified ?? []).map((row) => [row.profile_id as string, Boolean(row.plays_as_setter)]));
@@ -370,7 +371,7 @@ export async function simulateCupDraw(supabase: SupabaseClient, cup: Cup): Promi
     rows = (data ?? []).map((row) => ({ profileId: row.profile_id as string, isSetter: Boolean(row.plays_as_setter) }));
     basis = "qualified";
   }
-  if (!rows.length) throw new Error("Ainda não há jogadores classificados para simular.");
+  if (!rows.length) throw userError("Ainda não há jogadores classificados para simular.");
   if (rows.length > needed) rows = rows.slice(0, needed);
 
   const notes = await playerNotes(supabase, rows.map((row) => row.profileId));
