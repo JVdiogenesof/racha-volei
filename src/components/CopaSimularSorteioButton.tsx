@@ -48,6 +48,23 @@ export function CopaSimularSorteioButton({ cupId, onSaved, hasPlan = false }: { 
     setSelected(null);
   }
 
+  /** Põe um confirmado de fora no lugar do jogador marcado; quem sai volta para a lista (se ainda estiver confirmado). */
+  function bringIn(incoming: Member) {
+    if (!draw || !selected) return;
+    const teams = draw.teams.map((t) => ({ ...t, members: [...t.members] }));
+    const team = teams[selected.team]!;
+    const index = team.members.findIndex((m) => m.profileId === selected.profileId);
+    if (index < 0) return;
+    const leaving = team.members[index]!;
+    team.members[index] = { ...incoming, pot: leaving.pot };
+    team.strength = team.members.reduce((sum, m) => sum + m.strength, 0);
+    const bench = (draw.bench ?? []).filter((m) => m.profileId !== incoming.profileId);
+    if (!leaving.gone) bench.push(leaving);
+    setDraw({ ...draw, teams, bench });
+    setSelected(null);
+    showToast(`${incoming.name} entrou no lugar de ${leaving.name}. Falta salvar em "Usar estes times".`);
+  }
+
   function save() {
     if (!draw) return;
     if (!window.confirm("Salvar estes times para a revelação ao vivo? Substitui times salvos antes.")) return;
@@ -164,7 +181,8 @@ export function CopaSimularSorteioButton({ cupId, onSaved, hasPlan = false }: { 
               {(() => {
                 const averages = draw.teams.map((team) => team.strength / Math.max(1, team.members.length));
                 const gap = Math.max(...averages) - Math.min(...averages);
-                const canSave = draw.basis === "confirmed" && draw.openSpots === 0;
+                const gone = draw.teams.flatMap((team) => team.members.filter((m) => m.gone));
+                const canSave = draw.basis === "confirmed" && draw.openSpots === 0 && gone.length === 0;
                 return (
                   <div className="mt-1 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
                     <span className={`text-xs font-bold ${gap <= 0.15 ? "text-emerald-200" : gap <= 0.35 ? "text-amber-200" : "text-rose-200"}`}>
@@ -179,10 +197,42 @@ export function CopaSimularSorteioButton({ cupId, onSaved, hasPlan = false }: { 
                     >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Usar estes times
                     </button>
-                    {!canSave && <p className="w-full text-[11px] text-amber-200/80">Salvar libera quando todos os jogadores do sorteio tiverem confirmado.</p>}
+                    {!canSave && (
+                      <p className="w-full text-[11px] text-amber-200/80">
+                        {gone.length
+                          ? `${gone.map((m) => m.name).join(", ")} não está mais confirmado(a). Toque nesse nome e depois em quem entra no lugar, na lista "Confirmados fora dos times".`
+                          : "Salvar libera quando todos os jogadores do sorteio tiverem confirmado."}
+                      </p>
+                    )}
                   </div>
                 );
               })()}
+
+              {Boolean(draw.bench?.length) && (
+                <div className="mt-3 rounded-xl border border-emerald-300/40 bg-emerald-400/10 p-3">
+                  <h3 className="text-sm font-bold text-emerald-100">Confirmados fora dos times</h3>
+                  <p className="mt-0.5 text-[11px] text-white/55">
+                    {selected ? "Toque em quem vai entrar no lugar do jogador marcado." : "Primeiro toque, no time, em quem vai sair. Depois toque aqui em quem entra."}
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {draw.bench!.map((member) => (
+                      <li key={member.profileId}>
+                        <button
+                          type="button"
+                          onClick={() => bringIn(member)}
+                          disabled={!selected}
+                          className="flex min-h-11 w-full items-center gap-2 rounded-lg bg-white/5 px-1.5 py-1 text-left text-sm transition enabled:ring-1 enabled:ring-emerald-300/60 enabled:hover:bg-emerald-300/20"
+                        >
+                          <Avatar src={member.avatarUrl} name={member.name} size="sm" />
+                          <span className="min-w-0 flex-1 truncate text-white">{member.name}</span>
+                          {member.isSetter && <SetterBadge />}
+                          <span className="w-9 text-right text-[11px] tabular-nums text-white/45">{member.strength.toFixed(2)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {draw.teams.map((team, teamIndex) => {
@@ -207,7 +257,8 @@ export function CopaSimularSorteioButton({ cupId, onSaved, hasPlan = false }: { 
                                 className={`flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm transition ${isSelected ? "bg-amber-300/20 ring-1 ring-amber-300" : swapTarget ? "hover:bg-cyan-400/15" : "hover:bg-white/5"}`}
                               >
                                 <Avatar src={member.avatarUrl} name={member.name} size="sm" />
-                                <span className={`min-w-0 flex-1 truncate ${member.open ? "italic text-white/40" : "text-white"}`}>{member.name}</span>
+                                <span className={`min-w-0 flex-1 truncate ${member.open ? "italic text-white/40" : member.gone ? "text-rose-300" : "text-white"}`}>{member.name}</span>
+                                {member.gone && <span className="shrink-0 rounded-full bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">SAIU</span>}
                                 {member.isSetter && <SetterBadge />}
                                 {!member.open && <span className="w-9 text-right text-[11px] tabular-nums text-white/45">{member.strength.toFixed(2)}</span>}
                                 {swapTarget && <ArrowLeftRight className="h-3.5 w-3.5 text-cyan-200" />}

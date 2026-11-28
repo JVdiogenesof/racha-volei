@@ -332,7 +332,18 @@ export type SimulatedDrawTeam = {
   slug: string;
   name: string;
   strength: number;
-  members: { profileId: string; name: string; avatarUrl: string | null; isSetter: boolean; pot: number; open: boolean; strength: number }[];
+  members: SimulatedDrawMember[];
+};
+export type SimulatedDrawMember = {
+  profileId: string;
+  name: string;
+  avatarUrl: string | null;
+  isSetter: boolean;
+  pot: number;
+  open: boolean;
+  strength: number;
+  /** Está num time salvo mas não está mais confirmado na Copa: precisa sair. */
+  gone?: boolean;
 };
 export type SimulatedDraw = {
   teams: SimulatedDrawTeam[];
@@ -340,6 +351,8 @@ export type SimulatedDraw = {
   basis: "confirmed" | "qualified";
   players: number;
   openSpots: number;
+  /** Confirmados que não estão em nenhum time (só ao editar times salvos). */
+  bench?: SimulatedDrawMember[];
 };
 
 /**
@@ -361,9 +374,30 @@ export async function loadSavedDrawPlan(supabase: SupabaseClient, cup: Cup): Pro
   if (!(teams ?? []).length || !rows.length) throw userError("Ainda não há times salvos.");
   if (rows.some((row) => row.revealed_at)) throw userError("A revelação já começou. Use Refazer antes de editar os times.");
 
-  const { data: qualified } = await supabase.from("cup_qualified_players").select("profile_id, plays_as_setter").eq("cup_id", cup.id);
+  const [{ data: qualified }, { pool }] = await Promise.all([
+    supabase.from("cup_qualified_players").select("profile_id, plays_as_setter").eq("cup_id", cup.id),
+    getDrawPool(supabase, cup),
+  ]);
   const setter = new Map((qualified ?? []).map((row) => [row.profile_id as string, Boolean(row.plays_as_setter)]));
-  const notes = await playerNotes(supabase, rows.map((row) => row.profile_id));
+  const inPool = new Set(pool.map((row) => row.profileId));
+  const inPlan = new Set(rows.map((row) => row.profile_id));
+  const outside = pool.filter((row) => !inPlan.has(row.profileId));
+  const notes = await playerNotes(supabase, [...inPlan, ...outside.map((row) => row.profileId)]);
+  let bench: SimulatedDrawMember[] = [];
+  if (outside.length) {
+    const { data: people, error: peopleError } = await supabase.from("profiles").select("id, full_name, avatar_url").in("id", outside.map((row) => row.profileId));
+    if (peopleError) throw new Error(peopleError.message);
+    const byId = new Map((people ?? []).map((row) => [row.id as string, row]));
+    bench = outside.map((row) => ({
+      profileId: row.profileId,
+      name: String(byId.get(row.profileId)?.full_name ?? "Jogador"),
+      avatarUrl: (byId.get(row.profileId)?.avatar_url as string | null) ?? null,
+      isSetter: row.isSetter,
+      pot: 0,
+      open: false,
+      strength: notes.get(row.profileId) ?? 0,
+    }));
+  }
   const result: SimulatedDrawTeam[] = ((teams ?? []) as CupTeam[]).map((team) => {
     const list = rows.filter((row) => row.team_id === team.id);
     const memberList = list.map((row) => ({
@@ -374,10 +408,11 @@ export async function loadSavedDrawPlan(supabase: SupabaseClient, cup: Cup): Pro
       pot: row.pot,
       open: false,
       strength: notes.get(row.profile_id) ?? 0,
+      gone: !inPool.has(row.profile_id),
     }));
     return { slug: team.slug, name: team.name, strength: memberList.reduce((sum, m) => sum + m.strength, 0), members: memberList };
   });
-  return { teams: result, basis: "confirmed", players: rows.length, openSpots: 0 };
+  return { teams: result, basis: "confirmed", players: rows.length, openSpots: 0, bench };
 }
 
 /**
