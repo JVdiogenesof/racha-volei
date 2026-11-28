@@ -9,6 +9,7 @@ import { getRatingsFor, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
 import { computeStandings, generateRoundRobinPairs, roundRobinPairKey } from "@/lib/torneioStandings";
 import { PlayerActionSelect } from "@/components/PlayerActionSelect";
+import { SwapPlayerRow, TeamSwapBoard } from "@/components/TeamSwapBoard";
 import { AddToTeamSelect } from "@/components/AddToTeamSelect";
 import { SetterBadge } from "@/components/SetterBadge";
 import { Avatar } from "@/components/Avatar";
@@ -351,7 +352,38 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
           matchCount={isTournament ? tournamentMatchCount : normalConfrontations.length}
           standingCount={isTournament && groupMatches.length > 0 ? standings.length : 0}
           teamsContent={
+            <TeamSwapBoard
+              enabled={canManage}
+              eventId={id}
+              swapAction={swapMembers}
+              moreOptions={Object.fromEntries(
+                canManage
+                  ? teams.flatMap((team) =>
+                      team.members.map((member) => [
+                        member.teamMemberId,
+                        <PlayerActionSelect
+                          key={member.teamMemberId}
+                          moveAction={moveMember}
+                          swapAction={swapMembers}
+                          replaceAction={replaceMember}
+                          removeAction={removeFromTeam}
+                          eventId={id}
+                          teamMemberId={member.teamMemberId}
+                          currentTeamId={team.id}
+                          fullName={member.fullName}
+                          teams={teams.map((item) => ({ id: item.id, teamNumber: item.teamNumber, name: item.name }))}
+                          otherMembers={allMembersFlat.filter((item) => item.teamMemberId !== member.teamMemberId)}
+                          unassignedConfirmed={unassignedConfirmed}
+                        />,
+                      ]),
+                    )
+                  : [],
+              )}
+            >
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {canManage && (
+                <p className="text-xs text-white/45 sm:col-span-2 lg:col-span-3">Para trocar, toque em um jogador e depois em quem vai para o lugar dele.</p>
+              )}
               {teams.map((team) => {
                 const sum = team.members.reduce((total, member) => total + member.overall, 0);
                 return (
@@ -372,28 +404,16 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
 
                     <ul className="mt-2.5 divide-y divide-white/8">
                       {team.members.map((member) => (
-                        <li key={member.teamMemberId} className="flex min-w-0 items-center gap-2 py-2 first:pt-0 last:pb-0">
-                          <Avatar src={member.avatarUrl} name={member.fullName} size="sm" />
-                          <span className="min-w-0 flex-1 truncate text-sm text-white">{member.fullName}</span>
-                          {member.isSetter && <SetterBadge />}
-                          {orphanedTeamMemberIds.has(member.teamMemberId) && <span title="Não está mais confirmado(a)" className="h-2 w-2 shrink-0 rounded-full bg-red-400" />}
-                          {canSeePlayerNotes(profile) && <span className="shrink-0 text-xs text-white/35">{member.overall.toFixed(1)}</span>}
-                          {canManage && (
-                            <PlayerActionSelect
-                              moveAction={moveMember}
-                              swapAction={swapMembers}
-                              replaceAction={replaceMember}
-                              removeAction={removeFromTeam}
-                              eventId={id}
-                              teamMemberId={member.teamMemberId}
-                              currentTeamId={team.id}
-                              fullName={member.fullName}
-                              teams={teams.map((item) => ({ id: item.id, teamNumber: item.teamNumber, name: item.name }))}
-                              otherMembers={allMembersFlat.filter((item) => item.teamMemberId !== member.teamMemberId)}
-                              unassignedConfirmed={unassignedConfirmed}
-                              compact
-                            />
-                          )}
+                        <li key={member.teamMemberId} className="py-1 first:pt-0 last:pb-0">
+                          <SwapPlayerRow teamMemberId={member.teamMemberId} teamId={team.id} fullName={member.fullName}>
+                            <span className="flex min-w-0 flex-1 items-center gap-2 py-1">
+                              <Avatar src={member.avatarUrl} name={member.fullName} size="sm" />
+                              <span className="min-w-0 flex-1 truncate text-sm text-white">{member.fullName}</span>
+                              {member.isSetter && <SetterBadge />}
+                              {orphanedTeamMemberIds.has(member.teamMemberId) && <span title="Não está mais confirmado(a)" className="h-2 w-2 shrink-0 rounded-full bg-red-400" />}
+                              {canSeePlayerNotes(profile) && <span className="shrink-0 text-xs text-white/35">{member.overall.toFixed(1)}</span>}
+                            </span>
+                          </SwapPlayerRow>
                         </li>
                       ))}
                     </ul>
@@ -414,6 +434,7 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
                 );
               })}
             </div>
+            </TeamSwapBoard>
           }
           matchesContent={
             isTournament ? (

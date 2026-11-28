@@ -101,7 +101,7 @@ export function PlayerActionSelect({
       className={compact ? "absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" : "min-h-11 w-full min-w-0 rounded border border-white/15 bg-transparent px-2 text-xs text-white/60 disabled:opacity-50"}
     >
       <option value="" disabled>
-        Mover / trocar...
+        {compact ? "Mover / trocar..." : "Mais opções: mover, substituir, remover..."}
       </option>
       {otherTeams.length > 0 && (
         <optgroup label="Mover para">
