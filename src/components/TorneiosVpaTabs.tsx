@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Medal, Trophy } from "lucide-react";
+import { COPA_ENABLED } from "@/lib/copaVpa";
 
 const TABS = [
-  { href: "/torneios-vpa/copa", label: "Copa VPA", icon: Medal, badge: "Novo" },
-  { href: "/torneios-vpa", label: "Torneio oficial", icon: Trophy },
+  ...(COPA_ENABLED ? [{ href: "/torneios-vpa/copa", label: "Copa VPA", icon: Medal, badge: "Novo" as string | undefined }] : []),
+  { href: "/torneios-vpa", label: "Torneio oficial", icon: Trophy, badge: undefined as string | undefined },
 ];
 
 export function TorneiosVpaTabs() {
   const pathname = usePathname();
+  if (TABS.length < 2) return null;
 
   return (
     <nav aria-label="Torneios VPA" className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1">

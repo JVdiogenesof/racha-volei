@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CalendarCheck, Users2, Trophy, PlayCircle, Award, Crown, Medal, MapPin, type LucideIcon } from "lucide-react";
-import { COPA_PATH } from "@/lib/copaVpa";
+import { COPA_ENABLED, COPA_PATH } from "@/lib/copaVpa";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";
@@ -127,7 +127,7 @@ export default async function RachaHubPage({ params }: { params: Promise<{ id: s
       </header>
 
       <section className="grid gap-2.5 rounded-2xl border border-purple-300/20 bg-gradient-to-br from-[#51339a] via-[#2f205e] to-[#171136] p-3.5">
-        {(cupQualifierName || cupFinal) && (
+        {COPA_ENABLED && (cupQualifierName || cupFinal) && (
           <Link
             href={COPA_PATH}
             className="flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-100 transition hover:bg-amber-400/20"

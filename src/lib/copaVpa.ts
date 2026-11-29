@@ -7,6 +7,9 @@ import { userError } from "@/lib/userError";
 
 export const COPA_PATH = "/torneios-vpa/copa";
 
+/** Copa VPA escondida do site (aba, card da Início e páginas). Os dados continuam no banco; para voltar, troque para true. */
+export const COPA_ENABLED = false;
+
 export type Cup = {
   id: string;
   community: Community;

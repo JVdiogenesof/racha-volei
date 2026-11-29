@@ -8,7 +8,7 @@ import { BirthdaysCard } from "@/components/BirthdaysCard";
 import { TodayBirthdayCard } from "@/components/TodayBirthdayCard";
 import { RecentTournamentChampionCard } from "@/components/RecentTournamentChampionCard";
 import { CopaHomeCard } from "@/components/CopaHomeCard";
-import { COPA_PATH, copaDrawIsLive, copaPaymentCta, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCopaHomeSummary } from "@/lib/copaVpa";
+import { COPA_ENABLED, COPA_PATH, copaDrawIsLive, copaPaymentCta, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCopaHomeSummary } from "@/lib/copaVpa";
 import { CopaDrawLiveCard } from "@/components/CopaDrawLiveCard";
 import { CopaDayHomeCard } from "@/components/CopaDayHomeCard";
 import { getCopaDayHome } from "@/lib/copaDay";
@@ -102,7 +102,7 @@ export default async function HomePage() {
       .gt("expires_at", new Date().toISOString())
       .maybeSingle(),
     supabase.from("payment_exempt_profiles").select("profile_id").eq("profile_id", profile.id).maybeSingle(),
-    getCopaHomeSummary(supabase, community, profile.id).catch(() => null),
+    (COPA_ENABLED ? getCopaHomeSummary(supabase, community, profile.id).catch(() => null) : Promise.resolve(null)),
     // Campanha de doação aberta (aba Apoiar): aparece num card discreto na Início.
     supabase
       .from("donation_campaigns")
