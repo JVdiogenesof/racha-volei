@@ -27,6 +27,7 @@ import { getActiveCommunity } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
+import { TeamSurveyHomeCard } from "@/components/TeamSurveyGate";
 import { AbsenceWarningBanner } from "@/components/AbsenceWarningBanner";
 import { getAbsenceStreaks, ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
 import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/actions";
@@ -313,6 +314,8 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-3">
+      {profile.status === "approved" && <TeamSurveyHomeCard viewer={profile} />}
+
       {copaSummary && copaDrawLive && (
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
