@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CalendarCheck, Users2, Trophy, PlayCircle, Award, Crown, Medal, MapPin, type LucideIcon } from "lucide-react";
-import { COPA_ENABLED, COPA_PATH } from "@/lib/copaVpa";
+import { COPA_ENABLED } from "@/lib/copaFlag";
+import { COPA_PATH } from "@/lib/copaVpa";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";

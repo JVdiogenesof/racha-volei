@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Medal, Trophy } from "lucide-react";
-import { COPA_ENABLED } from "@/lib/copaVpa";
+import { COPA_ENABLED } from "@/lib/copaFlag";
 
 const TABS = [
   ...(COPA_ENABLED ? [{ href: "/torneios-vpa/copa", label: "Copa VPA", icon: Medal, badge: "Novo" as string | undefined }] : []),
