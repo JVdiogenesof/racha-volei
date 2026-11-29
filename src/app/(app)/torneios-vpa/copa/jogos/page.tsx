@@ -153,7 +153,7 @@ export default async function CopaJogosPage() {
       )}
 
       {teams.length > 0 && revealed.length > 0 && (
-        <section className="space-y-3">
+        <section id="times" className="scroll-mt-24 space-y-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-white"><Crown className="h-4 w-4 text-pink-300" /> Os times</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {teams.map((team) => {

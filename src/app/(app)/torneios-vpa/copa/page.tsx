@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
+  ChevronDown,
   ClipboardCheck,
   Crown,
   ListChecks,
@@ -114,6 +115,9 @@ export default async function CopaVpaPage() {
       .limit(1)
       .maybeSingle(),
   ]);
+  const { count: matchCount } = await supabase.from("cup_matches").select("id", { count: "exact", head: true }).eq("cup_id", cup.id);
+  // Depois do sorteio a tela vira a do dia: classificação e vagas ficam recolhidas.
+  const drawDone = (matchCount ?? 0) > 0;
   const confirmations = new Map(
     (confirmationRows ?? []).map((row) => [row.profile_id as string, row as { profile_id: string; status: "confirmed" | "declined"; payment_source: "pix" | "free" | "manual" | null }]),
   );
@@ -200,22 +204,14 @@ export default async function CopaVpaPage() {
         teamSize={cup.team_size}
         capacity={capacity}
         qualifiedCount={qualified.length}
+        compact={drawDone}
       />
 
-      {/* Dia da Copa: sorteio ao vivo e jogos */}
-      <section className="grid gap-3 sm:grid-cols-2">
-        <Link href="/torneios-vpa/copa/sorteio" className="group relative overflow-hidden rounded-2xl border border-amber-300/30 bg-gradient-to-br from-[#3a2285] to-[#160b3a] p-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> AO VIVO</span>
-          <p className="mt-2 text-lg font-black text-white">Sorteio dos times</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-white/65">Veja os times saindo em tempo real, pote a pote, com a foto de cada jogador.</p>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-amber-200">Abrir <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" strokeWidth={2.25} /></span>
-        </Link>
-        <Link href="/torneios-vpa/copa/jogos" className="group rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <Trophy className="h-5 w-5 text-pink-300" strokeWidth={2} />
-          <p className="mt-2 text-lg font-black text-white">Jogos e classificação</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-white/65">Horários, placar ao vivo, classificação e o campeão.</p>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-purple-300">Abrir <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" strokeWidth={2.25} /></span>
-        </Link>
+      {/* Dia da Copa: o que se usa na quadra fica no topo */}
+      <section className="grid grid-cols-3 gap-2">
+        <DayLink href="/torneios-vpa/copa/jogos" icon={Trophy} title="Jogos" detail="Horários e placar" highlight={drawDone} />
+        <DayLink href="/torneios-vpa/copa/chamada" icon={ClipboardCheck} title="Chamada" detail="Quem chegou" highlight={drawDone} />
+        <DayLink href="/torneios-vpa/copa/sorteio" icon={Crown} title={drawDone ? "Times" : "Sorteio"} detail={drawDone ? "Como ficaram" : "Ao vivo"} />
       </section>
 
       {/* Campeões da copa */}
@@ -238,15 +234,15 @@ export default async function CopaVpaPage() {
       )}
 
       {/* Sua situação */}
-      <MyStatus
+      {!drawDone && <MyStatus
         row={myRow}
         queueIndex={myQueueIndex}
         isSetter={Boolean(rankingQueue[myQueueIndex]?.isSetter)}
         eventDateById={eventDateById}
         finalDate={cup.final_date}
-      />
+      />}
 
-      {myRow && (
+      {myRow && !(drawDone && myConfirmation?.status === "confirmed") && (
         <CopaConfirmCard
           cupId={cup.id}
           cupName={cup.name}
@@ -259,9 +255,57 @@ export default async function CopaVpaPage() {
         />
       )}
 
+      {/* Classificados */}
+      <Collapse icon={BadgeCheck} title={drawDone ? `Jogadores da copa · ${publicConfirmed} confirmados` : `Classificados · ${qualified.length}/${capacity}${cup.confirm_deadline ? ` · ${publicConfirmed} confirmados` : ""}`} open={!drawDone}>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {sortedQualified.map((row) => (
+            <li key={row.profile_id} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 ${row.profile_id === profile.id ? "border-pink-300/50 bg-pink-400/10" : "border-white/10 bg-white/[0.02]"}`}>
+              <Avatar src={row.player?.avatar_url} name={row.player?.full_name ?? "?"} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-semibold text-white">{row.player?.full_name}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <SourceChip row={row} eventDateById={eventDateById} />
+                  {row.plays_as_setter && <SetterBadge />}
+                  {cup.confirm_deadline && confirmations.get(row.profile_id)?.status === "confirmed" && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                      <BadgeCheck className="h-3 w-3" strokeWidth={2.25} /> Confirmado
+                    </span>
+                  )}
+                  {cup.confirm_deadline && confirmations.get(row.profile_id)?.status === "declined" && (
+                    <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-200">Desistiu</span>
+                  )}
+                  {cup.final_event_id && !finalLockedIds.has(row.profile_id) && profile.is_organizer && (
+                    <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] font-semibold text-orange-200">Fora da lista</span>
+                  )}
+                </div>
+              </div>
+              {profile.is_organizer && (
+                <ConfirmActionButton
+                  action={removeCupPlayer}
+                  fields={{ cupId: cup.id, profileId: row.profile_id }}
+                  confirmMessage={`Tirar ${row.player?.full_name ?? "essa pessoa"} da ${cup.name}? Se ela já estiver na lista da final e não tiver pago, sai de lá também.`}
+                  successMessage="Removido(a) da copa."
+                  ariaLabel={`Remover ${row.player?.full_name ?? ""}`}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/40 hover:bg-red-500/15 hover:text-red-400"
+                >
+                  <UserMinus className="h-4 w-4" strokeWidth={2} />
+                </ConfirmActionButton>
+              )}
+            </li>
+          ))}
+          {Array.from({ length: emptySlots }, (_, index) => (
+            <li key={`empty-${index}`} className="flex items-center gap-3 rounded-xl border border-dashed border-white/10 px-3 py-2.5 text-white/30">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-white/15 text-xs font-bold">
+                {sortedQualified.length + index + 1}
+              </span>
+              <span className="text-sm">Vaga em disputa</span>
+            </li>
+          ))}
+        </ul>
+      </Collapse>
+
       {/* Classificatórias */}
-      <section className="space-y-3">
-        <SectionTitle icon={ListChecks} title="Rachas classificatórios" subtitle="O time campeão de cada um garante vaga na final." />
+      <Collapse icon={ListChecks} title="Rachas classificatórios">
         <div className="grid gap-3 sm:grid-cols-2">
           {qualifierSlots.map(({ round, date, event }) => {
             const rows = event ? (rowsByEvent.get(event.id) ?? []) : [];
@@ -352,79 +396,11 @@ export default async function CopaVpaPage() {
             );
           })}
         </div>
-      </section>
+      </Collapse>
 
-      {/* Classificados */}
-      <section className="space-y-3">
-        <SectionTitle
-          icon={BadgeCheck}
-          title={`Classificados · ${qualified.length}/${capacity}${cup.confirm_deadline ? ` · ${publicConfirmed} confirmados` : ""}`}
-          subtitle={cup.final_date ? `Entram automaticamente na lista da final de ${finalLabel}.` : "Entram automaticamente na lista da final (data a definir)."}
-        />
-        {publicConfirmed > 0 && (
-          <Link href="/torneios-vpa/copa/chamada" className="flex min-h-12 items-center gap-3 rounded-xl border border-emerald-300/40 bg-emerald-500/15 px-3 py-2.5 hover:bg-emerald-500/25">
-            <ClipboardCheck className="h-5 w-5 shrink-0 text-emerald-200" strokeWidth={2} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-white">{profile.is_organizer ? "Fazer a chamada" : "Chamada do dia"}</span>
-              <span className="block text-xs text-white/60">Quem já chegou na quadra e quais times já podem jogar.</span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-200" />
-          </Link>
-        )}
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedQualified.map((row) => (
-            <li key={row.profile_id} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 ${row.profile_id === profile.id ? "border-pink-300/50 bg-pink-400/10" : "border-white/10 bg-white/[0.02]"}`}>
-              <Avatar src={row.player?.avatar_url} name={row.player?.full_name ?? "?"} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-semibold text-white">{row.player?.full_name}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1">
-                  <SourceChip row={row} eventDateById={eventDateById} />
-                  {row.plays_as_setter && <SetterBadge />}
-                  {cup.confirm_deadline && confirmations.get(row.profile_id)?.status === "confirmed" && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                      <BadgeCheck className="h-3 w-3" strokeWidth={2.25} /> Confirmado
-                    </span>
-                  )}
-                  {cup.confirm_deadline && confirmations.get(row.profile_id)?.status === "declined" && (
-                    <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-200">Desistiu</span>
-                  )}
-                  {cup.final_event_id && !finalLockedIds.has(row.profile_id) && profile.is_organizer && (
-                    <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] font-semibold text-orange-200">Fora da lista</span>
-                  )}
-                </div>
-              </div>
-              {profile.is_organizer && (
-                <ConfirmActionButton
-                  action={removeCupPlayer}
-                  fields={{ cupId: cup.id, profileId: row.profile_id }}
-                  confirmMessage={`Tirar ${row.player?.full_name ?? "essa pessoa"} da ${cup.name}? Se ela já estiver na lista da final e não tiver pago, sai de lá também.`}
-                  successMessage="Removido(a) da copa."
-                  ariaLabel={`Remover ${row.player?.full_name ?? ""}`}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/40 hover:bg-red-500/15 hover:text-red-400"
-                >
-                  <UserMinus className="h-4 w-4" strokeWidth={2} />
-                </ConfirmActionButton>
-              )}
-            </li>
-          ))}
-          {Array.from({ length: emptySlots }, (_, index) => (
-            <li key={`empty-${index}`} className="flex items-center gap-3 rounded-xl border border-dashed border-white/10 px-3 py-2.5 text-white/30">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-white/15 text-xs font-bold">
-                {sortedQualified.length + index + 1}
-              </span>
-              <span className="text-sm">Vaga em disputa</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Fila do ranking */}
-      <section className="space-y-4">
-        <SectionTitle
-          icon={Medal}
-          title="Vagas pelo ranking"
-          subtitle="Quando um campeão já classificado vence de novo, a vaga dele vai para o ranking."
-        />
+      {/* Fila do ranking: perde o sentido depois do sorteio */}
+      {!drawDone && (
+        <Collapse icon={Medal} title="Vagas pelo ranking">
         <div className="rounded-2xl border border-amber-300/25 bg-amber-400/10 p-3.5 text-sm leading-relaxed text-amber-50/85">
           <p className="font-bold text-amber-50">Lista provisória: muda a cada racha</p>
           <p className="mt-0.5">
@@ -450,29 +426,39 @@ export default async function CopaVpaPage() {
         <Link href="/ranking" className="inline-flex items-center gap-1 text-xs font-semibold text-purple-300 hover:underline">
           Ver Índice VPA completo <ArrowRight className="h-3 w-3" strokeWidth={2} />
         </Link>
-      </section>
+        </Collapse>
+      )}
 
-      {/* Final */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-        <SectionTitle icon={Trophy} title={`A final · ${cup.final_date ? longDate(cup.final_date) : "data a definir"}`} subtitle={`${cup.num_teams} times com ${cup.team_size} jogadores cada, montados com os ${capacity} classificados.`} />
-        {finalEvent ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Link href={`/racha/${finalEvent.id}/confirmar`} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-purple px-4 text-sm font-bold text-white hover:bg-brand-purple-dark">
-              Lista da final <ArrowRight className="h-4 w-4" strokeWidth={2} />
-            </Link>
-            <Link href={`/racha/${finalEvent.id}/times`} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white hover:bg-white/5">
-              Times e jogos
-            </Link>
-            {formatTime(finalEvent.time) && <span className="text-xs text-white/50">Começa às {formatTime(finalEvent.time)}</span>}
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-white/55">O racha da final ainda não foi criado. Quando for, os classificados entram na lista automaticamente.</p>
-        )}
-      </section>
+      {/* Final: só quando existe um racha da final ligado à copa */}
+      {finalEvent && (
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+          <SectionTitle icon={Trophy} title={`A final · ${cup.final_date ? longDate(cup.final_date) : "data a definir"}`} subtitle={`${cup.num_teams} times com ${cup.team_size} jogadores cada, montados com os ${capacity} classificados.`} />
+          {finalEvent ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Link href={`/racha/${finalEvent.id}/confirmar`} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-purple px-4 text-sm font-bold text-white hover:bg-brand-purple-dark">
+                Lista da final <ArrowRight className="h-4 w-4" strokeWidth={2} />
+              </Link>
+              <Link href={`/racha/${finalEvent.id}/times`} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white hover:bg-white/5">
+                Times e jogos
+              </Link>
+              {formatTime(finalEvent.time) && <span className="text-xs text-white/50">Começa às {formatTime(finalEvent.time)}</span>}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-white/55">O racha da final ainda não foi criado. Quando for, os classificados entram na lista automaticamente.</p>
+          )}
+        </section>
+      )}
 
       {/* Regulamento */}
-      <section className="rounded-2xl border border-white/10 p-4 sm:p-5">
-        <SectionTitle icon={ListChecks} title="Como funciona" />
+      <Collapse icon={ListChecks} title="Como funciona">
+        {drawDone ? (
+          <ol className="space-y-2.5 text-sm leading-relaxed text-white/75">
+            <Rule n={1}>Todos contra todos na fase de grupos, com jogos até 18 pontos.</Rule>
+            <Rule n={2}>Os 2 melhores fazem a final; o 3º e o 4º disputam o 3º lugar. Esses dois jogos vão até 25 pontos.</Rule>
+            <Rule n={3}>Desempate: vitórias, saldo de pontos, pontos pró e confronto direto.</Rule>
+            <Rule n={4}>O time campeão leva o troféu.</Rule>
+          </ol>
+        ) : (
         <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-white/75">
           <Rule n={1}>
             Os rachas classificatórios são {qualifierSlots.length ? qualifierSlots.map((slot) => shortDate(slot.date)).join(", ").replace(/, ([^,]*)$/, " e $1") : "definidos pela organização"}.
@@ -486,9 +472,11 @@ export default async function CopaVpaPage() {
           </Rule>
           <Rule n={6}>A copa marca a estreia oficial do uniforme VPA, e o time campeão leva troféu.</Rule>
         </ol>
-      </section>
+        )}
+      </Collapse>
 
       {profile.is_organizer && (
+        <Collapse icon={RefreshCw} title="Painel da organização">
         <OrganizerPanel
           cup={cup}
           qualifiedIds={qualifiedIds}
@@ -497,8 +485,36 @@ export default async function CopaVpaPage() {
           qualified={sortedQualified}
           confirmations={confirmations}
         />
+        </Collapse>
       )}
     </div>
+  );
+}
+
+function DayLink({ href, icon: Icon, title, detail, highlight = false }: { href: string; icon: typeof Trophy; title: string; detail: string; highlight?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl border px-1.5 py-3 text-center transition active:scale-[0.98] ${highlight ? "border-pink-300/50 bg-pink-400/15 hover:bg-pink-400/25" : "border-white/10 bg-white/[0.03] hover:bg-white/5"}`}
+    >
+      <Icon className="h-5 w-5 text-pink-200" strokeWidth={2} />
+      <span className="text-sm font-black text-white">{title}</span>
+      <span className="text-[11px] leading-tight text-white/55">{detail}</span>
+    </Link>
+  );
+}
+
+/** Seção que abre ao tocar: deixa a tela curta sem tirar nenhuma informação. */
+function Collapse({ icon: Icon, title, open = false, children }: { icon: typeof Trophy; title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details open={open} className="group rounded-2xl border border-white/10 bg-white/[0.02]">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-white [&::-webkit-details-marker]:hidden">
+        <Icon className="h-4 w-4 shrink-0 text-pink-300" strokeWidth={2.25} />
+        <span className="min-w-0 flex-1">{title}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-white/50 transition group-open:rotate-180" />
+      </summary>
+      <div className="space-y-3 px-3 pb-3">{children}</div>
+    </details>
   );
 }
 

@@ -10,6 +10,8 @@ import { RecentTournamentChampionCard } from "@/components/RecentTournamentChamp
 import { CopaHomeCard } from "@/components/CopaHomeCard";
 import { COPA_PATH, copaDrawIsLive, copaPaymentCta, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCopaHomeSummary } from "@/lib/copaVpa";
 import { CopaDrawLiveCard } from "@/components/CopaDrawLiveCard";
+import { CopaDayHomeCard } from "@/components/CopaDayHomeCard";
+import { getCopaDayHome } from "@/lib/copaDay";
 import { OrganizerPanel } from "@/components/OrganizerPanel";
 import { NicknamePromptCard } from "@/components/NicknamePromptCard";
 import { getRachaLevel } from "@/lib/rachaLevel";
@@ -305,6 +307,8 @@ export default async function HomePage() {
 
   const copaDrawLive = copaSummary ? copaDrawIsLive(copaSummary.draw) : false;
   const copaDrawPath = `${COPA_PATH}/sorteio`;
+  // Sorteio concluído: a Copa vira o "racha" em destaque, no lugar do aviso pequeno.
+  const copaDay = copaSummary?.draw.finished ? await getCopaDayHome(supabase, copaSummary.cup, profile.id).catch(() => null) : null;
 
   return (
     <div className="space-y-3">
@@ -339,7 +343,11 @@ export default async function HomePage() {
 
       <TodayBirthdayCard profiles={birthdayProfiles ?? []} />
 
-      {copaSummary && (
+      {copaSummary && copaDay && (
+        <CopaDayHomeCard name={copaSummary.cup.name} teamSize={copaSummary.cup.team_size} isOrganizer={profile.is_organizer} {...copaDay} />
+      )}
+
+      {copaSummary && !copaDay && (
         <CopaHomeCard
           href={copaDrawLive ? copaDrawPath : COPA_PATH}
           name={copaSummary.cup.name}
@@ -366,7 +374,7 @@ export default async function HomePage() {
           isOrganizer={profile.is_organizer}
           action={setAttendance}
         />
-      ) : (
+      ) : copaDay ? null : (
         <section className="copa-frame rounded-3xl">
           <div className="copa-hero theme-ranking copa-shine rounded-[22px]">
             <div className="relative z-10 p-3.5">

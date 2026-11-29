@@ -485,3 +485,41 @@ export async function simulateCupDraw(supabase: SupabaseClient, cup: Cup): Promi
   }
   return { teams, basis, players: real.length, openSpots };
 }
+
+/**
+ * O "racha da Copa" da tela de início: existe depois que o sorteio termina
+ * (jogos criados) e enquanto houver jogo sem placar.
+ */
+export async function getCopaDayHome(supabase: SupabaseClient, cup: Pick<Cup, "id" | "final_date" | "day_start">, profileId: string) {
+  const [{ teams, members, matches }, { data: checkins }] = await Promise.all([
+    loadCupDay(supabase, cup.id),
+    supabase.from("cup_checkins").select("profile_id").eq("cup_id", cup.id),
+  ]);
+  const hasFinal = matches.some((match) => match.stage === "final");
+  const pending = matches.filter((match) => match.score_a == null || match.score_b == null);
+  if (!matches.length || (hasFinal && !pending.length)) return null;
+
+  const here = new Set((checkins ?? []).map((row) => row.profile_id as string));
+  const revealed = members.filter((member) => member.revealed_at);
+  const next = pending[0] ?? null;
+  const hour = (value: string | null) =>
+    value ? new Date(value).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" }).replace(":", "h") : "";
+  const start = (cup.day_start ?? "10:00").slice(0, 5).replace(":00", "h").replace(":", "h");
+  const date = cup.final_date
+    ? new Date(`${cup.final_date}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" }).replace("-feira", "")
+    : "";
+
+  return {
+    when: `${date ? `${date} · ` : ""}a partir das ${start}`,
+    teams: teams.map((team) => ({
+      id: team.id,
+      slug: team.slug,
+      name: team.name,
+      present: revealed.filter((member) => member.team_id === team.id && here.has(member.profile_id)).length,
+    })),
+    myTeamId: revealed.find((member) => member.profile_id === profileId)?.team_id ?? null,
+    nextMatch: next
+      ? { teamA: next.team_a_id, teamB: next.team_b_id, time: hour(next.scheduled_at), label: next.stage === "group" ? `Rodada ${next.round}` : next.stage === "final" ? "Final" : "3º lugar" }
+      : null,
+  };
+}

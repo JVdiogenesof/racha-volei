@@ -12,6 +12,7 @@ export function CopaHero({
   teamSize,
   capacity,
   qualifiedCount,
+  compact = false,
 }: {
   name: string;
   eyebrow: string;
@@ -24,6 +25,8 @@ export function CopaHero({
   teamSize: number;
   capacity: number;
   qualifiedCount: number;
+  /** Times já sorteados: some a explicação de vagas e classificação. */
+  compact?: boolean;
 }) {
   const countdown =
     remaining === null ? null : remaining > 0 ? `${remaining} dia${remaining === 1 ? "" : "s"}` : remaining === 0 ? "É hoje!" : "Encerrada";
@@ -51,9 +54,11 @@ export function CopaHero({
               {eyebrow}
             </p>
             <h1 className="copa-title mt-2 text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">{name}</h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
-              Só entra quem vence. Os {capacity} campeões das classificatórias disputam a final em {numTeams} times, valendo troféu.
-            </p>
+            {!compact && (
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
+                Só entra quem vence. Os {capacity} campeões das classificatórias disputam a final em {numTeams} times, valendo troféu.
+              </p>
+            )}
           </div>
           <div className="copa-float relative hidden shrink-0 sm:block" aria-hidden>
             <span className="absolute inset-0 rounded-full bg-pink-400/40 blur-2xl" />
@@ -74,35 +79,39 @@ export function CopaHero({
           <Stat icon={Users} label="Formato" value={`${numTeams} times`} detail={`${teamSize} por time`} />
         </div>
 
-        <div className="relative z-10 mt-4 rounded-2xl border border-white/15 bg-black/20 p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">Vagas na final</p>
-            <p className="text-sm font-black text-white">
-              {qualifiedCount}
-              <span className="text-white/50">/{capacity} classificados</span>
-            </p>
-          </div>
-          <div className="mt-2.5 grid grid-cols-12 gap-1.5" aria-hidden>
-            {Array.from({ length: capacity }, (_, index) => (
-              <span
-                key={index}
-                className={`copa-slot h-2.5 rounded-full ${index < qualifiedCount ? "copa-slot-on" : "bg-white/12"}`}
-                style={{ animationDelay: `${index * 0.06}s` }}
-              />
-            ))}
-          </div>
-        </div>
+        {!compact && (
+          <>
+            <div className="relative z-10 mt-4 rounded-2xl border border-white/15 bg-black/20 p-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">Vagas na final</p>
+                <p className="text-sm font-black text-white">
+                  {qualifiedCount}
+                  <span className="text-white/50">/{capacity} classificados</span>
+                </p>
+              </div>
+              <div className="mt-2.5 grid grid-cols-12 gap-1.5" aria-hidden>
+                {Array.from({ length: capacity }, (_, index) => (
+                  <span
+                    key={index}
+                    className={`copa-slot h-2.5 rounded-full ${index < qualifiedCount ? "copa-slot-on" : "bg-white/12"}`}
+                    style={{ animationDelay: `${index * 0.06}s` }}
+                  />
+                ))}
+              </div>
+            </div>
 
-        <div className="relative z-10 mt-4 flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
-            <Shirt className="h-3.5 w-3.5 text-pink-200" strokeWidth={2.25} />
-            Estreia oficial do uniforme
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
-            <Trophy className="h-3.5 w-3.5 text-pink-200" strokeWidth={2.25} />
-            Troféu para os campeões
-          </span>
-        </div>
+            <div className="relative z-10 mt-4 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+                <Shirt className="h-3.5 w-3.5 text-pink-200" strokeWidth={2.25} />
+                Estreia oficial do uniforme
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+                <Trophy className="h-3.5 w-3.5 text-pink-200" strokeWidth={2.25} />
+                Troféu para os campeões
+              </span>
+            </div>
+          </>
+        )}
       </div>
     </header>
   );
