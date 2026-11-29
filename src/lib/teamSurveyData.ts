@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getActiveCommunity } from "@/lib/community";
+import { getSeasonRanking } from "@/lib/seasonRanking";
 import { getRatingsFor, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
 import { buildSurveyItems, type SurveyAnswer, type SurveyCandidate, type SurveyItem } from "@/lib/teamSurvey";
@@ -37,7 +39,11 @@ export async function loadSurveyResponse(supabase: SupabaseClient, profileId: st
   return (data as SurveyResponse | null) ?? null;
 }
 
-/** Quem pode aparecer: membros aprovados que jogaram nos últimos 90 dias. */
+/**
+ * Quem pode aparecer: só membros aprovados que estão no ranking do Índice VPA
+ * (já com o mínimo de rachas). Novato fica de fora, porque quase ninguém tem
+ * opinião sobre ele ainda.
+ */
 async function surveyCandidates(supabase: SupabaseClient, voterId: string): Promise<SurveyCandidate[]> {
   const since = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
   const { data: events, error: eventsError } = await supabase.from("events").select("id").gte("date", since).neq("status", "cancelled");
@@ -71,7 +77,8 @@ async function surveyCandidates(supabase: SupabaseClient, voterId: string): Prom
 
   const { data: profiles, error: profilesError } = await supabase.from("profiles").select("id, is_setter").eq("status", "approved");
   if (profilesError) throw new Error(profilesError.message);
-  const active = (profiles ?? []).filter((row) => stats.has(row.id as string));
+  const season = await getSeasonRanking(supabase, await getActiveCommunity());
+  const active = (profiles ?? []).filter((row) => stats.has(row.id as string) && season.get(row.id as string)?.eligible);
   const ids = active.map((row) => row.id as string);
   const [{ selfByProfile, organizerByProfile }, weights] = await Promise.all([getRatingsFor(supabase, ids), getRatingWeights(supabase)]);
 
