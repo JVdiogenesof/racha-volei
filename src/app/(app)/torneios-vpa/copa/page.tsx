@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
+  ClipboardCheck,
   Crown,
   ListChecks,
   Medal,
@@ -360,6 +361,16 @@ export default async function CopaVpaPage() {
           title={`Classificados · ${qualified.length}/${capacity}${cup.confirm_deadline ? ` · ${publicConfirmed} confirmados` : ""}`}
           subtitle={cup.final_date ? `Entram automaticamente na lista da final de ${finalLabel}.` : "Entram automaticamente na lista da final (data a definir)."}
         />
+        {publicConfirmed > 0 && (
+          <Link href="/torneios-vpa/copa/chamada" className="flex min-h-12 items-center gap-3 rounded-xl border border-emerald-300/40 bg-emerald-500/15 px-3 py-2.5 hover:bg-emerald-500/25">
+            <ClipboardCheck className="h-5 w-5 shrink-0 text-emerald-200" strokeWidth={2} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-white">{profile.is_organizer ? "Fazer a chamada" : "Chamada do dia"}</span>
+              <span className="block text-xs text-white/60">Quem já chegou na quadra e quais times já podem jogar.</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-emerald-200" />
+          </Link>
+        )}
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {sortedQualified.map((row) => (
             <li key={row.profile_id} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 ${row.profile_id === profile.id ? "border-pink-300/50 bg-pink-400/10" : "border-white/10 bg-white/[0.02]"}`}>

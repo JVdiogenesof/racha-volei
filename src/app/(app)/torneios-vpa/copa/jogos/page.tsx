@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { ActionForm } from "@/components/ActionForm";
 import { CopaTeamLogo } from "@/components/CopaTeamLogo";
 import { CopaAutoRefresh } from "@/components/CopaAutoRefresh";
+import { ARRIVAL_TONE, MATCH_ARRIVAL_LABEL, matchArrival } from "@/lib/copaChamada";
 import { saveScore } from "../sorteio/actions";
 
 const STAGE_LABEL = { group: "Fase de grupos", bronze: "Disputa de 3º lugar", final: "Final" } as const;
@@ -36,7 +37,12 @@ export default async function CopaJogosPage() {
   const cup = await getFeaturedCup(supabase, await getActiveCommunity());
   if (!cup) return <p className="rounded-2xl border border-white/10 p-6 text-sm text-white/60">Nenhuma copa marcada por enquanto.</p>;
 
-  const { teams, members, matches } = await loadCupDay(supabase, cup.id);
+  const [{ teams, members, matches }, { data: checkins }] = await Promise.all([
+    loadCupDay(supabase, cup.id),
+    supabase.from("cup_checkins").select("profile_id").eq("cup_id", cup.id),
+  ]);
+  const here = new Set((checkins ?? []).map((row) => row.profile_id as string));
+  const presentIn = (teamId: string) => members.filter((member) => member.team_id === teamId && member.revealed_at && here.has(member.profile_id)).length;
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const revealed = members.filter((member) => member.revealed_at);
   const champion = cupChampion(teams, matches);
@@ -87,6 +93,18 @@ export default async function CopaJogosPage() {
                 <span className="text-xs text-white/50">x</span>
                 <TeamName team={teamById.get(nextMatch.team_b_id)} align="right" size={40} />
               </div>
+              {(() => {
+                const a = presentIn(nextMatch.team_a_id);
+                const b = presentIn(nextMatch.team_b_id);
+                const state = matchArrival(a, b, cup.team_size);
+                return (
+                  <Link href="/torneios-vpa/copa/chamada" className={`mt-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${ARRIVAL_TONE[state]}`}>
+                    <span className="tabular-nums">{a}/{cup.team_size}</span>
+                    <span className="text-center">{MATCH_ARRIVAL_LABEL[state]} · ver chamada</span>
+                    <span className="tabular-nums">{b}/{cup.team_size}</span>
+                  </Link>
+                );
+              })()}
             </section>
           )}
 
