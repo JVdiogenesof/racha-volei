@@ -15,6 +15,7 @@ import {
   resetGroupStage,
   undoFinal,
 } from "../times/actions";
+import { LigaBadge } from "@/components/LigaBadge";
 
 export default async function ConfrontosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,7 +31,7 @@ export default async function ConfrontosPage({ params }: { params: Promise<{ id:
           <h1 className="mt-0.5 flex flex-wrap items-center gap-2 text-2xl font-black text-white">
             Confrontos
             {event.is_pre_torneio && <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">PRÉ-TORNEIO</span>}
-            {event.is_mini_torneio && <span className="inline-flex items-center gap-1 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-bold text-cyan-100"><Medal className="h-3 w-3" /> MINI TORNEIO</span>}
+            {event.is_mini_torneio && <LigaBadge />}
           </h1>
         </div>
         <Link href={`/racha/${id}/times`} className="mb-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-sm font-bold text-white hover:bg-white/10">
@@ -71,7 +72,7 @@ export default async function ConfrontosPage({ params }: { params: Promise<{ id:
           )}
         </>
       ) : groupMatches.length === 0 ? (
-        <section className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-400/10 to-purple-500/10 p-5 text-center sm:p-7">
+        <section className={`rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-400/10 to-purple-500/10 p-5 text-center sm:p-7 ${event.is_mini_torneio ? "liga-card" : ""}`}>
           <Medal className="mx-auto h-9 w-9 text-cyan-200" strokeWidth={1.8} />
           <h2 className="mt-3 text-lg font-bold text-white">Tabela de jogos</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-white/55">Cada time enfrenta todos os outros uma vez na fase inicial.</p>
@@ -99,7 +100,7 @@ export default async function ConfrontosPage({ params }: { params: Promise<{ id:
           standings={standings}
           mini={Boolean(event.is_mini_torneio)}
           canManage={canManage}
-          championText={event.is_pre_torneio ? "é campeão e garante vaga no Torneio VPA!" : "é campeão do mini torneio!"}
+          championText={event.is_pre_torneio ? "é campeão e garante vaga no Torneio VPA!" : "é campeão da Liga VPA!"}
           saveAction={recordTournamentMatchScore}
           shareButton={canManage ? <div className="flex justify-center"><ShareConfrontationsArtButton eventId={id} eventDate={event.date} /></div> : null}
           adjustments={canManage ? (

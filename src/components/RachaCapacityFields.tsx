@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ListChecks, Medal, Settings2, ShieldCheck, Trophy, UsersRound } from "lucide-react";
+import { ChevronDown, ListChecks, Volleyball, Settings2, ShieldCheck, Trophy, UsersRound } from "lucide-react";
 import { setterSpotsFor } from "@/lib/rachaSpots";
 import { eventGameStyleFromFlags, type EventGameStyle } from "@/lib/eventGameStyle";
 
@@ -67,7 +67,7 @@ export function RachaCapacityFields({
     }
   }
 
-  const gameStyleLabel = gameStyle === "pre_tournament" ? "Pré-torneio" : gameStyle === "mini_tournament" ? "Mini torneio" : null;
+  const gameStyleLabel = gameStyle === "pre_tournament" ? "Pré-torneio" : gameStyle === "mini_tournament" ? "Liga VPA" : null;
 
   return (
     <>
@@ -178,10 +178,10 @@ export function RachaCapacityFields({
                 },
                 {
                   value: "mini_tournament" as const,
-                  label: "Mini torneio",
+                  label: "Liga VPA",
                   description: "Todos contra todos, jogo dos últimos e final.",
-                  icon: Medal,
-                  activeClass: "border-cyan-300/60 bg-cyan-400/10",
+                  icon: Volleyball,
+                  activeClass: "liga-card bg-purple-500/25",
                 },
                 {
                   value: "pre_tournament" as const,

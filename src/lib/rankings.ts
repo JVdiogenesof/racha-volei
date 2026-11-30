@@ -106,7 +106,7 @@ export async function getRankingCounts(
         .from("ranking_adjustments")
         .select("profile_id, metric, delta, event_id, created_at")
         .eq("community", community),
-      // Placar dos jogos de mini torneio (só entra nos pontos das conquistas).
+      // Placar dos jogos da Liga VPA (só entra nos pontos das conquistas).
       supabase
         .from("tournament_matches")
         .select("event_id, team_a_id, team_b_id, score_a, score_b")
@@ -292,7 +292,7 @@ function getPlayStats(
     }
   }
 
-  // No mini torneio o placar fica em tournament_matches (o match_wins vem sem placar).
+  // Na Liga VPA o placar fica em tournament_matches (o match_wins vem sem placar).
   for (const game of tournamentRows) {
     if (!finishedIds.has(game.event_id)) continue;
     for (const [team, score] of [[game.team_a_id, game.score_a], [game.team_b_id, game.score_b]] as const) {

@@ -94,7 +94,7 @@ function formatMonthLabel(monthKey: string) {
  * Monta o histórico pessoal usando apenas dados que o app já registra.
  * Presença segue a mesma regra do ranking. Vitórias, derrotas, aproveitamento
  * e saldo seguem o ranking: contam em todo racha estruturado (pré-torneio,
- * mini torneio) e em racha normal com vencedor/perdedor registrado, exceto
+ * Liga VPA) e em racha normal com vencedor/perdedor registrado, exceto
  * racha normal de 3 times (ver matchRankingEligibility).
  */
 export async function getPersonalEvolution(
@@ -187,7 +187,7 @@ export async function getPersonalEvolution(
     involvedEventIds.add(match.event_id);
     const result = resultsByEvent.get(match.event_id) ?? EMPTY_RESULT();
     if (playerWon) result.wins += 1;
-    // Saldo em pontos conta toda partida com placar (pré-torneio, mini torneio
+    // Saldo em pontos conta toda partida com placar (pré-torneio, Liga VPA
     // e confronto normal que já tenha placar lançado), igual ao Índice --
     // diferente do aproveitamento, que só olha confrontos normais.
     const score = match.match_id

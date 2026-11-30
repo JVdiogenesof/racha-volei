@@ -117,7 +117,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     .map((teamId, index) => ({ place: (index + 1) as 1 | 2 | 3 | 4, team: teamId ? teamById.get(teamId) : undefined }))
     .filter((entry): entry is { place: 1 | 2 | 3 | 4; team: ResultTeam } => Boolean(entry.team));
   const dateLabel = new Date(`${event.date}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
-  const formatLabel = event.is_pre_torneio ? "PRÉ-TORNEIO VPA" : "MINI TORNEIO VPA";
+  const formatLabel = event.is_pre_torneio ? "PRÉ-TORNEIO VPA" : "LIGA VPA";
   const crestUrl = new URL("/vpa-nova-logo.png", request.url).toString();
   const sponsorsUrl = new URL("/vpa-patrocinadores.png", request.url).toString();
 
@@ -139,8 +139,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={crestUrl} width={1129} height={934} alt="" style={{ width: "182px", height: "150px" }} />
-            <div style={{ display: "flex", marginTop: "26px", padding: "10px 24px", borderRadius: "999px", border: `2px solid ${GOLD}`, transform: "skewX(-10deg)" }}>
-              <span style={{ display: "flex", transform: "skewX(10deg)", color: GOLD, fontSize: "20px", fontWeight: 900, letterSpacing: "4px" }}>{formatLabel}</span>
+            <div style={{ display: "flex", marginTop: "26px", padding: "10px 24px", borderRadius: "999px", border: event.is_pre_torneio ? `2px solid ${GOLD}` : "3px solid #e9a8ff", background: event.is_pre_torneio ? "transparent" : "#7e22ce", ...(event.is_pre_torneio ? {} : { boxShadow: "0 0 14px #d946ef, 0 0 38px #9333ea" }), transform: "skewX(-10deg)" }}>
+              <span style={{ display: "flex", transform: "skewX(10deg)", color: event.is_pre_torneio ? GOLD : "#ffffff", fontSize: "20px", fontWeight: 900, letterSpacing: "4px" }}>{formatLabel}</span>
             </div>
             <span style={{ marginTop: "26px", fontSize: "88px", fontWeight: 900, lineHeight: 0.95, letterSpacing: "-1px", textTransform: "uppercase" }}>Pódio Final</span>
             <span style={{ marginTop: "16px", fontSize: "24px", color: "rgba(255,255,255,.6)", textTransform: "capitalize", fontWeight: 600 }}>{dateLabel}</span>

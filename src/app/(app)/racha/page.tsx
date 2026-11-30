@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { MapPin, ChevronRight, Trophy, Medal, Map as MapIcon, Radio, ArrowRight, CheckCircle2, Clock3, Eye, UserRoundCheck, XCircle, CircleHelp, CalendarClock, type LucideIcon } from "lucide-react";
+import { MapPin, ChevronRight, Trophy, Map as MapIcon, Radio, ArrowRight, CheckCircle2, Clock3, Eye, UserRoundCheck, XCircle, CircleHelp, CalendarClock, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";
@@ -13,6 +13,7 @@ import type { RachaFormDefaults } from "@/components/RachaForm";
 import { isRegistrationOpen, registrationInputParts, suggestRegistrationOpening } from "@/lib/registrationSchedule";
 import { todayStringInFortaleza } from "@/lib/today";
 import { createEvent, updateEvent, cancelEvent, deleteEvent } from "./actions";
+import { LigaBadge } from "@/components/LigaBadge";
 
 const NR_SPORT_TRAINING_ADDRESS = "NR Sport Training, Rua Maria Josefina Pessoa, 226, Fortaleza, Brazil";
 const NR_SPORT_TRAINING_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(NR_SPORT_TRAINING_ADDRESS)}`;
@@ -259,7 +260,7 @@ function CurrentEventCard({
   const isArena = isNrSportTraining(event.location);
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-purple-300/25 bg-gradient-to-br from-[#5939a5] via-[#30205f] to-[#171136] p-3.5 shadow-xl shadow-black/20 sm:p-5">
+    <div className={`group relative overflow-hidden rounded-2xl border border-purple-300/25 bg-gradient-to-br from-[#5939a5] via-[#30205f] to-[#171136] p-3.5 shadow-xl shadow-black/20 sm:p-5 ${event.is_mini_torneio ? "liga-card" : ""}`}>
       <Link href={`/racha/${event.id}`} className="absolute inset-0 z-10 rounded-2xl" aria-label="Abrir racha em andamento" />
       <span className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full bg-purple-200/10 blur-2xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
@@ -275,12 +276,7 @@ function CurrentEventCard({
                 Pré-torneio
               </span>
             )}
-            {event.is_mini_torneio && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-medium text-cyan-100">
-                <Medal className="h-3.5 w-3.5" />
-                Mini torneio
-              </span>
-            )}
+            {event.is_mini_torneio && <LigaBadge size="md" />}
             {indicator && <AttendanceIndicator indicator={indicator} />}
           </div>
           <h3 className="mt-3 text-xl font-black text-white">Racha rolando agora</h3>
@@ -383,9 +379,7 @@ function EventRow({
           {event.is_pre_torneio && (
             <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300"><Trophy className="h-3 w-3" strokeWidth={2} />Pré-torneio</span>
           )}
-          {event.is_mini_torneio && (
-            <span className="flex items-center gap-1 rounded-full bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-200"><Medal className="h-3 w-3" strokeWidth={2} />Mini torneio</span>
-          )}
+          {event.is_mini_torneio && <LigaBadge />}
           {!registrationOpen && event.registration_opens_at && (
             <span className="flex items-center gap-1 rounded-full border border-fuchsia-300/20 bg-fuchsia-400/10 px-2 py-0.5 text-[10px] font-bold text-fuchsia-100">
               <CalendarClock className="h-3 w-3" strokeWidth={2} />

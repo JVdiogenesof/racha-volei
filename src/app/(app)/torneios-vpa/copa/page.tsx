@@ -701,7 +701,7 @@ async function OrganizerPanel({
   const finalOptions = (events ?? []).filter((event) => !linkedIds.has(event.id));
   const playerOptions = (players ?? []).filter((player) => !qualifiedIds.has(player.id));
   const eventLabel = (event: { date: string; time: string | null; is_mini_torneio: boolean; is_pre_torneio: boolean }) =>
-    `${new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR")}${event.time ? ` ${formatTime(event.time)}` : ""}${event.is_mini_torneio ? " · mini torneio" : event.is_pre_torneio ? " · pré-torneio" : ""}`;
+    `${new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR")}${event.time ? ` ${formatTime(event.time)}` : ""}${event.is_mini_torneio ? " · Liga VPA" : event.is_pre_torneio ? " · pré-torneio" : ""}`;
 
   const buttonClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-navy px-4 text-sm font-semibold text-white hover:bg-brand-navy-light";
 
@@ -711,7 +711,7 @@ async function OrganizerPanel({
         <h2 className="text-base font-bold text-white">Painel da organização</h2>
         <p className="mt-0.5 text-xs leading-relaxed text-white/55">
           Rachas criados nas datas da copa entram sozinhos como classificatória ou final. Use os controles abaixo para ajustes.
-          A classificatória precisa ser mini torneio ou pré-torneio, pra ter final.
+          A classificatória precisa ser Liga VPA ou pré-torneio, pra ter final.
         </p>
       </div>
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Medal, Trophy } from "lucide-react";
+import { ArrowRight, Trophy } from "lucide-react";
 import { loadEventTeams } from "@/lib/eventTeams";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { teamFormatLabel } from "@/lib/rachaFormat";
@@ -11,6 +11,7 @@ import { Avatar } from "@/components/Avatar";
 import { TeamsToolbar } from "@/components/TeamsToolbar";
 import { ShareTeamArtButton } from "@/components/ShareTeamArtButton";
 import { generateTeams, cancelTeams, addToTeam, moveMember, swapMembers, replaceMember, removeFromTeam, simulateTeams } from "./actions";
+import { LigaBadge } from "@/components/LigaBadge";
 
 export default async function TimesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,7 +60,7 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
           <h1 className="mt-0.5 flex flex-wrap items-center gap-2 text-2xl font-black text-white">
             Times
             {event.is_pre_torneio && <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">PRÉ-TORNEIO</span>}
-            {event.is_mini_torneio && <span className="inline-flex items-center gap-1 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-bold text-cyan-100"><Medal className="h-3 w-3" /> MINI TORNEIO</span>}
+            {event.is_mini_torneio && <LigaBadge />}
           </h1>
           <p className="mt-0.5 text-xs text-white/50">{event.num_teams} times · {teamFormatLabel(event.team_size)}</p>
         </div>

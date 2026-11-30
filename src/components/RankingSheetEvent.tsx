@@ -13,7 +13,7 @@ type Action = (formData: FormData) => Promise<void>;
 const KIND_LABEL: Record<SheetEvent["kind"], string> = {
   racha: "Racha",
   pre_torneio: "Pré-torneio",
-  mini_torneio: "Mini torneio",
+  mini_torneio: "Liga VPA",
 };
 
 function formatDay(date: string) {

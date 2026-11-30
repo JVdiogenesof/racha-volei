@@ -54,7 +54,7 @@ function parseEventCapacity(formData: FormData) {
     throw userError("Escolha um estilo de jogo válido.");
   }
   if (gameStyle !== "casual" && numTeams < 4) {
-    throw userError("Mini torneio e pré-torneio precisam de pelo menos 4 times.");
+    throw userError("Liga VPA e pré-torneio precisam de pelo menos 4 times.");
   }
   if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > teamCapacity) {
     throw userError(`As vagas precisam ficar entre 1 e ${teamCapacity} para esse formato.`);

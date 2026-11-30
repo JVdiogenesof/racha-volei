@@ -3,7 +3,7 @@ import Link from "next/link";
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { notFound } from "next/navigation";
-import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, ChevronRight, Settings2, Volleyball, AlarmClock, ArrowRight, Award, Crown, Medal, PlayCircle, Receipt, Swords, Trophy, UsersRound, type LucideIcon } from "lucide-react";
+import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, ChevronRight, Settings2, Volleyball, AlarmClock, ArrowRight, Award, Crown, PlayCircle, Receipt, Swords, Trophy, UsersRound, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
@@ -52,6 +52,7 @@ import { teamFormatLabel } from "@/lib/rachaFormat";
 import { COPA_ENABLED } from "@/lib/copaFlag";
 import { COPA_PATH } from "@/lib/copaVpa";
 import { finishEvent, startEvent } from "../actions";
+import { LigaBadge } from "@/components/LigaBadge";
 
 /** "qui 19/11 às 20:00:51": quando a pessoa entrou na lista e confirmou (horário de Fortaleza). */
 function confirmedAtLabel(iso: string) {
@@ -408,7 +409,7 @@ export default async function ConfirmarPresencaPage({
           {rachaLevel !== null && <RachaLevelBadge level={rachaLevel} />}
           {event.special_rank_bonus && <span className="flex items-center gap-1 rounded-full bg-fuchsia-500/25 px-2.5 py-1 text-[11px] font-bold text-fuchsia-100"><Star className="h-3 w-3" strokeWidth={2.5} />Especial · 1º e 2º ganham +5% no ranking</span>}
           {event.is_pre_torneio && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200"><Award className="h-3 w-3" strokeWidth={2} />Pré-torneio · o campeão garante vaga</span>}
-          {event.is_mini_torneio && <span className="flex items-center gap-1 rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100"><Medal className="h-3 w-3" strokeWidth={2} />Mini torneio</span>}
+          {event.is_mini_torneio && <LigaBadge size="md" />}
         </div>
         {COPA_ENABLED && (cupQualifierName || cupFinal) && (
           <Link href={COPA_PATH} className="flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20">

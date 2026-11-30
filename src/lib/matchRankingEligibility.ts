@@ -26,7 +26,7 @@ export function countsTowardRanking(event: MatchEligibilityEvent): boolean {
 }
 
 /**
- * Antes de dezembro/2026: racha normal (nem pré-torneio, nem mini torneio) com
+ * Antes de dezembro/2026: racha normal (nem pré-torneio, nem Liga VPA) com
  * só 3 times joga em rodízio com bem mais partidas que um de 4 times, então os
  * confrontos ficavam fora do ranking (presença continuava contando).
  * Desde dezembro/2026 vale só a escolha "Conta para o ranking" do organizador.
@@ -38,7 +38,7 @@ export function countsTowardMatchRanking(event: MatchEligibilityEvent): boolean 
   return event.num_teams !== 3;
 }
 
-/** Racha normal (nem pré-torneio, nem mini torneio) marcado para um sábado. */
+/** Racha normal (nem pré-torneio, nem Liga VPA) marcado para um sábado. */
 export function isSaturdayRacha(event: MatchEligibilityEvent): boolean {
   if (event.is_pre_torneio || event.is_mini_torneio || !event.date) return false;
   return new Date(`${event.date}T12:00:00`).getDay() === 6;

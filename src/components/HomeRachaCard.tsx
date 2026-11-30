@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Clock, MapPin, Medal, Star, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock, MapPin, Star, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
 import { InterestButton } from "./InterestButton";
 import { ConfirmedCounter } from "./ConfirmedCounter";
 import { BatchStatus } from "./BatchStatus";
@@ -7,6 +7,7 @@ import { RegistrationOpensNotice } from "./RegistrationOpensNotice";
 import { joinMode, type JoinStatus } from "./RachaHowToJoin";
 import { formatBatchOpening, isRegistrationOpen, waitingForSecondBatch } from "@/lib/registrationSchedule";
 import { formatRegistrationOpening, rachaDayParts } from "@/lib/rachaDates";
+import { LigaBadge } from "@/components/LigaBadge";
 
 export type HomeRachaEvent = {
   id: string;
@@ -99,8 +100,8 @@ export function HomeRachaCard({
   const confirmedAndDone = canRespond && status === "confirmed" && !mustPay;
 
   return (
-    <section className={`copa-frame rounded-3xl ${preTorneio ? "theme-gold" : ""}`} aria-label={`Racha de ${day.weekdayLong}, ${day.dayMonthLong}`}>
-      <div className={`copa-hero ${preTorneio ? "theme-gold" : "theme-ranking"} copa-shine rounded-[22px]`}>
+    <section className={`copa-frame rounded-3xl ${preTorneio ? "theme-gold" : event.is_mini_torneio ? "theme-liga" : ""}`} aria-label={`Racha de ${day.weekdayLong}, ${day.dayMonthLong}`}>
+      <div className={`copa-hero ${preTorneio ? "theme-gold" : event.is_mini_torneio ? "theme-liga" : "theme-ranking"} copa-shine rounded-[22px]`}>
         <span aria-hidden className="copa-orb -left-10 -top-12 h-40 w-40 bg-fuchsia-400" />
         <span aria-hidden className="copa-orb copa-orb-slow -bottom-16 -right-10 h-44 w-44 bg-violet-500" />
 
@@ -149,12 +150,7 @@ export function HomeRachaCard({
                   Pré-torneio
                 </span>
               )}
-              {event.is_mini_torneio && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/25 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-cyan-100">
-                  <Medal className="h-3 w-3" />
-                  Mini torneio
-                </span>
-              )}
+              {event.is_mini_torneio && <LigaBadge />}
             </div>
           )}
 

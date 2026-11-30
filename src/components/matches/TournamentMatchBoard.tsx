@@ -60,7 +60,7 @@ export function TournamentMatchBoard({
     ...(thirdPlaceMatch ? [{ ...thirdPlaceMatch, stage: "third_place" as const, title: thirdTitle }] : []),
     ...(finalMatch ? [{ ...finalMatch, stage: "final" as const, title: "Final" }] : []),
   ];
-  // No mini torneio a final só libera depois do jogo dos dois últimos.
+  // Na Liga VPA a final só libera depois do jogo dos dois últimos.
   const locked = (match: BoardMatch) => mini && match.stage === "final" && !(thirdPlaceMatch && played(thirdPlaceMatch));
   const pendingMatches = matches.filter((match) => !played(match));
   const selected = matches.find((match) => match.id === selectedId && !locked(match)) ?? null;
@@ -106,7 +106,7 @@ export function TournamentMatchBoard({
   const groupIndex = current?.stage === "group" ? groupMatches.findIndex((match) => match.id === current.id) : -1;
 
   return (
-    <div ref={top} className="scroll-mt-24 space-y-3">
+    <div ref={top} className={`scroll-mt-24 space-y-3 ${mini ? "liga-board" : ""}`}>
       {champion && (
         <div className="rounded-2xl border border-amber-300/40 bg-amber-400/10 px-3.5 py-3">
           <p className="flex items-start gap-2 text-sm font-black text-amber-100">

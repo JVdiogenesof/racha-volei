@@ -178,7 +178,7 @@ export async function generateTeams(formData: FormData) {
       .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
     if (matchesError) throw userError(matchesError.message);
   } else if (event.is_mini_torneio) {
-    // A tabela do mini torneio é criada pelo organizador na tela de Confrontos.
+    // A tabela da Liga VPA é criada pelo organizador na tela de Confrontos.
     // Ao gerar times novos, uma tabela antiga ainda sem placar deixa de valer.
     const { error: clearMatchesError } = await supabase.from("tournament_matches").delete().eq("event_id", eventId);
     if (clearMatchesError) throw userError(clearMatchesError.message);
@@ -618,7 +618,7 @@ export async function generateMiniTournamentSchedule(formData: FormData) {
   ]);
   if (eventError) throw userError(eventError.message);
   if (generationError) throw userError(generationError.message);
-  if (!event?.is_mini_torneio) throw userError("Esse racha não está configurado como mini torneio.");
+  if (!event?.is_mini_torneio) throw userError("Esse racha não está configurado como Liga VPA.");
   if (event.status === "finished" || event.status === "cancelled") {
     throw userError("Esse racha não aceita uma nova tabela de jogos.");
   }
@@ -630,10 +630,10 @@ export async function generateMiniTournamentSchedule(formData: FormData) {
   ]);
   if (teamsError) throw userError(teamsError.message);
   if (matchesError) throw userError(matchesError.message);
-  if ((existingCount ?? 0) > 0) throw userError("A tabela desse mini torneio já foi gerada.");
+  if ((existingCount ?? 0) > 0) throw userError("A tabela dessa Liga VPA já foi gerada.");
 
   const teamIds = (teamRows ?? []).map((team) => team.id);
-  if (teamIds.length < 4) throw userError("O mini torneio precisa de pelo menos 4 times.");
+  if (teamIds.length < 4) throw userError("A Liga VPA precisa de pelo menos 4 times.");
   const pairs = generateRoundRobinPairs(teamIds);
   const { error } = await supabase.from("tournament_matches").insert(
     pairs.map(([teamAId, teamBId]) => ({
@@ -798,7 +798,7 @@ export async function recordTournamentMatchScore(formData: FormData) {
   // aqui antes, cobrindo o caso de corrigir um placar já lançado.
   //
   // O snapshot de loser_team_id/winning_profile_ids/losing_profile_ids vale
-  // tanto pro pré-torneio quanto pro mini torneio -- sem ele a partida fica
+  // tanto pro pré-torneio quanto pra Liga VPA -- sem ele a partida fica
   // sem perdedor registrado e rankings.ts/seasonRanking.ts (Índice VPA)
   // ignoram o confronto inteiro (continue por falta de loser_team_id), então
   // ninguém que só jogou esse torneio entra no índice.

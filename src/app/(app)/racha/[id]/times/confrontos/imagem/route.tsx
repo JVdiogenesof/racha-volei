@@ -50,7 +50,7 @@ function renderConfrontationsArt(
   const compactRows = shownConfrontations.length > 8;
   const rowHeight = compactRows ? 88 : 108;
   const hasScores = shownConfrontations.some((match) => match.scoreA != null && match.scoreB != null);
-  const formatLabel = data.isPreTournament ? "PRÉ-TORNEIO" : data.isMiniTournament ? "MINI TORNEIO" : "RACHA";
+  const formatLabel = data.isPreTournament ? "PRÉ-TORNEIO" : data.isMiniTournament ? "LIGA VPA" : "RACHA";
 
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", padding: "150px 58px 106px", color: "white", backgroundImage: "radial-gradient(circle at 94% 5%, rgba(167,139,250,.43), transparent 30%), radial-gradient(circle at 2% 92%, rgba(37,99,235,.25), transparent 33%), linear-gradient(155deg, #48218a 0%, #251052 48%, #0c0d2a 100%)", fontFamily: "sans-serif" }}>
@@ -75,7 +75,7 @@ function renderConfrontationsArt(
           <span style={{ fontSize: "26px", fontWeight: 800, textTransform: "capitalize" }}>{dateLabel}</span>
           <span style={{ marginTop: "6px", fontSize: "18px", color: "rgba(255,255,255,.62)" }}>{data.location ?? "Local a definir"}{data.time ? ` · ${data.time.slice(0, 5)}` : ""}</span>
         </div>
-        <span style={{ padding: "11px 17px", borderRadius: "999px", background: data.isPreTournament ? "rgba(251,191,36,.16)" : "rgba(124,58,237,.38)", border: `1px solid ${data.isPreTournament ? "rgba(251,191,36,.33)" : "rgba(196,181,253,.25)"}`, color: data.isPreTournament ? "#fde68a" : "#ede9fe", fontSize: "16px", fontWeight: 900 }}>{formatLabel}</span>
+        <span style={{ padding: "11px 17px", borderRadius: "999px", background: data.isPreTournament ? "rgba(251,191,36,.16)" : data.isMiniTournament ? "#7e22ce" : "rgba(124,58,237,.38)", border: data.isPreTournament ? "1px solid rgba(251,191,36,.33)" : data.isMiniTournament ? "3px solid #e9a8ff" : "1px solid rgba(196,181,253,.25)", ...(data.isMiniTournament ? { boxShadow: "0 0 14px #d946ef, 0 0 34px #9333ea" } : {}), color: data.isPreTournament ? "#fde68a" : "#ede9fe", fontSize: "16px", fontWeight: 900 }}>{formatLabel}</span>
       </div>
 
       <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center" }}>

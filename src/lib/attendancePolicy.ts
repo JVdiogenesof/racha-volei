@@ -6,7 +6,7 @@ import { sendPushToProfiles } from "./push";
 // Regulamento de Permanência do VPA: 4 FINS DE SEMANA seguidos sem participação
 // alertam o jogador; 6 seguidos removem do grupo. Cada fim de semana (sábado +
 // domingo) conta uma vez: quem vai a qualquer racha dele não tem falta. Conta
-// racha normal, pré-torneio e mini torneio (menos os marcados para não contar
+// racha normal, pré-torneio e Liga VPA (menos os marcados para não contar
 // no ranking).
 export const ATTENDANCE_ALERT_THRESHOLD = 4;
 export const ATTENDANCE_REMOVE_THRESHOLD = 6;

@@ -6,7 +6,7 @@ import { getSeasonRanking } from "@/lib/seasonRanking";
 
 /**
  * Tudo de um racha numa consulta só, para a tela "Como foi o racha": times,
- * jogos com placar, campeão (ou time que mais venceu), pódio do mini torneio,
+ * jogos com placar, campeão (ou time que mais venceu), pódio da Liga VPA,
  * Jogadores Destaque e, se for o racha mais recente, quem mais subiu e caiu
  * no Índice VPA.
  */
@@ -49,10 +49,10 @@ export type RachaRecap = {
   isTournament: boolean;
   teams: RecapTeam[];
   matches: RecapMatch[];
-  /** Mini torneio: campeão da final. Racha normal: o(s) time(s) com mais vitórias. */
+  /** Liga VPA: campeão da final. Racha normal: o(s) time(s) com mais vitórias. */
   champions: RecapTeam[];
   finalMatch: RecapMatch | null;
-  /** 1º ao 4º do mini torneio / pré-torneio (vazio em racha normal). */
+  /** 1º ao 4º da Liga VPA / pré-torneio (vazio em racha normal). */
   placements: { place: number; team: RecapTeam }[];
   mvps: RecapPlayer[];
   /** Só no racha mais recente: o Índice ainda reflete exatamente este racha. */

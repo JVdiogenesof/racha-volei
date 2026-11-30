@@ -8,6 +8,7 @@ import { NeonCard } from "@/components/NeonCard";
 import { ShareRachaSummaryButton } from "@/components/ShareRachaSummaryButton";
 import { ShareFinalResultArtButton } from "@/components/ShareFinalResultArtButton";
 import { ShareMvpArtButton } from "@/components/ShareMvpArtButton";
+import { LigaBadge, LIGA_NAME } from "@/components/LigaBadge";
 
 /**
  * "Como foi o racha": junta o que antes ficava em três telas (Resultado,
@@ -47,7 +48,7 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
   const id = recap.event.id;
   const { event } = recap;
   const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
-  const kind = event.isPreTournament ? "Pré-torneio" : event.isMiniTournament ? "Mini torneio" : "Racha";
+  const kind = event.isPreTournament ? "Pré-torneio" : event.isMiniTournament ? LIGA_NAME : "Racha";
   const teamById = new Map(recap.teams.map((team) => [team.id, team]));
   const finished = event.status === "finished";
   const champion = recap.champions[0] ?? null;
@@ -65,6 +66,7 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
           {event.location ? ` · ${event.location}` : ""}
         </p>
         <h1 className="mt-0.5 text-2xl font-black text-white sm:text-3xl">Como foi o racha</h1>
+        {event.isMiniTournament && <LigaBadge size="md" className="mt-2" />}
         {recap.teams.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold text-white/70">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] px-2.5 py-1"><Users className="h-3.5 w-3.5" /> {recap.playerCount} jogadores</span>
@@ -142,7 +144,7 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
         </NeonCard>
       )}
 
-      {/* Pódio do mini torneio (do 2º ao 4º) */}
+      {/* Pódio da Liga VPA e do pré-torneio (do 2º ao 4º) */}
       {recap.placements.length > 1 && (
         <NeonCard solid innerClassName="p-4">
           <p className="flex items-center gap-1.5 text-sm font-black text-white"><Medal className="h-4 w-4 text-purple-200" /> Classificação final</p>
