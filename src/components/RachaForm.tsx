@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Clock, MapPin, QrCode, Wallet } from "lucide-react";
+import { Calendar, Clock, MapPin, QrCode, Star, Wallet } from "lucide-react";
 import { ActionForm } from "./ActionForm";
 import { FormField } from "./FormField";
 import { ToggleCard } from "./ToggleCard";
@@ -22,6 +22,7 @@ export type RachaFormDefaults = {
   newcomerReservedSpots: number;
   newcomerSetterSpots: number;
   countsForRanking: boolean;
+  specialRankBonus: boolean;
   isPreTorneio: boolean;
   isMiniTorneio: boolean;
   pricePerPlayer: number | null;
@@ -71,6 +72,15 @@ export function RachaForm({
         defaultCountsForRanking={defaults.countsForRanking}
         defaultIsPreTorneio={defaults.isPreTorneio}
         defaultIsMiniTorneio={defaults.isMiniTorneio}
+      />
+
+      <ToggleCard
+        name="specialRankBonus"
+        icon={Star}
+        accent="purple"
+        title="Racha especial: bônus no ranking"
+        description="O 1º e o 2º time ganham +5% no ranking do fim deste racha até o próximo. Não soma com o bônus das moedas e não conta para Copa nem Seleção do Mês."
+        defaultChecked={defaults.specialRankBonus}
       />
 
       <RegistrationScheduleFields defaultOpensAt={defaults.registrationOpensAt} required={registrationRequired} />

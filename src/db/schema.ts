@@ -170,6 +170,8 @@ export const events = pgTable("events", {
   newcomerSetterSpots: integer("newcomer_setter_spots").notNull().default(0),
   // O organizador escolhe se o racha entra no Índice e nos rankings.
   countsForRanking: boolean("counts_for_ranking").notNull().default(true),
+  // Racha especial: o 1º e o 2º time ganham o bônus de ranking até o próximo racha.
+  specialRankBonus: boolean("special_rank_bonus").notNull().default(false),
   community: text("community").notNull().default("court"),
   status: eventStatusEnum("status").notNull().default("open"),
   // Fase de interesse (false) vs lista de confirmados pública (true). Novos

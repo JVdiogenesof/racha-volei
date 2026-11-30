@@ -92,7 +92,7 @@ export default async function ConfirmarPresencaPage({
     await Promise.all([
       supabase
         .from("events")
-        .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, is_mini_torneio, first_batch_spots, second_batch_opens_at")
+        .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, is_mini_torneio, first_batch_spots, second_batch_opens_at, special_rank_bonus")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -328,6 +328,15 @@ export default async function ConfirmarPresencaPage({
     ? finishSummary.players.filter((player) => player.wins === finishSummary.bestWinCount).map((player) => player.fullName)
     : [];
 
+  // Racha especial encerrado: mostra quem ficou com o bônus (o banco calcula pelos jogos).
+  const { data: winnerRows } = event.special_rank_bonus && eventFinished
+    ? await supabase.rpc("special_racha_winners", { p_event_id: id })
+    : { data: null };
+  const nameById = new Map(confirmados.map((item) => [item.profile_id as string, (item.profiles as unknown as { full_name: string } | null)?.full_name ?? "Jogador"]));
+  const specialWinners = ((winnerRows ?? []) as { profile_id: string; place: number }[])
+    .map((row) => ({ name: nameById.get(row.profile_id) ?? "Jogador", place: row.place }))
+    .sort((a, b) => a.place - b.place || a.name.localeCompare(b.name, "pt-BR"));
+
   function isSetterForEvent(attendance: (typeof confirmados)[number]) {
     const profileRow = attendance.profiles as unknown as { is_setter: boolean } | null;
     return setterOverrides.get(attendance.profile_id) ?? profileRow?.is_setter ?? false;
@@ -397,6 +406,7 @@ export default async function ConfirmarPresencaPage({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-purple-50">{event.num_teams} times · {teamFormatLabel(event.team_size)}</span>
           {rachaLevel !== null && <RachaLevelBadge level={rachaLevel} />}
+          {event.special_rank_bonus && <span className="flex items-center gap-1 rounded-full bg-fuchsia-500/25 px-2.5 py-1 text-[11px] font-bold text-fuchsia-100"><Star className="h-3 w-3" strokeWidth={2.5} />Especial · 1º e 2º ganham +5% no ranking</span>}
           {event.is_pre_torneio && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200"><Award className="h-3 w-3" strokeWidth={2} />Pré-torneio · o campeão garante vaga</span>}
           {event.is_mini_torneio && <span className="flex items-center gap-1 rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100"><Medal className="h-3 w-3" strokeWidth={2} />Mini torneio</span>}
         </div>
@@ -663,6 +673,7 @@ export default async function ConfirmarPresencaPage({
         <CoinRachaOptions
           eventId={id}
           profileId={profile.id}
+          specialRacha={event.special_rank_bonus}
           canUseFreeRacha={
             Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && registrationOpen && !isPaymentExempt &&
             !(myStatus === "confirmed" && myPayment?.paid) && !hasOpenReservation
@@ -722,6 +733,8 @@ export default async function ConfirmarPresencaPage({
           ) : null}
         </div>
       )}
+
+      {specialWinners.length > 0 && <SpecialWinners winners={specialWinners} />}
 
       <nav aria-label="Áreas do racha" className="grid grid-cols-2 gap-2">
         <AreaLink href={`/racha/${id}/times`} icon={UsersRound} label="Times" />
@@ -1288,6 +1301,21 @@ export default async function ConfirmarPresencaPage({
         </details>
       )}
     </div>
+  );
+}
+
+function SpecialWinners({ winners }: { winners: { name: string; place: number }[] }) {
+  return (
+    <section className="rounded-2xl border border-fuchsia-300/30 bg-fuchsia-400/10 px-3.5 py-3">
+      <h2 className="flex items-center gap-2 text-sm font-black text-fuchsia-50"><Star className="h-4 w-4 text-fuchsia-200" /> Ganharam +5% no ranking</h2>
+      {[1, 2].map((place) => {
+        const names = winners.filter((winner) => winner.place === place).map((winner) => winner.name);
+        return names.length ? (
+          <p key={place} className="mt-1.5 text-xs leading-relaxed text-white/75"><strong className="text-white">{place}º lugar:</strong> {names.join(", ")}</p>
+        ) : null;
+      })}
+      <p className="mt-1.5 text-[11px] text-white/45">Vale no ranking até o próximo racha.</p>
+    </section>
   );
 }
 

@@ -11,6 +11,7 @@ export async function CoinRachaOptions({
   canUseFreeRacha,
   confirmed,
   blockedByFullList,
+  specialRacha = false,
 }: {
   eventId: string;
   profileId: string;
@@ -19,6 +20,7 @@ export async function CoinRachaOptions({
   confirmed: boolean;
   /** Lista cheia e sem oferta de vaga para esta pessoa. */
   blockedByFullList: boolean;
+  specialRacha?: boolean;
 }) {
   const supabase = await createClient();
   // Qualquer falha aqui só esconde o quadro das moedas: o resto da lista segue normal.
@@ -44,6 +46,7 @@ export async function CoinRachaOptions({
       <CoinRachaPanel
         eventId={eventId}
         balance={balance!}
+        specialRacha={specialRacha}
         free={showFree ? { held, cost: settings.free_racha_cost, confirmed, blockedByFullList } : null}
         boost={showBoost ? { active: boostActive, cost: settings.boost_cost, percent: settings.boost_percent } : null}
         redeemAction={redeemFreeRacha}

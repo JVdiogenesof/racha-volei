@@ -41,7 +41,7 @@ export async function loadEventTeams(eventId: string) {
   const [{ data: event }, { data: generation }, { data: confirmedAttendance }, { data: setterOverrideRows }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, date, num_teams, team_size, official_list_open, is_pre_torneio, is_mini_torneio, community, status")
+      .select("id, date, num_teams, team_size, official_list_open, is_pre_torneio, is_mini_torneio, community, status, special_rank_bonus")
       .eq("id", eventId)
       .maybeSingle(),
     supabase

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Clock, MapPin, Medal, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock, MapPin, Medal, Star, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
 import { InterestButton } from "./InterestButton";
 import { ConfirmedCounter } from "./ConfirmedCounter";
 import { BatchStatus } from "./BatchStatus";
@@ -21,6 +21,7 @@ export type HomeRachaEvent = {
   max_players: number | null;
   is_pre_torneio: boolean;
   is_mini_torneio: boolean;
+  special_rank_bonus?: boolean;
   registration_opens_at: string | null;
   first_batch_spots: number | null;
   second_batch_opens_at: string | null;
@@ -129,11 +130,17 @@ export function HomeRachaCard({
             </div>
           </Link>
 
-          {(phase || preTorneio || event.is_mini_torneio) && (
+          {(phase || preTorneio || event.is_mini_torneio || event.special_rank_bonus) && (
             <div className="flex flex-wrap items-center gap-1.5">
               {phase && (
                 <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${phase.className}`}>
                   <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${phase.dot}`} /> {phase.label}
+                </span>
+              )}
+              {event.special_rank_bonus && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-fuchsia-500/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+                  <Star className="h-3 w-3" strokeWidth={2.75} />
+                  Especial · +5% no ranking
                 </span>
               )}
               {preTorneio && (

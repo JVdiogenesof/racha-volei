@@ -38,6 +38,12 @@ export default async function ConfrontosPage({ params }: { params: Promise<{ id:
         </Link>
       </header>
 
+      {event.special_rank_bonus && (
+        <p className="rounded-xl border border-fuchsia-300/30 bg-fuchsia-400/10 px-3 py-2 text-xs font-bold text-fuchsia-100">
+          Racha especial: o 1º e o 2º do dia ganham +5% no ranking. Com final, vale campeão e vice; sem final, quem vencer mais (empate no saldo de pontos).
+        </p>
+      )}
+
       {finalDone && (
         <Link href={`/racha/${id}/resumo`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 text-sm font-bold text-amber-100 hover:bg-amber-400/20">
           <Trophy className="h-4 w-4 text-amber-300" /> Ver como foi o racha

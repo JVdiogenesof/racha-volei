@@ -136,7 +136,7 @@ export function RankingTabs({
             <p>{activeConfig.description}</p>
           )}
           {cutoff && <span className="mt-1.5 block font-semibold text-emerald-300/80">O ranking dá {cutoff.slots} vagas no torneio oficial de abril/2027 (número provisório). As vagas são além dos campeões do pré-torneio, e o Top 10 aparece em verde. Quem já garantiu vaga num pré-torneio continua no ranking, mas não ocupa uma dessas vagas: a zona desce até completar {cutoff.slots} pessoas.</span>}
-          {active === "performance" && <span className="mt-1.5 block">O selo de bônus é de quem usou Moedas VPA. Ele aparece no ranking, mas não conta para vaga de Copa nem para a Seleção do Mês.</span>}
+          {active === "performance" && <span className="mt-1.5 block">O selo de bônus é de quem usou Moedas VPA ou ficou em 1º ou 2º num racha especial. Os bônus não somam, valem até o próximo racha, aparecem no ranking e não contam para vaga de Copa nem para a Seleção do Mês.</span>}
         </div>
       )}
     </div>

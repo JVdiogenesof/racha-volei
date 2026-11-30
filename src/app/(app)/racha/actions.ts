@@ -29,6 +29,15 @@ function parseRegistrationSchedule(formData: FormData, eventDate: string, eventT
   return registrationOpensAt;
 }
 
+/** Racha especial só faz sentido quando os jogos entram no ranking. */
+function parseSpecialRankBonus(formData: FormData, countsForRanking: boolean) {
+  const special = String(formData.get("specialRankBonus")) === "true";
+  if (special && !countsForRanking) {
+    throw userError("O racha especial precisa contar para o ranking. Marque “Conta para o ranking” em “Mais opções”.");
+  }
+  return special;
+}
+
 function parseEventCapacity(formData: FormData) {
   const numTeams = Number(formData.get("numTeams") ?? 2);
   const teamSize = Number(formData.get("teamSize") ?? 6);
@@ -86,6 +95,7 @@ export async function createEvent(formData: FormData) {
   const registrationOpensAt = parseRegistrationSchedule(formData, date, time);
   const { numTeams, teamSize, maxPlayers, newcomerReservedSpots, newcomerSetterSpots, countsForRanking, gameStyle } = parseEventCapacity(formData);
   const spotBatches = spotBatchesFromForm(formData, maxPlayers, registrationOpensAt, date);
+  const specialRankBonus = parseSpecialRankBonus(formData, countsForRanking);
   const pricePerPlayerRaw = String(formData.get("pricePerPlayer") ?? "").trim();
   const pricePerPlayer = pricePerPlayerRaw ? Number(pricePerPlayerRaw) : null;
   const pixPaymentEnabled = String(formData.get("pixPaymentEnabled")) === "true";
@@ -116,6 +126,7 @@ export async function createEvent(formData: FormData) {
       newcomer_reserved_spots: newcomerReservedSpots,
       newcomer_setter_spots: newcomerSetterSpots,
       counts_for_ranking: countsForRanking,
+      special_rank_bonus: specialRankBonus,
       community,
       is_pre_torneio: isPreTorneio,
       is_mini_torneio: isMiniTorneio,
@@ -185,6 +196,7 @@ export async function updateEvent(formData: FormData) {
   if (registrationOpensAt) validateRegistrationSchedule(registrationOpensAt, date, time);
   const { numTeams, teamSize, maxPlayers, newcomerReservedSpots, newcomerSetterSpots, countsForRanking, gameStyle } = parseEventCapacity(formData);
   const spotBatches = spotBatchesFromForm(formData, maxPlayers, registrationOpensAt, date);
+  const specialRankBonus = parseSpecialRankBonus(formData, countsForRanking);
   const pricePerPlayerRaw = String(formData.get("pricePerPlayer") ?? "").trim();
   const pricePerPlayer = pricePerPlayerRaw ? Number(pricePerPlayerRaw) : null;
   const pixPaymentEnabled = String(formData.get("pixPaymentEnabled")) === "true";
@@ -247,6 +259,7 @@ export async function updateEvent(formData: FormData) {
       newcomer_reserved_spots: newcomerReservedSpots,
       newcomer_setter_spots: newcomerSetterSpots,
       counts_for_ranking: countsForRanking,
+      special_rank_bonus: specialRankBonus,
       is_pre_torneio: isPreTorneio,
       is_mini_torneio: isMiniTorneio,
       registration_opens_at: registrationOpensAt,
