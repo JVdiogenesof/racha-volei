@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, CalendarPlus, LayoutDashboard, Phone, Shirt, SlidersHorizontal, WalletCards, BarChart3, UserRoundX, Medal } from "lucide-react";
+import { Award, CalendarPlus, LayoutDashboard, Phone, Shirt, UsersRound, WalletCards, BarChart3, Medal } from "lucide-react";
 
 type TabArea = "lists" | "arts" | "admin";
 const TABS: { href: string; label: string; icon: typeof Phone; exact?: boolean; area: TabArea }[] = [
   { href: "/admin", label: "Painel", icon: LayoutDashboard, exact: true, area: "lists" },
   { href: "/admin/reserva", label: "Cadastros", icon: Phone, area: "admin" },
   { href: "/admin/rachas", label: "Rachas", icon: CalendarPlus, area: "lists" },
-  { href: "/admin/jogadores", label: "Notas", icon: SlidersHorizontal, area: "admin" },
-  { href: "/admin/atividade", label: "Atividade", icon: UserRoundX, area: "admin" },
+  { href: "/admin/jogadores", label: "Pessoas", icon: UsersRound, area: "admin" },
   { href: "/admin/ranking", label: "Rankings", icon: Award, area: "admin" },
   { href: "/admin/financas", label: "Finanças", icon: WalletCards, area: "admin" },
   { href: "/admin/camisas", label: "Camisas", icon: Shirt, area: "admin" },

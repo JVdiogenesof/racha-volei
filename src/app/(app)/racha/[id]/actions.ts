@@ -78,7 +78,6 @@ export async function finishEvent(formData: FormData) {
   revalidatePath(`/racha/${eventId}/mvp`);
   revalidatePath("/racha");
   revalidatePath("/admin/jogadores");
-  revalidatePath("/admin/atividade");
   revalidatePath(COPA_PATH);
 }
 

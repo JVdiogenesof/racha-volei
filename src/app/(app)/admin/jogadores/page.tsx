@@ -1,191 +1,130 @@
-import { Percent, TriangleAlert, UserRoundCheck } from "lucide-react";
+import { ChevronDown, Percent, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
-import { PlayerRatingEditor } from "@/components/PlayerRatingEditor";
+import { getActiveCommunity, COMMUNITY_INFO } from "@/lib/community";
+import { ATTENDANCE_ALERT_THRESHOLD, ATTENDANCE_REMOVE_THRESHOLD, getAbsenceStreaks } from "@/lib/attendancePolicy";
+import { getPresentProfileIdsByEvent } from "@/lib/presence";
+import { todayStringInFortaleza } from "@/lib/today";
 import { ActionForm } from "@/components/ActionForm";
-import { Avatar } from "@/components/Avatar";
 import { FormField } from "@/components/FormField";
-import { restoreMember, setRatingWeights } from "./actions";
-import { getActiveCommunity } from "@/lib/community";
-import { ATTENDANCE_REMOVE_THRESHOLD } from "@/lib/attendancePolicy";
+import { PeopleManager, type ManagedPerson, type OutsidePerson, type PeopleFilter } from "@/components/PeopleManager";
+import { setRatingWeights } from "./actions";
 
-export default async function AdminJogadoresPage() {
+const FILTERS: PeopleFilter[] = ["todos", "risco", "sumidos", "nunca", "semnota", "fora"];
+
+/** Gestão de pessoas: nota, presença, faltas e quem está fora do grupo, numa tela só. */
+export default async function AdminPessoasPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
+  const requested = (await searchParams).filtro;
   const viewer = await requireOrganizer("admin");
   const supabase = await createClient();
   const community = await getActiveCommunity();
 
-  const [{ data: players }, { data: removedPlayers }, { data: suspendedPlayers }, { selfByProfile, organizerByProfile }, weights] = await Promise.all([
+  const [{ data: members }, { data: outsideRows }, { data: finishedEvents }, { selfByProfile, organizerByProfile }, weights, streaks] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, avatar_url, nickname_badge, communities")
+      .select("id, full_name, avatar_url, nickname_badge, is_organizer, created_at")
       .eq("status", "approved")
       .contains("communities", [community])
       .order("full_name"),
     supabase
       .from("profiles")
-      .select("id, full_name, avatar_url, absence_removed_at")
-      .eq("status", "removed")
+      .select("id, full_name, avatar_url, status, absence_removed_at")
+      .in("status", ["removed", "suspended"])
       .contains("communities", [community])
       .order("full_name"),
-    supabase
-      .from("profiles")
-      .select("id, full_name, avatar_url")
-      .eq("status", "suspended")
-      .contains("communities", [community])
-      .order("full_name"),
+    supabase.from("events").select("id, date").eq("community", community).eq("status", "finished"),
     getAllRatings(supabase),
     getRatingWeights(supabase),
+    // Mesmo cálculo que a remoção automática usa, pra tela e regra nunca divergirem.
+    getAbsenceStreaks(supabase, community),
   ]);
 
+  const dateByEvent = new Map((finishedEvents ?? []).map((event) => [event.id as string, event.date as string]));
+  // Mesma regra de presença do ranking (confirmado ou no time do dia).
+  const presentByEvent = await getPresentProfileIdsByEvent(supabase, [...dateByEvent.keys()]);
+  const activity = new Map<string, { played: number; lastDate: string }>();
+  for (const [eventId, profileIds] of presentByEvent) {
+    const date = dateByEvent.get(eventId)!;
+    for (const profileId of profileIds) {
+      const current = activity.get(profileId);
+      activity.set(profileId, { played: (current?.played ?? 0) + 1, lastDate: current && current.lastDate > date ? current.lastDate : date });
+    }
+  }
+
+  const today = Date.parse(`${todayStringInFortaleza()}T12:00:00Z`);
+  const showOverall = canSeePlayerNotes(viewer);
+
+  const people: ManagedPerson[] = (members ?? []).map((member) => {
+    const summary = activity.get(member.id);
+    const ratings = organizerByProfile.get(member.id) ?? {};
+    const hasRating = Object.keys(ratings).length > 0;
+    return {
+      id: member.id,
+      fullName: member.full_name,
+      avatarUrl: member.avatar_url,
+      nickname: member.nickname_badge,
+      isOrganizer: Boolean(member.is_organizer),
+      played: summary?.played ?? 0,
+      lastDate: summary?.lastDate ?? null,
+      daysAway: summary ? Math.max(0, Math.round((today - Date.parse(`${summary.lastDate}T12:00:00Z`)) / 86_400_000)) : null,
+      joinedAt: member.created_at,
+      streak: streaks.get(member.id) ?? 0,
+      overall: showOverall ? overallScore(finalScoresForPlayer(selfByProfile.get(member.id) ?? {}, ratings, weights.selfWeight, weights.organizerWeight)) : null,
+      hasRating,
+      ratings,
+    };
+  });
+
+  const outside: OutsidePerson[] = (outsideRows ?? []).map((row) => ({
+    id: row.id,
+    fullName: row.full_name,
+    avatarUrl: row.avatar_url,
+    kind: row.status === "suspended" ? "suspenso" : row.absence_removed_at ? "faltas" : "removido",
+    since: row.absence_removed_at,
+  }));
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Notas · Quadra</h1>
-        <p className="mt-1 text-sm text-white/60">
-          A nota final combina autoavaliação e nota do organizador conforme o peso abaixo.
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-3">
+      <header>
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">Administração · {COMMUNITY_INFO[community].shortLabel}</p>
+        <h1 className="mt-0.5 text-2xl font-black text-white">Pessoas</h1>
+        <p className="mt-1 text-sm text-white/55">Toque em alguém para ver as presenças, dar a nota ou remover.</p>
+      </header>
 
-      <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-        <h2 className="font-semibold text-white">Peso da nota</h2>
-        <ActionForm action={setRatingWeights} successMessage="Peso atualizado!" className="mt-3.5 flex flex-wrap items-end gap-3">
-          <div className="w-36">
-            <FormField
-              label="Autoavaliação"
-              icon={Percent}
-              type="number"
-              name="selfWeight"
-              defaultValue={weights.selfWeight}
-              step={0.1}
-              min={0}
-              max={1}
-            />
-          </div>
-          <div className="w-36">
-            <FormField
-              label="Organizador"
-              icon={Percent}
-              type="number"
-              name="organizerWeight"
-              defaultValue={weights.organizerWeight}
-              step={0.1}
-              min={0}
-              max={1}
-            />
-          </div>
-          <button
-            type="submit"
-            className="min-h-10 rounded-xl bg-brand-purple px-4 text-sm font-semibold text-white transition hover:bg-brand-purple-dark"
-          >
-            Salvar peso
-          </button>
-        </ActionForm>
-      </section>
+      <PeopleManager
+        key={requested ?? "todos"}
+        people={people}
+        outside={outside}
+        alertAt={ATTENDANCE_ALERT_THRESHOLD}
+        removeAt={ATTENDANCE_REMOVE_THRESHOLD}
+        initialFilter={FILTERS.find((filter) => filter === requested) ?? "todos"}
+      />
 
-      <section className="space-y-2">
-        {players?.map((player) => {
-          const self = selfByProfile.get(player.id) ?? {};
-          const organizer = organizerByProfile.get(player.id) ?? {};
-          const finalScores = finalScoresForPlayer(
-            self,
-            organizer,
-            weights.selfWeight,
-            weights.organizerWeight,
-          );
-          return (
-            <PlayerRatingEditor
-              key={player.id}
-              profileId={player.id}
-              fullName={player.full_name}
-              avatarUrl={player.avatar_url}
-              nicknameBadge={player.nickname_badge}
-              overall={overallScore(finalScores)}
-              showOverall={canSeePlayerNotes(viewer)}
-              organizerRatings={organizer}
-            />
-          );
-        })}
-      </section>
-
-      <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-6">
-        <div>
-          <h2 className="font-semibold text-white">Pessoas removidas ({removedPlayers?.length ?? 0})</h2>
-          <p className="mt-1 text-sm text-white/50">
-            Quem saiu pela regra de faltas aparece marcado. Restaurar devolve o acesso e zera a contagem de faltas,
-            sem apagar o histórico da pessoa.
+      <details className="group rounded-2xl border border-white/10 bg-white/[0.02]">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-bold text-white/80">
+          <SlidersHorizontal className="h-4 w-4 text-purple-200" />
+          <span className="flex-1">Regras: peso da nota e faltas</span>
+          <ChevronDown className="h-4 w-4 text-white/35 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-3 border-t border-white/10 p-3">
+          <p className="text-xs leading-relaxed text-white/55">A nota final combina a autoavaliação e a nota do organizador conforme o peso abaixo.</p>
+          <ActionForm action={setRatingWeights} successMessage="Peso atualizado!" className="flex flex-wrap items-end gap-3">
+            <div className="w-36">
+              <FormField label="Autoavaliação" icon={Percent} type="number" name="selfWeight" defaultValue={weights.selfWeight} step={0.1} min={0} max={1} />
+            </div>
+            <div className="w-36">
+              <FormField label="Organizador" icon={Percent} type="number" name="organizerWeight" defaultValue={weights.organizerWeight} step={0.1} min={0} max={1} />
+            </div>
+            <button type="submit" className="min-h-10 rounded-xl bg-brand-purple px-4 text-sm font-semibold text-white transition hover:bg-brand-purple-dark">Salvar peso</button>
+          </ActionForm>
+          <p className="text-xs leading-relaxed text-white/55">
+            Faltas contam por fim de semana, só em rachas encerrados. Com {ATTENDANCE_ALERT_THRESHOLD} seguidos a pessoa recebe um aviso; com {ATTENDANCE_REMOVE_THRESHOLD}, perde o acesso. Restaurar devolve o acesso, zera a contagem e mantém o histórico.
           </p>
         </div>
-
-        {removedPlayers?.length ? (
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {removedPlayers.map((player) => (
-              <li key={player.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3">
-                <Avatar src={player.avatar_url} name={player.full_name} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">
-                  {player.full_name}
-                  {player.absence_removed_at && (
-                    <span className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-red-200">
-                      <TriangleAlert className="h-3 w-3 shrink-0" strokeWidth={2.5} />
-                      {ATTENDANCE_REMOVE_THRESHOLD} faltas seguidas · {new Date(player.absence_removed_at).toLocaleDateString("pt-BR")}
-                    </span>
-                  )}
-                </span>
-                <ActionForm action={restoreMember} successMessage={`${player.full_name} recuperou o acesso.`} className="shrink-0">
-                  <input type="hidden" name="profileId" value={player.id} />
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-400/30 bg-green-500/15 px-3 py-1.5 text-xs font-semibold text-green-300 hover:bg-green-500/25"
-                  >
-                    <UserRoundCheck className="h-4 w-4" strokeWidth={2} />
-                    Restaurar acesso
-                  </button>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 rounded-xl border border-white/8 bg-white/[0.025] px-4 py-3 text-sm text-white/40">
-            Nenhuma pessoa removida no momento.
-          </p>
-        )}
-      </section>
-
-      <section className="rounded-2xl border border-amber-300/20 bg-amber-400/[0.04] p-4 sm:p-6">
-        <div>
-          <h2 className="font-semibold text-white">Pessoas suspensas ({suspendedPlayers?.length ?? 0})</h2>
-          <p className="mt-1 text-sm text-white/50">
-            Suspensões antigas ou feitas na mão por outro motivo. Hoje a falta seguida leva direto à remoção, acima.
-          </p>
-        </div>
-
-        {suspendedPlayers?.length ? (
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {suspendedPlayers.map((player) => (
-              <li key={player.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3">
-                <Avatar src={player.avatar_url} name={player.full_name} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{player.full_name}</span>
-                <ActionForm action={restoreMember} successMessage={`${player.full_name} recuperou o acesso.`} className="shrink-0">
-                  <input type="hidden" name="profileId" value={player.id} />
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-green-400/30 bg-green-500/15 px-3 py-1.5 text-xs font-semibold text-green-300 hover:bg-green-500/25"
-                  >
-                    <UserRoundCheck className="h-4 w-4" strokeWidth={2} />
-                    Reativar
-                  </button>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 rounded-xl border border-white/8 bg-white/[0.025] px-4 py-3 text-sm text-white/40">
-            Ninguém suspenso no momento.
-          </p>
-        )}
-      </section>
+      </details>
     </div>
   );
 }
