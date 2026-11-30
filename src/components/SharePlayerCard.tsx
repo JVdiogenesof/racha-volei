@@ -94,7 +94,7 @@ export function SharePlayerCard({
     { label: "Presenças", value: stats.attendance, rank: rankings.attendance },
     { label: "Vitórias", value: stats.wins, rank: rankings.wins },
     { label: "Destaques", value: stats.mvp, rank: rankings.mvp },
-    { label: "Aproveitamento", value: stats.performance === null ? "—" : `${stats.performance}%`, rank: rankings.performance },
+    { label: "Aproveit.", value: stats.performance === null ? "—" : `${stats.performance}%`, rank: rankings.performance },
   ];
 
   return (
