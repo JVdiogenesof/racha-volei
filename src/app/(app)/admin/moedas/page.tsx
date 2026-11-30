@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
-import { COIN_KIND_LABEL, type CoinEntry } from "@/lib/coins";
+import { COIN_KIND_LABEL, getCoinSettings, type CoinEntry } from "@/lib/coins";
+import { StorePricesForm } from "@/components/StorePricesForm";
 import { ActionForm } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { CoinImage } from "@/components/CoinsView";
-import { adjustCoins } from "./actions";
+import { adjustCoins, setStorePrices } from "./actions";
 
 type Row = CoinEntry & { profile_id: string };
 
@@ -27,7 +28,11 @@ export default async function AdminMoedasPage() {
     rows.push(...((data ?? []) as Row[]));
     if ((data?.length ?? 0) < 1000) break;
   }
-  const { data: members } = await supabase.from("profiles").select("id, full_name, avatar_url").eq("status", "approved").order("full_name");
+  const [{ data: members }, settings, { data: storeRows }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, avatar_url").eq("status", "approved").order("full_name"),
+    getCoinSettings(supabase),
+    supabase.from("store_items").select("id, kind, name, price, active").order("sort_order"),
+  ]);
 
   const balance = new Map<string, number>();
   for (const row of rows) if (!row.voided_at) balance.set(row.profile_id, (balance.get(row.profile_id) ?? 0) + row.amount);
@@ -45,6 +50,8 @@ export default async function AdminMoedasPage() {
           <p className="text-sm text-white/60">{total} moedas na mão da galera</p>
         </div>
       </header>
+
+      <StorePricesForm freeRacha={settings.free_racha_cost} boost={settings.boost_cost} items={storeRows ?? []} action={setStorePrices} />
 
       <section className="rounded-2xl border border-white/10 p-4">
         <h2 className="text-base font-bold text-white">Ajustar saldo</h2>

@@ -31,6 +31,7 @@ export function CoinImage({ size, className = "" }: { size: number; className?: 
 }
 
 export function CoinsView({
+  pricesHref = null,
   store,
   balance,
   settings,
@@ -44,6 +45,8 @@ export function CoinsView({
   activateAction,
   cancelBoostAction,
 }: {
+  /** Só para a administração: atalho para mudar os preços. */
+  pricesHref?: string | null;
   store: { items: StoreItem[]; fullName: string; avatarUrl: string | null; buyAction: Action };
   balance: number;
   settings: CoinSettings;
@@ -79,6 +82,12 @@ export function CoinsView({
         </div>
         <CoinImage size={112} className="h-24 w-24 shrink-0 drop-shadow-[0_8px_24px_rgba(246,211,106,0.35)] sm:h-28 sm:w-28" />
       </section>
+
+      {pricesHref && (
+        <Link href={pricesHref} className="flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-sm font-bold text-white/85 hover:bg-white/10">
+          Ajustar preços (administração)
+        </Link>
+      )}
 
       <section className="space-y-2.5">
         <div>

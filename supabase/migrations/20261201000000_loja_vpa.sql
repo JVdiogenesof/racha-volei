@@ -108,3 +108,33 @@ drop trigger if exists guard_store_cosmetics on public.profiles;
 create trigger guard_store_cosmetics
   before insert or update of avatar_frame, profile_banner, profile_effect on public.profiles
   for each row execute function public.guard_store_cosmetics();
+
+-- Preços ajustados à mão pela administração completa. Quem já comprou ou
+-- resgatou não muda: devolução sempre devolve o que a pessoa pagou.
+create or replace function public.admin_set_store_prices(p_free_racha integer, p_boost integer, p_items jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  entry record;
+begin
+  if not public.is_full_organizer() then raise exception 'Só a administração pode mudar os preços.'; end if;
+  if p_free_racha is null or p_boost is null or p_free_racha not between 1 and 10000 or p_boost not between 1 and 10000 then
+    raise exception 'Cada preço precisa ficar entre 1 e 10000 moedas.';
+  end if;
+  update public.coin_settings set free_racha_cost = p_free_racha, boost_cost = p_boost where id;
+  for entry in select * from jsonb_to_recordset(coalesce(p_items, '[]'::jsonb)) as x(id text, price integer, active boolean)
+  loop
+    if entry.price is null or entry.price not between 1 and 10000 then
+      raise exception 'Cada preço precisa ficar entre 1 e 10000 moedas.';
+    end if;
+    update public.store_items set price = entry.price, active = coalesce(entry.active, active) where id = entry.id;
+    if not found then raise exception 'Item da loja não encontrado.'; end if;
+  end loop;
+end;
+$function$;
+
+revoke all on function public.admin_set_store_prices(integer, integer, jsonb) from public, anon;
+grant execute on function public.admin_set_store_prices(integer, integer, jsonb) to authenticated;

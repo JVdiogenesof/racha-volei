@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { requireProfile } from "@/lib/auth";
+import { organizerCan, requireProfile } from "@/lib/auth";
 import { COIN_ENTRY_COLUMNS, countHeldFreeRachas, getActiveBoosts, getCoinBalance, getCoinSettings, type CoinEntry } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { CoinsView, type CoinRacha } from "@/components/CoinsView";
@@ -72,6 +72,7 @@ export default async function MoedasPage() {
 
   return (
     <CoinsView
+      pricesHref={profile.is_organizer && organizerCan(profile, "admin") ? "/admin/moedas" : null}
       store={{ items: storeItems, fullName: profile.full_name, avatarUrl: profile.avatar_url, buyAction: buyStoreItem }}
       balance={balance ?? 0}
       settings={settings}
