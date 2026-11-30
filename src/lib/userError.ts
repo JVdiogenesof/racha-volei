@@ -71,6 +71,8 @@ export function describeError(message: string): ErrorInfo {
   else if (/sem conexão/i.test(m)) kind = "connection";
   else if (/somente organizador|só quem está|não tem acesso|não tem permissão|liberada para membros|precisa estar autorizado|autorizado para/i.test(m)) kind = "permission";
   else if (/prazo|ainda não (foi )?aberta|não estão abertas|abre em|já expirou|expirou|terminou|já passou|não aceita mais/i.test(m)) kind = "deadline";
+  // Erro ao preencher lotes ou abertura é de formulário, não de falta de vaga.
+  else if (/confira o dia|para usar lotes|o lote 1 precisa ter|inscrições precisam abrir/i.test(m)) kind = "invalid";
   else if (/vaga|vagas|lote|lista de confirmados|fila|lotou|completo/i.test(m)) kind = "spot";
   else if (/pix|pagamento|pago|saldo|reembolso|cobrança|valor|mercado pago|caixa/i.test(m)) kind = "payment";
   else if (/não encontrad|não está cadastrad/i.test(m)) kind = "notfound";

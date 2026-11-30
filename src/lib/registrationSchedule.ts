@@ -32,6 +32,35 @@ export function registrationInputParts(registrationOpensAt: string | null) {
 }
 
 /**
+ * Abertura sugerida para um racha novo: repete o costume do último racha que
+ * teve abertura marcada (mesmos dias de antecedência e mesmo horário). Rachas
+ * criados sem abertura são ignorados. Sem histórico: 3 dias antes, às 20h.
+ */
+export function suggestRegistrationOpening(events: { date: string; registration_opens_at: string | null }[], newDate: string) {
+  const day = (date: string) => Date.parse(`${date}T00:00:00Z`);
+  let daysBefore = 3;
+  let time = "20:00";
+  for (const event of events) {
+    if (!event.registration_opens_at) continue;
+    const opening = registrationInputParts(event.registration_opens_at);
+    const difference = Math.round((day(event.date) - day(opening.date)) / 86_400_000);
+    // Só vale como costume uma abertura em dia anterior ao do racha.
+    if (difference < 1 || difference > 30) continue;
+    daysBefore = difference;
+    time = opening.time;
+    break;
+  }
+  const date = new Date(day(newDate) - daysBefore * 86_400_000).toISOString().slice(0, 10);
+  return new Date(`${date}T${time}:00${FORTALEZA_OFFSET}`).toISOString();
+}
+
+/** "04/12 às 20:00" (horário de Fortaleza). */
+function shortMoment(iso: string) {
+  const { date, time } = registrationInputParts(iso);
+  return `${date.slice(8, 10)}/${date.slice(5, 7)} às ${time}`;
+}
+
+/**
  * Vagas que o público pode ocupar agora. Espelha event_public_capacity no
  * banco: Lote 1 até o Lote 2 abrir, depois todas as vagas.
  */
@@ -61,9 +90,9 @@ export function spotBatchesFromForm(formData: FormData, maxPlayers: number, regi
   }
   const opensAt = registrationOpensAtFromForm(date, time);
   if (registrationOpensAt && new Date(opensAt).getTime() <= new Date(registrationOpensAt).getTime()) {
-    throw userError("O Lote 2 precisa abrir depois da abertura das inscrições (Lote 1).");
+    throw userError(`O Lote 2 está em ${shortMoment(opensAt)}, antes da abertura das inscrições (${shortMoment(registrationOpensAt)}). Confira o dia e o mês do Lote 2.`);
   }
-  if (date > eventDate) throw userError("O Lote 2 não pode abrir depois do dia do racha.");
+  if (date > eventDate) throw userError(`O Lote 2 está em ${shortMoment(opensAt)}, depois do dia do racha (${eventDate.slice(8, 10)}/${eventDate.slice(5, 7)}). Confira o dia e o mês do Lote 2.`);
   return { first_batch_spots: spots, second_batch_opens_at: opensAt };
 }
 

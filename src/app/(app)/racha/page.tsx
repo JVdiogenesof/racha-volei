@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { CreateRachaPanel } from "@/components/CreateRachaPanel";
 import { RachaOrganizerRow } from "@/components/RachaOrganizerRow";
 import type { RachaFormDefaults } from "@/components/RachaForm";
-import { isRegistrationOpen, registrationInputParts } from "@/lib/registrationSchedule";
+import { isRegistrationOpen, registrationInputParts, suggestRegistrationOpening } from "@/lib/registrationSchedule";
 import { todayStringInFortaleza } from "@/lib/today";
 import { createEvent, updateEvent, cancelEvent, deleteEvent } from "./actions";
 
@@ -112,13 +112,7 @@ export default async function RachaListPage({ searchParams }: { searchParams: Pr
     const d = new Date(`${lastEvent.date}T00:00:00`);
     d.setDate(d.getDate() + 7);
     suggestedDate = d.toISOString().slice(0, 10);
-    if (lastEvent.registration_opens_at) {
-      const opening = new Date(lastEvent.registration_opens_at);
-      opening.setDate(opening.getDate() + 7);
-      suggestedRegistrationOpensAt = opening.toISOString();
-    } else {
-      suggestedRegistrationOpensAt = new Date(`${suggestedDate}T18:00:00-03:00`).toISOString();
-    }
+    suggestedRegistrationOpensAt = suggestRegistrationOpening(events ?? [], suggestedDate);
   }
   const createDefaults: RachaFormDefaults = {
     date: suggestedDate,

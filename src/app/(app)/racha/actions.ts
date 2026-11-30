@@ -16,7 +16,7 @@ import { setterSpotsFor } from "@/lib/rachaSpots";
 function validateRegistrationSchedule(registrationOpensAt: string, eventDate: string, eventTime: string | null) {
   const eventStartsAt = new Date(`${eventDate}T${eventTime ?? "23:59"}:00-03:00`);
   if (new Date(registrationOpensAt).getTime() >= eventStartsAt.getTime()) {
-    throw userError("As inscrições precisam abrir antes do início do racha.");
+    throw userError("As inscrições precisam abrir antes do início do racha. Confira a data e o horário em “Abertura das inscrições”.");
   }
 }
 
