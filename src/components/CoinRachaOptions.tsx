@@ -11,7 +11,6 @@ export async function CoinRachaOptions({
   canUseFreeRacha,
   confirmed,
   blockedByFullList,
-  specialRacha = false,
 }: {
   eventId: string;
   profileId: string;
@@ -20,7 +19,6 @@ export async function CoinRachaOptions({
   confirmed: boolean;
   /** Lista cheia e sem oferta de vaga para esta pessoa. */
   blockedByFullList: boolean;
-  specialRacha?: boolean;
 }) {
   const supabase = await createClient();
   // Qualquer falha aqui só esconde o quadro das moedas: o resto da lista segue normal.
@@ -34,11 +32,12 @@ export async function CoinRachaOptions({
   if (!data || data[1] === null) return null;
 
   const [settings, balance, held, { data: nextRows }, { data: boostRows }] = data;
-  const next = (Array.isArray(nextRows) ? nextRows[0] : nextRows) as { id: string | null } | null | undefined;
+  const next = (Array.isArray(nextRows) ? nextRows[0] : nextRows) as { id: string | null; special_rank_bonus?: boolean } | null | undefined;
   const boostActive = Boolean(boostRows?.length);
   const isNextRanking = next?.id === eventId;
   const showFree = canUseFreeRacha && (held > 0 || balance! >= settings.free_racha_cost);
-  const showBoost = boostActive ? isNextRanking : isNextRanking && balance! >= settings.boost_cost;
+  // Racha especial não aceita o bônus comprado: o 1º e o 2º lugar já ganham o dele.
+  const showBoost = isNextRanking && (boostActive || (!next?.special_rank_bonus && balance! >= settings.boost_cost));
   if (!showFree && !showBoost) return null;
 
   return (
@@ -46,7 +45,6 @@ export async function CoinRachaOptions({
       <CoinRachaPanel
         eventId={eventId}
         balance={balance!}
-        specialRacha={specialRacha}
         free={showFree ? { held, cost: settings.free_racha_cost, confirmed, blockedByFullList } : null}
         boost={showBoost ? { active: boostActive, cost: settings.boost_cost, percent: settings.boost_percent } : null}
         redeemAction={redeemFreeRacha}

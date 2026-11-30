@@ -9,7 +9,6 @@ const button = "inline-flex min-h-11 w-full items-center justify-center rounded-
 export function CoinRachaPanel({
   eventId,
   balance,
-  specialRacha = false,
   free,
   boost,
   redeemAction,
@@ -18,8 +17,6 @@ export function CoinRachaPanel({
 }: {
   eventId: string;
   balance: number;
-  /** Racha especial: avisa que o bônus comprado não soma com o do 1º e 2º lugar. */
-  specialRacha?: boolean;
   free: { held: number; cost: number; confirmed: boolean; blockedByFullList: boolean } | null;
   boost: { active: boolean; cost: number; percent: number } | null;
   redeemAction: Action;
@@ -62,7 +59,6 @@ export function CoinRachaPanel({
             {boost.active ? `Bônus de +${boost.percent}% ativado` : `Bônus de +${boost.percent}% no ranking`}
             <span className="block text-xs font-semibold text-white/60">
               {boost.active ? "Vale se você jogar este racha." : "Só vale se você jogar; se não for, as moedas voltam."}
-              {specialRacha && " Neste racha especial, o 1º e o 2º já ganham 5%, e os bônus não somam."}
             </span>
           </p>
           {boost.active ? (

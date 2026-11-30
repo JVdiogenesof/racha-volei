@@ -39,7 +39,7 @@ export default async function MoedasPage() {
   const now = new Date().toISOString();
   const events = (openEvents ?? []).filter((event) => event.official_list_open || (event.registration_opens_at && new Date(event.registration_opens_at).toISOString() <= now));
   const eventIds = events.map((event) => event.id as string);
-  const next = (Array.isArray(nextRows) ? nextRows[0] : nextRows) as { id: string | null; date: string } | null | undefined;
+  const next = (Array.isArray(nextRows) ? nextRows[0] : nextRows) as { id: string | null; date: string; special_rank_bonus: boolean } | null | undefined;
 
   const [{ data: payments }, { data: attendance }, { data: boostRows }, { data: entryEvents }] = await Promise.all([
     eventIds.length ? supabase.from("payments").select("event_id, paid, payment_source").eq("profile_id", profile.id).in("event_id", eventIds) : Promise.resolve({ data: [] as { event_id: string; paid: boolean; payment_source: string }[] }),
@@ -76,7 +76,7 @@ export default async function MoedasPage() {
       buyAction={buyFreeRacha}
       returnAction={returnFreeRacha}
       boost={{
-        next: next?.id ? { id: next.id, label: dayLabel(next.date) } : null,
+        next: next?.id ? { id: next.id, label: dayLabel(next.date), special: next.special_rank_bonus } : null,
         activeOnNext: Boolean(next?.id && (boostRows ?? []).some((row) => row.event_id === next.id)),
         usedThisMonth,
         inEffect: boosts.has(profile.id),

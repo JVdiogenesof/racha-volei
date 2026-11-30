@@ -79,7 +79,7 @@ export function RachaForm({
         icon={Star}
         accent="purple"
         title="Racha especial: bônus no ranking"
-        description="O 1º e o 2º time ganham +5% no ranking do fim deste racha até o próximo. Não soma com o bônus das moedas e não conta para Copa nem Seleção do Mês."
+        description="O 1º e o 2º time ganham +5% no ranking do fim deste racha até o próximo. Ninguém pode ativar o bônus das moedas nele (quem já ativou recebe as moedas de volta). Não conta para Copa nem Seleção do Mês."
         defaultChecked={defaults.specialRankBonus}
       />
 

@@ -673,7 +673,6 @@ export default async function ConfirmarPresencaPage({
         <CoinRachaOptions
           eventId={id}
           profileId={profile.id}
-          specialRacha={event.special_rank_bonus}
           canUseFreeRacha={
             Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && registrationOpen && !isPaymentExempt &&
             !(myStatus === "confirmed" && myPayment?.paid) && !hasOpenReservation

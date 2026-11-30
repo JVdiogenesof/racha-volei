@@ -11,7 +11,7 @@ export type CoinRacha = {
 };
 
 export type CoinBoost = {
-  next: { id: string; label: string } | null;
+  next: { id: string; label: string; special: boolean } | null;
   activeOnNext: boolean;
   usedThisMonth: number;
   /** Bônus valendo agora no ranking. */
@@ -135,7 +135,7 @@ export function CoinsView({
             <div className="min-w-0 flex-1">
               <h3 className="font-black text-white">Bônus de +{settings.boost_percent}% no ranking</h3>
               <p className="text-xs leading-relaxed text-white/55">
-                Ative antes do racha; só vale se você jogar (senão as moedas voltam) e dura até o racha seguinte. Máximo de {settings.boost_monthly_limit} por mês. Não conta para vaga de Copa nem para a Seleção do Mês.
+                Ative antes do racha; só vale se você jogar (senão as moedas voltam) e dura até o racha seguinte. Máximo de {settings.boost_monthly_limit} por mês. Não vale em racha especial. Não conta para vaga de Copa nem para a Seleção do Mês.
               </p>
             </div>
             <span className="shrink-0 text-sm font-black text-amber-200">{settings.boost_cost}</span>
@@ -151,6 +151,8 @@ export function CoinsView({
                     Cancelar
                   </ConfirmActionButton>
                 </>
+              ) : boost.next.special ? (
+                <p className="w-full text-xs font-semibold text-fuchsia-100">Racha especial: o bônus das moedas não vale nele, porque o 1º e o 2º já ganham +5%.</p>
               ) : monthFull ? (
                 <span className="text-xs font-semibold text-white/55">Limite do mês usado</span>
               ) : missingBoost > 0 ? (
