@@ -27,8 +27,8 @@ export default async function PersonalizarPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/perfil?aba=personalizar" className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200 hover:text-white">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Voltar ao perfil
+        <Link href="/perfil/visual" className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200 hover:text-white">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Voltar para Meu visual
         </Link>
         <h1 className="mt-2 text-2xl font-bold text-white">Editor de visual</h1>
         <p className="mt-1 text-sm text-white/60">Escolha sua moldura, o banner e o efeito do cartão. Dá pra testar tudo antes de salvar.</p>

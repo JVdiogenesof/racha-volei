@@ -5,13 +5,9 @@ import { actionErrorMessage } from "@/lib/userError";
 import { useState } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
 import { ProfileHero } from "./ProfileHero";
-import { AchievementEmblem, type GlyphId } from "./AchievementEmblem";
-import type { AchievementTier } from "@/lib/achievements";
 import type { Badge } from "@/lib/badges";
 import { useToast } from "./Toast";
 import { saveImageBlob, shareImageOrSave } from "@/lib/clientImageShare";
-
-type FeaturedAchievement = { title: string; glyph: GlyphId; tier: AchievementTier };
 
 type Props = {
   fullName: string;
@@ -29,8 +25,8 @@ type Props = {
     mvp: number | null;
     performance: number | null;
   };
-  achievements: FeaturedAchievement[];
-  achievementCount: number;
+  /** Desempenho recente em uma frase. */
+  recordLine?: string | null;
   avatarFrame: string | null;
   banner: string | null;
   effect: string | null;
@@ -54,8 +50,7 @@ export function SharePlayerCard({
   nickname,
   stats,
   rankings,
-  achievements,
-  achievementCount,
+  recordLine,
   avatarFrame,
   banner,
   effect,
@@ -125,21 +120,15 @@ export function SharePlayerCard({
         ))}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2">
-        <p className="text-xs font-semibold text-white/60">{achievementCount} níveis de conquista</p>
-        <div className="flex gap-1" aria-label="Conquistas em destaque">
-          {achievements.map((achievement) => <span key={achievement.title} title={achievement.title}><AchievementEmblem glyph={achievement.glyph} tone={achievement.tier} size={26} /></span>)}
-        </div>
-      </div>
+      {recordLine && <p className="mt-2 text-center text-xs font-semibold leading-snug text-white/65">{recordLine}</p>}
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={handleShare} disabled={busyAction !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#3b1975] hover:bg-purple-50 disabled:opacity-60">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <button type="button" onClick={handleShare} disabled={busyAction !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-black text-[#3b1975] hover:bg-purple-50 disabled:opacity-60">
           {busyAction === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
-          Gerar e compartilhar
+          Compartilhar cartão
         </button>
-        <button type="button" onClick={handleDownload} disabled={busyAction !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">
+        <button type="button" onClick={handleDownload} disabled={busyAction !== null} aria-label="Salvar cartão na galeria" title="Salvar na galeria" className="inline-flex min-h-11 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white hover:bg-white/10 disabled:opacity-60">
           {busyAction === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-          Salvar na galeria
         </button>
       </div>
     </ProfileHero>

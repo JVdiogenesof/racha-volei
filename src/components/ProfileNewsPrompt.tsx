@@ -70,7 +70,7 @@ export function ProfileNewsPrompt({ name, avatarUrl }: { name: string; avatarUrl
     setOpen(false);
     try { window.localStorage.setItem(LOCAL_KEY, "1"); } catch {}
     markAnnouncementSeen(ID).catch(() => {});
-    if (goCustomize) router.push("/perfil?aba=personalizar");
+    if (goCustomize) router.push("/perfil/visual");
   }
 
   return (

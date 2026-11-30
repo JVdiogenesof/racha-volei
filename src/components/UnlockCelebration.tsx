@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { Gift, Sparkles } from "lucide-react";
-import { PROFILE_TAB_EVENT } from "./ProfileTabs";
 import { TIER_LABEL, TIER_XP, type AchievementTier, type Reward } from "@/lib/achievements";
 import { AchievementEmblem, type GlyphId } from "./AchievementEmblem";
 import { TIER_STYLE, rewardText } from "@/lib/achievementStyle";
@@ -25,6 +25,7 @@ export function UnlockCelebration({ unlocks }: { unlocks: NewUnlock[] }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(unlocks.length > 0);
   const [, startTransition] = useTransition();
+  const router = useRouter();
 
   useEffect(() => {
     if (!open) return;
@@ -49,7 +50,7 @@ export function UnlockCelebration({ unlocks }: { unlocks: NewUnlock[] }) {
         // Sem marcar, a comemoração só aparece de novo na próxima visita.
       }
     });
-    if (goCustomize) window.dispatchEvent(new CustomEvent(PROFILE_TAB_EVENT, { detail: "personalizar" }));
+    if (goCustomize) router.push("/perfil/visual");
   }
 
   const hasRewards = unlocks.some((item) => item.rewards.length > 0);

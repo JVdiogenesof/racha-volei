@@ -1,192 +1,120 @@
-import { CalendarCheck, Trophy, Crown, Percent, Scale, LayoutGrid, Palette, Medal, Sparkles } from "lucide-react";
+import { redirect } from "next/navigation";
+import { Bell, ChevronDown, IdCard, Medal, Palette, SlidersHorizontal, Sparkles, Star } from "lucide-react";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
-import { createClient } from "@/lib/supabase/server";
-import { requireProfile } from "@/lib/auth";
 import { getPlayerRatings, getRatingWeights } from "@/lib/ratings";
-import { getRankingCounts } from "@/lib/rankings";
-import { formatPointsDiff, getSeasonRanking, ROLLING_INDEX_EVENT_COUNT } from "@/lib/seasonRanking";
+import { formatPointsDiff, ROLLING_INDEX_EVENT_COUNT } from "@/lib/seasonRanking";
 import { SKILL_CATEGORIES, SKILL_LABELS, finalScoresForPlayer, overallScore } from "@/lib/scoring";
-import { ScoreBar } from "@/components/ScoreBar";
-import { AchievementTracks } from "@/components/AchievementTracks";
-import { getAchievementTracks, getClassicAchievements, getFeaturedAchievements, playStatsFor } from "@/lib/achievements";
-import { BadgeShowcase } from "@/components/BadgeShowcase";
-import { PersonalizarHub } from "@/components/PersonalizarHub";
-import { ProfileTabs } from "@/components/ProfileTabs";
-import { UnlockCelebration, type NewUnlock } from "@/components/UnlockCelebration";
-import { badgeStatsFrom, getBadgeCatalog, getEarnedBadges, getProfileExtras } from "@/lib/profileCosmetics";
 import { getPlayerRankingPositions } from "@/lib/playerCard";
+import { loadProfileOverview } from "@/lib/profileOverview";
+import { COIN_PATH, getCoinBalance } from "@/lib/coins";
+import { ScoreBar } from "@/components/ScoreBar";
 import { SharePlayerCard } from "@/components/SharePlayerCard";
-import { getActiveCommunity } from "@/lib/community";
-import { AnimatedMetric } from "@/components/AnimatedMetric";
+import { UnlockCelebration } from "@/components/UnlockCelebration";
+import { ProfileMenu, type ProfileMenuItem } from "@/components/ProfileMenu";
+
+/** Endereços antigos das abas (ex.: /perfil?aba=personalizar). */
+const OLD_TABS: Record<string, string> = { personalizar: "/perfil/visual", medalhas: "/perfil/medalhas", conquistas: "/perfil/conquistas" };
 
 export default async function PerfilPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
   const { aba } = await searchParams;
-  const profile = await requireProfile();
-  const supabase = await createClient();
-  const community = await getActiveCommunity();
-  const [{ self, organizer }, weights, rankingCounts, seasonScores, { data: approvedProfiles }, extras, badgeCatalog, earnedBadges] = await Promise.all([
-    getPlayerRatings(supabase, profile.id),
-    getRatingWeights(supabase),
-    getRankingCounts(supabase, community),
-    getSeasonRanking(supabase, community),
-    supabase.from("profiles").select("id").eq("status", "approved").contains("communities", [community]),
-    getProfileExtras(supabase, profile.id),
-    getBadgeCatalog(supabase),
-    getEarnedBadges(supabase, profile.id),
+  if (aba && Object.hasOwn(OLD_TABS, aba)) redirect(OLD_TABS[aba]);
+
+  const data = await loadProfileOverview();
+  const { profile, supabase, season, stats } = data;
+  const approved = profile.status === "approved";
+  const showNotes = canSeePlayerNotes(profile);
+  const [coins, ratings] = await Promise.all([
+    approved ? getCoinBalance(supabase, profile.id) : Promise.resolve(null),
+    showNotes ? Promise.all([getPlayerRatings(supabase, profile.id), getRatingWeights(supabase)]) : Promise.resolve(null),
   ]);
+  const finalScores = ratings ? finalScoresForPlayer(ratings[0].self, ratings[0].organizer, ratings[1].selfWeight, ratings[1].organizerWeight) : null;
 
-  const finalScores = finalScoresForPlayer(self, organizer, weights.selfWeight, weights.organizerWeight);
-  const overall = overallScore(finalScores);
-  const attendanceCount = rankingCounts.attendance.get(profile.id) ?? 0;
-  const mvpCount = rankingCounts.mvp.get(profile.id) ?? 0;
-  const winsCount = rankingCounts.wins.get(profile.id) ?? 0;
-  const season = seasonScores.get(profile.id);
-  const seasonMatches = season ? season.totalWins + season.totalLosses : 0;
-  const seasonPercentage = season && seasonMatches > 0 ? Math.round((season.totalWins / seasonMatches) * 100) : null;
-  const streak = rankingCounts.streaks.get(profile.id) ?? 0;
-  const hasPointBalance = Boolean(season && season.pointsFor + season.pointsAgainst > 0);
+  const matches = season ? season.totalWins + season.totalLosses : 0;
+  // O desempenho recente e o saldo, que antes ficavam em quadros separados, vão dentro do cartão.
+  const recordLine = season && matches > 0
+    ? `Últimos ${ROLLING_INDEX_EVENT_COUNT} rachas: ${season.totalWins} ${season.totalWins === 1 ? "vitória" : "vitórias"}, ${season.totalLosses} ${season.totalLosses === 1 ? "derrota" : "derrotas"}${season.pointsFor + season.pointsAgainst > 0 ? `, saldo ${formatPointsDiff(season.pointsDiff)}` : ""}`
+    : null;
 
-  const myStats = [
-    { label: "Presenças", value: attendanceCount, icon: CalendarCheck },
-    { label: "Vezes destaque", value: mvpCount, icon: Trophy },
-    { label: "Vitórias", value: winsCount, icon: Crown },
+  const featured = data.featuredBadges.length;
+  const mine: ProfileMenuItem[] = [
+    ...(approved
+      ? [{
+          href: COIN_PATH,
+          // eslint-disable-next-line @next/next/no-img-element
+          icon: <img src="/moeda-vpa-icone.png" alt="" width={26} height={26} />,
+          title: "Moedas VPA",
+          detail: "Saldo, recompensas e extrato",
+          value: coins === null ? undefined : String(coins),
+        }]
+      : []),
+    { href: "/perfil/visual", icon: <Palette className="h-4 w-4" />, title: "Meu visual", detail: "Foto, moldura, banner e efeito" },
     {
-      label: season ? `${season.totalWins}V · ${season.totalLosses}D` : "Sem confrontos",
-      value: seasonPercentage !== null ? `${seasonPercentage}%` : "—",
-      icon: Percent,
+      href: "/perfil/medalhas",
+      icon: <Medal className="h-4 w-4" />,
+      title: "Medalhas",
+      detail: data.earnedCount ? `${data.earnedCount} ${data.earnedCount === 1 ? "ganha" : "ganhas"} · ${featured} no cartão` : "Nenhuma ainda",
     },
     {
-      label: hasPointBalance ? `Saldo de pontos · últimos ${ROLLING_INDEX_EVENT_COUNT} rachas` : "Saldo de pontos",
-      value: hasPointBalance && season ? formatPointsDiff(season.pointsDiff) : "—",
-      icon: Scale,
+      href: "/perfil/conquistas",
+      icon: <Sparkles className="h-4 w-4" />,
+      title: "Conquistas",
+      detail: `${data.unlockedLevelCount} ${data.unlockedLevelCount === 1 ? "nível liberado" : "níveis liberados"}`,
+      badge: data.newUnlocks.length ? `${data.newUnlocks.length} ${data.newUnlocks.length === 1 ? "nova" : "novas"}` : undefined,
     },
   ];
-  const achievementStats = {
-    attendance: attendanceCount,
-    wins: winsCount,
-    mvp: mvpCount,
-    streak,
-    isSetter: profile.is_setter,
-    ...badgeStatsFrom(earnedBadges, badgeCatalog),
-    ...playStatsFor(rankingCounts, profile.id),
-  };
-  const tracks = getAchievementTracks(achievementStats);
-  const seen = new Set(extras.seen_unlocks);
-  const newUnlocks: NewUnlock[] = tracks.flatMap((track) =>
-    track.levels
-      .filter((level) => level.unlocked && !seen.has(level.id))
-      .map((level) => ({ levelId: level.id, trackTitle: track.title, glyph: track.glyph, tier: level.tier, rewards: level.rewards })),
-  );
-  const earnedIds = new Set(earnedBadges.map((item) => item.badge_id));
-  const featuredBadges = extras.featured_badges
-    .filter((id) => earnedIds.has(id))
-    .map((id) => badgeCatalog.find((badge) => badge.id === id))
-    .filter((badge): badge is NonNullable<typeof badge> => Boolean(badge));
-  const rankingPositions = getPlayerRankingPositions(
-    rankingCounts,
-    seasonScores,
-    profile.id,
-    (approvedProfiles ?? []).map((item) => item.id),
-  );
-  const featuredAchievements = getFeaturedAchievements(achievementStats);
-
-  const unlockedLevelCount = tracks.reduce((sum, track) => sum + track.levels.filter((level) => level.unlocked).length, 0);
-
-  const overview = (
-    <div className="space-y-8">
-      <section>
-        <h2 className="font-semibold text-white">Meu histórico</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {myStats.map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/10 bg-white/5 p-4 text-center sm:last:col-span-2 lg:last:col-span-1">
-              <s.icon className="mx-auto h-5 w-5 text-purple-300" strokeWidth={2} />
-              <AnimatedMetric className="mt-2 block text-xl font-bold text-white" value={s.value} />
-              <p className="text-xs text-white/60">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {canSeePlayerNotes(profile) && (
-        <section className="rounded-xl border border-white/10 p-6">
-          <h2 className="font-semibold text-white">Nota final</h2>
-          <p className="mt-1 text-sm text-white/60">Geral: {overall.toFixed(1)} / 5</p>
-          <div className="mt-4 space-y-3">
-            {SKILL_CATEGORIES.map((c) => (
-              <ScoreBar key={c} label={SKILL_LABELS[c]} value={finalScores[c]} />
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
-  );
+  const account: ProfileMenuItem[] = approved
+    ? [
+        { href: "/perfil/dados", icon: <IdCard className="h-4 w-4" />, title: "Meus dados", detail: "Nome, telefone, aniversário e posição" },
+        { href: "/perfil/autoavaliacao", icon: <SlidersHorizontal className="h-4 w-4" />, title: "Autoavaliação", detail: "Suas notas de jogo" },
+        { href: "/perfil/notificacoes", icon: <Bell className="h-4 w-4" />, title: "Notificações", detail: "Avisos no celular" },
+      ]
+    : [];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Meu perfil</h1>
-        <p className="mt-1 text-sm text-white/60">Seu cartão, seu visual, suas medalhas e conquistas.</p>
+    <div className="mx-auto max-w-2xl space-y-3">
+      <h1 className="sr-only">Meu perfil</h1>
+
+      <div id="cartao-vpa" className="scroll-mt-24">
+        <SharePlayerCard
+          fullName={profile.full_name}
+          avatarUrl={profile.avatar_url}
+          nickname={profile.nickname_badge}
+          stats={{
+            attendance: stats.attendance,
+            wins: stats.wins,
+            mvp: stats.mvp,
+            performance: season && matches > 0 ? Math.round((season.totalWins / matches) * 100) : null,
+          }}
+          rankings={getPlayerRankingPositions(data.rankingCounts, data.seasonScores, profile.id, data.approvedIds)}
+          recordLine={recordLine}
+          avatarFrame={profile.avatar_frame}
+          banner={data.extras.profile_banner}
+          effect={data.extras.profile_effect}
+          isSetter={profile.is_setter}
+          featuredBadges={data.featuredBadges}
+        />
       </div>
 
-      <SharePlayerCard
-        fullName={profile.full_name}
-        avatarUrl={profile.avatar_url}
-        nickname={profile.nickname_badge}
-        stats={{
-          attendance: attendanceCount,
-          wins: winsCount,
-          mvp: mvpCount,
-          performance: seasonPercentage,
-        }}
-        rankings={rankingPositions}
-        achievements={featuredAchievements.map(({ title, glyph, tier }) => ({ title, glyph, tier }))}
-        achievementCount={unlockedLevelCount}
-        avatarFrame={profile.avatar_frame}
-        banner={extras.profile_banner}
-        effect={extras.profile_effect}
-        isSetter={profile.is_setter}
-        featuredBadges={featuredBadges}
-      />
+      <ProfileMenu title="Meu VPA" items={mine} />
+      <ProfileMenu title="Minha conta" items={account} />
 
-      <ProfileTabs
-        initial={aba}
-        tabs={[
-          { id: "visao", label: "Visão geral", icon: <LayoutGrid className="h-3.5 w-3.5" aria-hidden />, content: overview },
-          {
-            id: "personalizar",
-            label: "Personalizar",
-            highlight: true,
-            icon: <Palette className="h-3.5 w-3.5" aria-hidden />,
-            content: (
-              <PersonalizarHub
-                fullName={profile.full_name}
-                avatarUrl={profile.avatar_url}
-                nickname={profile.nickname_badge}
-                isSetter={profile.is_setter}
-                frame={profile.avatar_frame}
-                banner={extras.profile_banner}
-                effect={extras.profile_effect}
-                featuredBadges={featuredBadges}
-              />
-            ),
-          },
-          {
-            id: "medalhas",
-            label: "Medalhas",
-            icon: <Medal className="h-3.5 w-3.5" aria-hidden />,
-            content: <BadgeShowcase catalog={badgeCatalog} earned={earnedBadges} featuredIds={extras.featured_badges} />,
-          },
-          {
-            id: "conquistas",
-            label: "Conquistas",
-            icon: <Sparkles className="h-3.5 w-3.5" aria-hidden />,
-            badge: newUnlocks.length || undefined,
-            content: <AchievementTracks tracks={tracks} classics={getClassicAchievements(achievementStats)} />,
-          },
-        ]}
-      />
+      {finalScores && (
+        <details className="group rounded-2xl border border-white/10 bg-white/[0.035]">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/8 text-purple-200"><Star className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1 text-sm font-bold text-white">Nota final</span>
+            <span className="text-sm font-black tabular-nums text-amber-200">{overallScore(finalScores).toFixed(1)}</span>
+            <ChevronDown className="h-4 w-4 text-white/40 transition group-open:rotate-180" />
+          </summary>
+          <div className="space-y-3 border-t border-white/8 p-4">
+            {SKILL_CATEGORIES.map((category) => (
+              <ScoreBar key={category} label={SKILL_LABELS[category]} value={finalScores[category]} />
+            ))}
+          </div>
+        </details>
+      )}
 
-      <UnlockCelebration unlocks={newUnlocks} />
+      <UnlockCelebration unlocks={data.newUnlocks} />
     </div>
   );
 }
