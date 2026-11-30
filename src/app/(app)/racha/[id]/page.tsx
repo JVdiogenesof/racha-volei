@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CalendarCheck, Users2, Trophy, PlayCircle, Award, Crown, Medal, MapPin, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarCheck, Users2, Trophy, PlayCircle, Award, Crown, Medal, MapPin, Swords, type LucideIcon } from "lucide-react";
 import { COPA_ENABLED } from "@/lib/copaFlag";
 import { COPA_PATH } from "@/lib/copaVpa";
 import { createClient } from "@/lib/supabase/server";
@@ -225,7 +225,7 @@ export default async function RachaHubPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 [&>a:nth-child(3):last-child]:col-span-2">
         <HubCard
           href={`/racha/${id}/confirmar`}
           icon={CalendarCheck}
@@ -237,6 +237,12 @@ export default async function RachaHubPage({ params }: { params: Promise<{ id: s
           icon={Users2}
           title="Times"
           description={listOpen ? "Veja ou gere os times." : "Libera com a lista publicada."}
+        />
+        <HubCard
+          href={`/racha/${id}/confrontos`}
+          icon={Swords}
+          title="Confrontos"
+          description="Jogos, placares e próximos."
         />
         {isInProgress && (
           <HubCard

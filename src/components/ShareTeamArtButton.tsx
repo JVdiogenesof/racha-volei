@@ -2,12 +2,12 @@
 
 import { actionErrorMessage } from "@/lib/userError";
 
-import { Image as ImageIcon, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Loader2, Share2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/Toast";
 import { shareImageOrSave } from "@/lib/clientImageShare";
 
-export function ShareTeamArtButton({ eventId, teamId, teamName, mode }: { eventId: string; teamId: string; teamName: string; mode: "escalacao" | "resultado" }) {
+export function ShareTeamArtButton({ eventId, teamId, teamName, mode, iconOnly = false }: { eventId: string; teamId: string; teamName: string; mode: "escalacao" | "resultado"; iconOnly?: boolean }) {
   const [busy, setBusy] = useState(false);
   const { showToast, showError } = useToast();
   const label = mode === "resultado" ? "Arte do resultado" : "Arte da escalação";
@@ -26,6 +26,15 @@ export function ShareTeamArtButton({ eventId, teamId, teamName, mode }: { eventI
     } finally {
       setBusy(false);
     }
+  }
+
+  if (iconOnly) {
+    const Icon = mode === "resultado" ? Trophy : Share2;
+    return (
+      <button type="button" onClick={handle} disabled={busy} aria-label={`${label} do time ${teamName}`} title={label} className="flex h-9 w-7 shrink-0 items-center justify-center rounded-lg text-white/85 hover:bg-white/15 disabled:opacity-60">
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
+      </button>
+    );
   }
 
   return (

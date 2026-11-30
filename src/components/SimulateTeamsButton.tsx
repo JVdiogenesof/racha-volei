@@ -8,6 +8,7 @@ import { FlaskConical, X, Loader2 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { SetterBadge } from "./SetterBadge";
 import { useToast } from "./Toast";
+import { teamColor } from "@/lib/teamColors";
 import type { SimulatedTeam } from "@/app/(app)/racha/[id]/times/actions";
 
 export function SimulateTeamsButton({
@@ -16,6 +17,8 @@ export function SimulateTeamsButton({
   compact = false,
   fixedTeamProfileIds,
   showNotes = false,
+  label,
+  className,
 }: {
   eventId: string;
   action: (eventId: string, previousSignature?: string, fixedTeamProfileIds?: string[]) => Promise<SimulatedTeam[]>;
@@ -23,6 +26,9 @@ export function SimulateTeamsButton({
   /** Mantém esse grupo junto no time 1; o resto é balanceado normalmente. */
   fixedTeamProfileIds?: string[];
   showNotes?: boolean;
+  /** Com nome e estilo próprios (barra da tela de Times). */
+  label?: string;
+  className?: string;
 }) {
   const [teams, setTeams] = useState<SimulatedTeam[] | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -65,9 +71,10 @@ export function SimulateTeamsButton({
           disabled={isPending}
           aria-label="Simular times sem alterar o racha"
           title="Simular times (não oficial)"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-cyan-300/30 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20 disabled:opacity-50"
+          className={className ?? "flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-cyan-300/30 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20 disabled:opacity-50"}
         >
-          {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <FlaskConical className="h-5 w-5" strokeWidth={2} />}
+          {isPending ? <Loader2 className={`${label ? "h-4 w-4" : "h-5 w-5"} animate-spin`} /> : <FlaskConical className={label ? "h-4 w-4" : "h-5 w-5"} strokeWidth={2} />}
+          {label}
         </button>
 
         {teams && typeof document !== "undefined" && createPortal(
@@ -97,12 +104,12 @@ export function SimulateTeamsButton({
 
               <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {teams.map((team) => (
-                  <div key={team.teamNumber} className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-white">{team.name}</h3>
-                      {showNotes && <span className="text-xs text-white/40">soma {team.sum.toFixed(1)}</span>}
+                  <div key={team.teamNumber} className="overflow-hidden rounded-xl border bg-white/[0.025]" style={{ borderColor: `${teamColor(team.name, team.teamNumber)}80` }}>
+                    <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: teamColor(team.name, team.teamNumber) }}>
+                      <h3 className="text-sm font-black uppercase tracking-wide text-white">{team.name}</h3>
+                      {showNotes && <span className="text-xs font-bold text-white/85">soma {team.sum.toFixed(1)}</span>}
                     </div>
-                    <ul className="mt-2 space-y-1.5">
+                    <ul className="space-y-1.5 p-3">
                       {team.members.map((member) => (
                         <li key={member.profileId} className="flex items-center gap-2 text-sm">
                           <Avatar src={member.avatarUrl} name={member.fullName} size="sm" />

@@ -12,11 +12,14 @@ export function AddToTeamSelect({
   eventId,
   teamId,
   players,
+  compact = false,
 }: {
   action: (formData: FormData) => Promise<void> | void;
   eventId: string;
   teamId: string;
   players: { profileId: string; fullName: string; status: "confirmed" | "interested" }[];
+  /** Sem o texto de ajuda, para caber no cartão estreito do time. */
+  compact?: boolean;
 }) {
   const { showToast, showError } = useToast();
   const router = useRouter();
@@ -66,7 +69,7 @@ export function AddToTeamSelect({
           </option>
         ))}
       </select>
-      <p className="mt-1.5 text-[11px] leading-4 text-white/45">
+      <p className={compact ? "hidden" : "mt-1.5 text-[11px] leading-4 text-white/45"}>
         {hasPlayers
           ? "Quem está como interessado será confirmado automaticamente ao entrar no time."
           : "Quando alguém marcar interesse ou for confirmado, aparecerá aqui para você adicionar."}

@@ -10,9 +10,13 @@ import { useToast } from "./Toast";
 export function CancelTeamsButton({
   eventId,
   action,
+  label,
+  className,
 }: {
   eventId: string;
   action: (formData: FormData) => Promise<void>;
+  label?: string;
+  className?: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -44,9 +48,10 @@ export function CancelTeamsButton({
       disabled={isPending}
       aria-label="Cancelar formação dos times"
       title="Cancelar formação dos times"
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-red-300/25 bg-red-400/10 text-red-200 hover:bg-red-400/20 disabled:opacity-50"
+      className={className ?? "flex h-11 w-11 items-center justify-center rounded-full border border-red-300/25 bg-red-400/10 text-red-200 hover:bg-red-400/20 disabled:opacity-50"}
     >
-      {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Trash2 className="h-5 w-5" strokeWidth={2} />}
+      {isPending ? <Loader2 className={`${label ? "h-4 w-4" : "h-5 w-5"} animate-spin`} /> : <Trash2 className={label ? "h-4 w-4" : "h-5 w-5"} strokeWidth={2} />}
+      {label}
     </button>
   );
 }

@@ -18,11 +18,15 @@ export function FixedTeamPicker({
   teamSize,
   selectedIds,
   onChange,
+  label,
+  className,
 }: {
   players: Player[];
   teamSize: number;
   selectedIds: string[];
   onChange: (ids: string[]) => void;
+  label?: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selectedSet = new Set(selectedIds);
@@ -43,14 +47,15 @@ export function FixedTeamPicker({
         onClick={() => setOpen(true)}
         aria-label="Reservar time fixo"
         title={selectedIds.length ? `Time fixo: ${selectedIds.length}/${teamSize}` : "Reservar time fixo"}
-        className={`relative flex h-11 w-11 items-center justify-center rounded-full border ${
+        className={className ?? `relative flex h-11 w-11 items-center justify-center rounded-full border ${
           selectedIds.length
             ? "border-amber-300/40 bg-amber-400/15 text-amber-200"
             : "border-dashed border-white/25 bg-white/5 text-white/60 hover:bg-white/10"
         }`}
       >
-        <Lock className="h-5 w-5" strokeWidth={2} />
-        {selectedIds.length > 0 && (
+        <Lock className={label ? "h-4 w-4" : "h-5 w-5"} strokeWidth={2} />
+        {label}
+        {!label && selectedIds.length > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-bold leading-none text-amber-950">
             {selectedIds.length}
           </span>

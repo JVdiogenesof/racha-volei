@@ -178,7 +178,7 @@ export async function generateTeams(formData: FormData) {
       .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
     if (matchesError) throw userError(matchesError.message);
   } else if (event.is_mini_torneio) {
-    // A tabela do mini torneio é criada pelo organizador na aba Confrontos.
+    // A tabela do mini torneio é criada pelo organizador na tela de Confrontos.
     // Ao gerar times novos, uma tabela antiga ainda sem placar deixa de valer.
     const { error: clearMatchesError } = await supabase.from("tournament_matches").delete().eq("event_id", eventId);
     if (clearMatchesError) throw userError(clearMatchesError.message);
@@ -194,6 +194,8 @@ export async function generateTeams(formData: FormData) {
   );
 
   revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export async function cancelTeams(formData: FormData) {
@@ -239,6 +241,7 @@ export async function cancelTeams(formData: FormData) {
 
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export type SimulatedTeam = {
@@ -389,6 +392,7 @@ export async function addToTeam(formData: FormData) {
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/confirmar`);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export async function moveMember(formData: FormData) {
@@ -416,6 +420,7 @@ export async function moveMember(formData: FormData) {
 
   if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export async function swapMembers(formData: FormData) {
@@ -445,6 +450,8 @@ export async function swapMembers(formData: FormData) {
   if (e2) throw userError(e2.message);
 
   revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export async function replaceMember(formData: FormData) {
@@ -462,6 +469,7 @@ export async function replaceMember(formData: FormData) {
 
   if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export async function removeFromTeam(formData: FormData) {
@@ -477,6 +485,7 @@ export async function removeFromTeam(formData: FormData) {
 
   if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 export async function recordNormalMatch(formData: FormData) {
@@ -555,6 +564,7 @@ export async function recordNormalMatch(formData: FormData) {
 
   if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/ranking");
   revalidatePath("/jogadores");
   revalidatePath("/perfil");
@@ -581,6 +591,7 @@ export async function undoNormalMatch(formData: FormData) {
   const { error } = await supabase.from("match_wins").delete().eq("id", confrontation.id);
   if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/ranking");
   revalidatePath("/jogadores");
   revalidatePath("/perfil");
@@ -635,6 +646,8 @@ export async function generateMiniTournamentSchedule(formData: FormData) {
   if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
 }
 
 /**
@@ -827,6 +840,8 @@ export async function recordTournamentMatchScore(formData: FormData) {
   }
 
   revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/torneios-vpa");
   revalidatePath(COPA_PATH);
   revalidatePath("/ranking");
@@ -868,6 +883,8 @@ export async function resetGroupStage(formData: FormData) {
   if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/torneios-vpa");
   revalidatePath(COPA_PATH);
   revalidatePath("/ranking");
@@ -905,6 +922,8 @@ export async function undoFinal(formData: FormData) {
   if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/torneios-vpa");
   revalidatePath(COPA_PATH);
   revalidatePath("/ranking");

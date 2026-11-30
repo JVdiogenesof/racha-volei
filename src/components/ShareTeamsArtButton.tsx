@@ -15,7 +15,7 @@ async function fetchTeamsArt(eventId: string) {
   return blob;
 }
 
-export function ShareTeamsArtButton({ eventId, eventDate, compact = false }: { eventId: string; eventDate: string; compact?: boolean }) {
+export function ShareTeamsArtButton({ eventId, eventDate, compact = false, only, label, className }: { eventId: string; eventDate: string; compact?: boolean; only?: "share" | "save"; label?: string; className?: string }) {
   const [busyAction, setBusyAction] = useState<"share" | "save" | null>(null);
   const { showToast, showError } = useToast();
   const filename = `times-racha-${eventDate}.png`;
@@ -47,6 +47,16 @@ export function ShareTeamsArtButton({ eventId, eventDate, compact = false }: { e
     } finally {
       setBusyAction(null);
     }
+  }
+
+  if (only) {
+    const Icon = only === "share" ? Share2 : Download;
+    return (
+      <button type="button" onClick={only === "share" ? handleShare : handleSave} disabled={busyAction !== null} className={className}>
+        {busyAction === only ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}
+        {label}
+      </button>
+    );
   }
 
   if (compact) {
