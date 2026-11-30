@@ -495,9 +495,7 @@ export default async function ConfirmarPresencaPage({
           Esse racha foi cancelado.
         </p>
       ) : eventFinished ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-4 text-sm text-white/60">
-          Esse racha já terminou.
-        </p>
+        myStatus === "confirmed" ? null : <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/70">Esse racha já terminou.</p>
       ) : myStatus === "confirmed" ? (
         <div className="space-y-2.5">
           {!myPayment?.paid && event.pix_payment_enabled && event.price_per_player && (
@@ -567,9 +565,7 @@ export default async function ConfirmarPresencaPage({
           )}
         </div>
       ) : !registrationOpen ? (
-        <p className="rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/10 px-4 py-4 text-center text-sm text-fuchsia-100/80">
-          O botão para colocar seu nome aparece sozinho quando o cronômetro zerar.
-        </p>
+        null // o cronômetro acima já explica que o botão libera sozinho
       ) : (
         <div className="space-y-2">
           {batchSettersFull && (
@@ -596,7 +592,7 @@ export default async function ConfirmarPresencaPage({
               Essa vaga está reservada pra próxima pessoa da fila de interessados. Você só poderá pagar se ela recusar ou o prazo dela vencer.
             </p>
           )}
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-2 [&_button]:w-full [&_button]:justify-center">
           {isPaymentExempt ? (
             <ActionForm action={joinAsExempt} successMessage="Você entrou na lista de confirmados (isento de pagamento).">
               <input type="hidden" name="eventId" value={id} />
@@ -644,7 +640,7 @@ export default async function ConfirmarPresencaPage({
           <ActionForm action={setAttendance} successMessage="Você marcou que não vai.">
             <input type="hidden" name="eventId" value={id} />
             <input type="hidden" name="status" value="declined" />
-            <button className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-4 py-2 font-medium text-white/70 hover:bg-white/5">
+            <button className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white/75 hover:bg-white/10">
               <X className="h-4 w-4" strokeWidth={2} />
               Não vou
             </button>
@@ -998,17 +994,17 @@ export default async function ConfirmarPresencaPage({
               return (
                 <li
                   key={a.profile_id}
-                  className={`min-w-0 rounded-xl border px-2.5 py-2 ${a.profile_id === profile.id ? "border-purple-300/60 bg-purple-400/15" : "border-white/10 bg-white/[0.025]"}`}
+                  className={`relative min-w-0 rounded-xl border px-2.5 py-2 ${a.profile_id === profile.id ? "border-purple-300/60 bg-purple-400/15" : "border-white/10 bg-white/[0.025]"}`}
                 >
-                  <div className="flex min-w-0 items-start gap-2.5">
+                  <div className={`flex min-w-0 items-start gap-2.5 ${profile.is_organizer ? "pr-10" : ""}`}>
                     <span className="w-5 shrink-0 pt-2 text-center text-xs font-semibold text-white/40">{index + 1}</span>
                     <Avatar src={p?.avatar_url} name={p?.full_name ?? "?"} size="sm" frame={p?.avatar_frame} />
                     <div className="min-w-0 flex-1 pt-0.5">
                       <p className={`break-words text-[15px] text-white ${isGuest ? "font-bold" : "font-semibold"}`}>{p?.full_name}{a.profile_id === profile.id && <span className="ml-1.5 text-xs font-bold text-purple-200">(você)</span>}</p>
-                      {a.confirmed_at && (
+                      {!profile.is_organizer && a.confirmed_at && (
                         <p className="mt-0.5 text-[11px] tabular-nums text-white/45">Confirmou {confirmedAtLabel(a.confirmed_at)}</p>
                       )}
-                      <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-1.5">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {isGuest && (
                           <span className="inline-flex rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-black tracking-wide text-cyan-200">
                             CONVIDADO
@@ -1048,12 +1044,13 @@ export default async function ConfirmarPresencaPage({
                     />
                   )}
                   {profile.is_organizer && (
-                    <details className="group mt-1">
-                      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-end gap-1.5 text-xs font-medium text-white/40 hover:text-white/75 [&::-webkit-details-marker]:hidden">
-                        <Settings2 className="h-3.5 w-3.5" />
-                        Gerenciar
-                        <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+                    <details className="group">
+                      <summary aria-label={`Gerenciar ${p?.full_name ?? "jogador"}`} title="Gerenciar" className="absolute right-1.5 top-1.5 flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white group-open:bg-white/15 group-open:text-white [&::-webkit-details-marker]:hidden">
+                        <Settings2 className="h-4 w-4" />
                       </summary>
+                      {a.confirmed_at && (
+                        <p className="mt-2 border-t border-white/8 pt-2 text-[11px] tabular-nums text-white/50">Confirmou {confirmedAtLabel(a.confirmed_at)}</p>
+                      )}
                   {profile.is_organizer && hasPaid && paymentSource === "pix" && !eventFinished && !eventCancelled && (
                     <div className="mt-1 rounded-lg border border-emerald-300/20 bg-emerald-400/5 p-2.5">
                       <p className="text-xs font-semibold text-emerald-200">Tirar {p?.full_name ?? "essa pessoa"} da lista</p>

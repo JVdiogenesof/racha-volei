@@ -21,7 +21,8 @@ export function HashDetails({ hash, className, children }: { hash: string; class
   }, [hash]);
 
   return (
-    <details ref={ref} className={className}>
+    // O próprio navegador pode abrir o bloco antes de a tela terminar de carregar.
+    <details ref={ref} className={className} suppressHydrationWarning>
       {children}
     </details>
   );
