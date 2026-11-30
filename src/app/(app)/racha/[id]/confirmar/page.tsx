@@ -3,7 +3,7 @@ import Link from "next/link";
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { notFound } from "next/navigation";
-import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, Settings2, Volleyball, AlarmClock } from "lucide-react";
+import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, ChevronRight, Settings2, Volleyball, AlarmClock, ArrowRight, Award, Crown, Medal, PlayCircle, Receipt, Swords, Trophy, UsersRound, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
@@ -40,6 +40,18 @@ import { PaymentReceiptCard } from "@/components/PaymentReceiptCard";
 import { PixReservationButton } from "@/components/PixReservationButton";
 import { PaymentConfirmedBanner } from "@/components/PaymentConfirmedBanner";
 import { ForfeitPixSpotButton } from "@/components/ForfeitPixSpotButton";
+import { ToastFromQuery } from "@/components/ToastFromQuery";
+import { HashDetails } from "@/components/HashDetails";
+import { FinishEventCelebration } from "@/components/FinishEventCelebration";
+import { NeonCard } from "@/components/NeonCard";
+import { RachaLevelBadge } from "@/components/RachaLevelBadge";
+import { getRachaLevel } from "@/lib/rachaLevel";
+import { getEventSummary } from "@/lib/eventSummary";
+import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";
+import { teamFormatLabel } from "@/lib/rachaFormat";
+import { COPA_ENABLED } from "@/lib/copaFlag";
+import { COPA_PATH } from "@/lib/copaVpa";
+import { finishEvent, startEvent } from "../actions";
 
 /** "qui 19/11 às 20:00:51": quando a pessoa entrou na lista e confirmou (horário de Fortaleza). */
 function confirmedAtLabel(iso: string) {
@@ -66,7 +78,7 @@ export default async function ConfirmarPresencaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ pagar?: string }>;
+  searchParams: Promise<{ pagar?: string; criado?: string }>;
 }) {
   const { id } = await params;
   const autoStartPayment = (await searchParams).pagar === "1";
@@ -80,7 +92,7 @@ export default async function ConfirmarPresencaPage({
     await Promise.all([
       supabase
         .from("events")
-        .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, first_batch_spots, second_batch_opens_at")
+        .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, is_mini_torneio, first_batch_spots, second_batch_opens_at")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -294,6 +306,28 @@ export default async function ConfirmarPresencaPage({
     }));
   const myLockedSpot = lockedProfileIds.has(profile.id);
 
+  const isInProgress = event.status === "in_progress";
+  const statusInfo = EVENT_STATUS_LABELS[event.status];
+  const dayTitle = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "");
+  // O que o organizador precisa conferir fica junto, com a contagem à vista.
+  const refundCount = (refundRequests ?? []).length;
+  const pendingCount = refundCount + pendingExpiredPix.length;
+  const pendingSummary = [
+    refundCount ? `${refundCount} ${refundCount === 1 ? "reembolso" : "reembolsos"}` : null,
+    pendingExpiredPix.length ? `${pendingExpiredPix.length} Pix para conferir` : null,
+  ].filter(Boolean).join(" · ");
+  const myPosition = confirmados.findIndex((item) => item.profile_id === profile.id) + 1;
+  const [rachaLevel, finishSummary, { data: cupQualifier }, { data: cupFinal }] = await Promise.all([
+    listOpen ? getRachaLevel(supabase, id) : Promise.resolve(null),
+    profile.is_organizer && isInProgress ? getEventSummary(supabase, id) : Promise.resolve(null),
+    COPA_ENABLED ? supabase.from("cup_qualifiers").select("cups(name)").eq("event_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    COPA_ENABLED ? supabase.from("cups").select("name").eq("final_event_id", id).limit(1).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const cupQualifierName = (cupQualifier?.cups as unknown as { name: string } | null)?.name ?? null;
+  const finishLeaders = finishSummary?.bestWinCount
+    ? finishSummary.players.filter((player) => player.wins === finishSummary.bestWinCount).map((player) => player.fullName)
+    : [];
+
   function isSetterForEvent(attendance: (typeof confirmados)[number]) {
     const profileRow = attendance.profiles as unknown as { is_setter: boolean } | null;
     return setterOverrides.get(attendance.profile_id) ?? profileRow?.is_setter ?? false;
@@ -342,29 +376,37 @@ export default async function ConfirmarPresencaPage({
   const canRespond =
     profile.status === "approved" ||
     (profile.status === "guest" && profile.guest_for_event_id === id);
-  const statusLabel =
-    !canRespond
-      ? "Modo visitante"
-      : !registrationOpen
-        ? "Inscrições em breve"
-      : myStatus === "confirmed"
-      ? "Confirmado"
-      : myStatus === "interested"
-        ? "Interesse marcado"
-        : myStatus === "declined"
-          ? "Não vai"
-          : "Ainda não respondeu";
   const canSeeConfirmados = listOpen || profile.is_organizer;
 
   return (
-    <div className={`space-y-4 ${profile.is_organizer ? "pb-40" : ""}`}>
+    <div className={`mx-auto max-w-3xl space-y-3 ${profile.is_organizer ? "pb-40" : ""}`}>
+      <ToastFromQuery param="criado" message="Racha criado com sucesso!" />
       <PaymentConfirmedBanner dedupeKey={recentlyPaidAt} />
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link href={`/racha/${id}`} className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300 hover:text-purple-200">← Racha · {dateLabel}</Link>
-          <h1 className="mt-0.5 text-2xl font-black text-white">Lista do racha</h1>
+
+      <header className="space-y-1.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Link href="/racha" className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300 hover:text-purple-200">← Rachas</Link>
+            <h1 className="mt-0.5 text-2xl font-black capitalize text-white">{dayTitle}</h1>
+          </div>
+          {statusInfo && <span className={`mt-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${statusInfo.className}`}>{statusInfo.label}</span>}
         </div>
-        <span className="mt-1 shrink-0 rounded-full border border-purple-300/20 bg-purple-400/10 px-2.5 py-1 text-[11px] font-bold text-purple-100">{statusLabel}</span>
+        <p className="break-words text-sm font-bold text-white/85">
+          {[event.time ? event.time.slice(0, 5) : "Horário a definir", event.location ?? "Local a definir", event.price_per_player ? `R$ ${Number(event.price_per_player).toFixed(2).replace(".", ",")}` : null].filter(Boolean).join(" · ")}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-purple-50">{event.num_teams} times · {teamFormatLabel(event.team_size)}</span>
+          {rachaLevel !== null && <RachaLevelBadge level={rachaLevel} />}
+          {event.is_pre_torneio && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200"><Award className="h-3 w-3" strokeWidth={2} />Pré-torneio · o campeão garante vaga</span>}
+          {event.is_mini_torneio && <span className="flex items-center gap-1 rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100"><Medal className="h-3 w-3" strokeWidth={2} />Mini torneio</span>}
+        </div>
+        {COPA_ENABLED && (cupQualifierName || cupFinal) && (
+          <Link href={COPA_PATH} className="flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20">
+            <Trophy className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2} />
+            <span className="min-w-0 flex-1">{cupFinal ? `Final da ${cupFinal.name} · só classificados` : `Classificatória da ${cupQualifierName} · o time campeão vai pra final`}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
+          </Link>
+        )}
       </header>
 
       {myPendingOffer && (
@@ -379,106 +421,70 @@ export default async function ConfirmarPresencaPage({
         />
       )}
 
-      {!registrationOpen && event.registration_opens_at && !eventFinished && !eventCancelled && (
-        <RegistrationCountdown opensAt={event.registration_opens_at} />
-      )}
-
-      {!eventFinished && !eventCancelled && (
-        <div className="space-y-2">
-          <BatchStatus
-            eventId={id}
-            maxPlayers={eventCapacity}
-            firstBatchSpots={event.first_batch_spots}
-            secondBatchOpensAt={event.second_batch_opens_at}
-            registrationOpensAt={event.registration_opens_at}
-            confirmedCount={confirmados.length}
-            setterCount={setterConfirmedCount}
-          />
-          {registrationOpen && batchActive && event.second_batch_opens_at && (
-            <RegistrationCountdown opensAt={event.second_batch_opens_at} compact label="Lote 2 abre em" />
-          )}
-        </div>
-      )}
-
-      {!eventFinished && !eventCancelled && (
-        <ConfirmedCounter
-          eventId={id}
-          maxPlayers={eventCapacity}
-          firstBatchSpots={event.first_batch_spots}
-          secondBatchOpensAt={event.second_batch_opens_at}
-          initialConfirmedCount={confirmados.length}
-          initialSetterCount={setterConfirmedCount}
-          showFullCapacity={profile.is_organizer}
-        />
-      )}
-
-      {!eventFinished && !eventCancelled && highlights.topOverall.length > 0 && (
-        <details className="group rounded-xl border border-brand-purple/25 bg-gradient-to-br from-brand-purple/10 to-transparent">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-sm font-semibold text-white">
-            <Star className="h-4 w-4 text-purple-300" strokeWidth={2} />
-            Destaques dos confirmados
-            <span className="ml-auto text-xs font-normal text-white/40">{highlights.topOverall.length + highlights.topSetters.length}</span>
-            <ChevronDown className="h-4 w-4 text-white/45 transition group-open:rotate-180" />
-          </summary>
-          <div className="border-t border-white/8 px-3.5 pb-3.5 pt-3">
-            <div className="flex flex-wrap gap-2">
-            {highlights.topOverall.map((h) => (
-              <div
-                key={h.profileId}
-                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
-              >
-                <Avatar src={h.avatarUrl} name={h.fullName} size="sm" />
-                <p className="min-w-0 truncate text-sm font-medium text-white">{h.fullName}</p>
-              </div>
-            ))}
-            </div>
-
-            {highlights.topSetters.length > 0 && (
+      {/* "Sua vaga": tudo sobre a situação de quem está vendo fica neste cartão. */}
+      <section className="copa-frame rounded-3xl" aria-label="Sua vaga">
+        <div className="copa-hero theme-ranking rounded-[22px]">
+          <div className="relative z-10 space-y-3 p-3.5">
+            {!eventFinished && !eventCancelled && (
               <>
-              <p className="mt-3 text-xs font-medium text-white/60">Levantadores confirmados</p>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {highlights.topSetters.map((h) => (
-                  <div
-                    key={h.profileId}
-                    className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
-                  >
-                    <Avatar src={h.avatarUrl} name={h.fullName} size="sm" />
-                    <p className="min-w-0 truncate text-sm font-medium text-white">{h.fullName}</p>
-                  </div>
-                ))}
-              </div>
+                <ConfirmedCounter
+                  eventId={id}
+                  maxPlayers={eventCapacity}
+                  firstBatchSpots={event.first_batch_spots}
+                  secondBatchOpensAt={event.second_batch_opens_at}
+                  initialConfirmedCount={confirmados.length}
+                  initialSetterCount={setterConfirmedCount}
+                  showFullCapacity={profile.is_organizer}
+                  compact
+                />
+                <BatchStatus
+                  brief
+                  eventId={id}
+                  maxPlayers={eventCapacity}
+                  firstBatchSpots={event.first_batch_spots}
+                  secondBatchOpensAt={event.second_batch_opens_at}
+                  registrationOpensAt={event.registration_opens_at}
+                  confirmedCount={confirmados.length}
+                  setterCount={setterConfirmedCount}
+                />
               </>
             )}
-          </div>
-        </details>
-      )}
 
-      {canRespond && registrationOpen && !eventFinished && !eventCancelled && (
-        <RachaHowToJoin
-          mode={joinMode({
-            price: event.price_per_player ? Number(event.price_per_player) : null,
-            pixAuto: Boolean(event.pix_payment_enabled),
-            exempt: isPaymentExempt,
-          })}
-          status={(myStatus === "confirmed" || myStatus === "interested" || myStatus === "declined" ? myStatus : "none") as JoinStatus}
-          // No Pix automático, pago sem estar confirmado é um pagamento antigo de quem desistiu.
-          paid={Boolean(myPayment?.paid) && (myStatus === "confirmed" || !event.pix_payment_enabled)}
-          isFull={isFull}
-        />
-      )}
+            {!registrationOpen && event.registration_opens_at && !eventFinished && !eventCancelled && (
+              <RegistrationCountdown opensAt={event.registration_opens_at} compact />
+            )}
 
-      {canRespond && profile.status === "approved" && !eventFinished && !eventCancelled && (
-        <CoinRachaOptions
-          eventId={id}
-          profileId={profile.id}
-          canUseFreeRacha={
-            Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && registrationOpen && !isPaymentExempt &&
-            !(myStatus === "confirmed" && myPayment?.paid) && !hasOpenReservation
-          }
-          confirmed={myStatus === "confirmed"}
-          blockedByFullList={myStatus !== "confirmed" && isFull && !myPendingOffer}
-        />
-      )}
+            {myStatus === "confirmed" && !eventCancelled ? (
+              <div>
+                <p className="flex items-start gap-2 text-base font-black leading-snug text-white">
+                  <span className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${myPayment?.paid || !event.price_per_player ? "bg-emerald-300" : "bg-amber-300"}`} />
+                  {eventFinished ? "Você participou deste racha" : "Você está na lista"}{!eventFinished && myPosition > 0 && canSeeConfirmados ? `: ${myPosition}º` : ""}
+                </p>
+                {myPayment?.paid && myPayment.payment_source === "exempt" && <p className="mt-1 text-xs text-white/75">Você é isento de pagamento.</p>}
+                {myPayment?.paid && myPayment.payment_source === "pix" && <p className="mt-1 text-xs text-white/75">Pago pelo Pix.</p>}
+                {myPayment?.paid && myPayment.payment_source === "coin" && (
+                  <p className="mt-1 text-xs text-amber-100">Racha grátis com Moedas VPA. Saindo no prazo, ele volta a ficar guardado para outro racha.</p>
+                )}
+                {!myPayment?.paid && Boolean(event.price_per_player) && !eventFinished && (
+                  <p className="mt-1 text-xs font-bold text-amber-100">
+                    {myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento.
+                  </p>
+                )}
+              </div>
+            ) : canRespond && registrationOpen && !eventFinished && !eventCancelled ? (
+              <RachaHowToJoin
+                variant="compact"
+                mode={joinMode({
+                  price: event.price_per_player ? Number(event.price_per_player) : null,
+                  pixAuto: Boolean(event.pix_payment_enabled),
+                  exempt: isPaymentExempt,
+                })}
+                status={(myStatus === "interested" || myStatus === "declined" ? myStatus : "none") as JoinStatus}
+                // No Pix automático, pago sem estar confirmado é um pagamento antigo de quem desistiu.
+                paid={Boolean(myPayment?.paid) && !event.pix_payment_enabled}
+                isFull={isFull}
+              />
+            ) : null}
 
       {!canRespond && !eventFinished && !eventCancelled ? (
         <p className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-4 py-4 text-sm text-amber-100">
@@ -486,47 +492,45 @@ export default async function ConfirmarPresencaPage({
         </p>
       ) : eventCancelled ? (
         <p className="rounded-xl border border-orange-500/30 bg-orange-500/15 px-4 py-4 text-sm text-orange-300">
-          Esse racha foi cancelado — não dá mais pra responder.
+          Esse racha foi cancelado.
         </p>
       ) : eventFinished ? (
         <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-4 text-sm text-white/60">
-          Esse racha já terminou — não dá mais pra responder.
+          Esse racha já terminou.
         </p>
       ) : myStatus === "confirmed" ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-green-500/30 bg-green-500/15 px-4 py-3">
-          <div>
-            <p className="text-sm text-green-300">🎉 Você está confirmado(a) pra esse racha!</p>
-            {myPayment?.paid && myPayment.payment_source === "exempt" && (
-              <p className="mt-1 text-xs text-emerald-100/75">Você é isento de pagamento.</p>
-            )}
-            {myPayment?.paid && myPayment.payment_source === "coin" && (
-              <p className="mt-1 text-xs text-amber-100">Racha grátis com Moedas VPA. Saindo no prazo, ele volta a ficar guardado para outro racha.</p>
-            )}
-            {!myPayment?.paid && (
-              <p className="mt-1 text-xs text-emerald-100/75">
-                {myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento.
-              </p>
-            )}
-          </div>
+        <div className="space-y-2.5">
           {!myPayment?.paid && event.pix_payment_enabled && event.price_per_player && (
-            <div className="ml-auto w-full sm:w-auto">
-              <PixReservationButton
-                eventId={id}
-                hasInterest
-                isFull={false}
-                action={setAttendance}
-                guaranteedSpot
-                activeReservation={hasOpenReservation}
-                autoStart={autoStartPayment}
-                eventLabel={dateLabel}
-              />
+            <div className="flex">
+              <div className="min-w-0 flex-1 [&>button]:w-full">
+                <PixReservationButton
+                  eventId={id}
+                  hasInterest
+                  isFull={false}
+                  action={setAttendance}
+                  guaranteedSpot
+                  activeReservation={hasOpenReservation}
+                  autoStart={autoStartPayment}
+                  eventLabel={dateLabel}
+                />
+              </div>
             </div>
           )}
           {myPayment?.paid && myPayment.payment_source === "pix" ? (
-            <div className="ml-auto flex w-full flex-col gap-2 border-t border-white/10 pt-3 sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
+            <>
+              <p className="text-xs leading-relaxed text-white/75">
+                {isBeforePixCancellationDeadline
+                  ? `Desistindo até ${pixCancellationDeadline.toLocaleDateString("pt-BR")} às ${pixDeadlineHour}h, você pode escolher saldo ou reembolso.`
+                  : "O prazo de desistência passou: saindo agora, não há saldo nem reembolso."}
+              </p>
+              <details className="group rounded-xl bg-black/20">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1.5 px-3 text-sm font-bold text-white/85 [&::-webkit-details-marker]:hidden">
+                  Desistir ou passar a vaga
+                  <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
+                </summary>
+                <div className="space-y-2 border-t border-white/10 p-3">
               {isBeforePixCancellationDeadline ? (
                 <>
-                  <p className="text-xs text-emerald-100/75">Até {pixCancellationDeadline.toLocaleDateString("pt-BR")} às {pixDeadlineHour}h, você pode escolher saldo ou reembolso.</p>
                   <div className="flex flex-wrap gap-2">
                     <ActionForm action={cancelPixAttendance} successMessage="Desistência registrada: o valor virou saldo para outro racha.">
                       <input type="hidden" name="eventId" value={id} />
@@ -548,21 +552,23 @@ export default async function ConfirmarPresencaPage({
                   <button className="inline-flex min-h-10 items-center rounded-lg border border-amber-200/25 bg-amber-400/10 px-3 text-sm font-semibold text-amber-100 hover:bg-amber-400/20">Desistir do racha (prazo passou, sem saldo)</button>
                 </ActionForm>
               )}
-              <p className="text-xs leading-relaxed text-white/50">
-                Quer passar sua vaga para outra pessoa? Fale com um organizador: a transferência só vale com a aprovação dele e é feita por ele no app.
-              </p>
-            </div>
+                  <p className="text-xs leading-relaxed text-white/55">
+                    Quer passar sua vaga para outra pessoa? Fale com um organizador: a transferência só vale com a aprovação dele e é feita por ele no app.
+                  </p>
+                </div>
+              </details>
+            </>
           ) : (
             <CancelAttendanceButton
               eventId={id}
               action={setAttendance}
-              className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white/70 hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white/12 px-3 text-sm font-bold text-white/85 hover:bg-white/20 disabled:opacity-50"
             />
           )}
         </div>
       ) : !registrationOpen ? (
         <p className="rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/10 px-4 py-4 text-center text-sm text-fuchsia-100/80">
-          A inscrição ainda está fechada. O botão para colocar seu nome aparecerá automaticamente quando o cronômetro zerar.
+          O botão para colocar seu nome aparece sozinho quando o cronômetro zerar.
         </p>
       ) : (
         <div className="space-y-2">
@@ -647,10 +653,44 @@ export default async function ConfirmarPresencaPage({
         </div>
       )}
 
+      {canRespond && registrationOpen && !eventFinished && !eventCancelled && event.price_per_player && !event.pix_payment_enabled && myStatus !== "confirmed" && !isFull && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+          <p className="text-sm text-white/70">
+            💰 Pagamento de <strong>R$ {Number(event.price_per_player).toFixed(2)}</strong> via Pix:{" "}
+            <span className="font-medium text-white">{PIX_KEY}</span>
+          </p>
+          <CopyPixButton pixKey={PIX_KEY} className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/10" />
+        </div>
+      )}
+
+      {canRespond && profile.status === "approved" && !eventFinished && !eventCancelled && (
+        <CoinRachaOptions
+          eventId={id}
+          profileId={profile.id}
+          canUseFreeRacha={
+            Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && registrationOpen && !isPaymentExempt &&
+            !(myStatus === "confirmed" && myPayment?.paid) && !hasOpenReservation
+          }
+          confirmed={myStatus === "confirmed"}
+          blockedByFullList={myStatus !== "confirmed" && isFull && !myPendingOffer}
+        />
+      )}
+
+          </div>
+        </div>
+      </section>
+
       {myStatus === "confirmed" && !eventCancelled && (() => {
         const confirmedOrder = (attendanceList ?? []).filter((a) => a.status === "confirmed").map((a) => a.profile_id);
         const position = confirmedOrder.indexOf(profile.id);
         return (
+          <HashDetails hash="minha-vaga" className="group scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.035]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 text-sm font-bold text-white [&::-webkit-details-marker]:hidden">
+              <Receipt className="h-4 w-4 text-emerald-200" />
+              <span className="min-w-0 flex-1">Comprovante da minha vaga</span>
+              <ChevronDown className="h-4 w-4 text-white/45 transition group-open:rotate-180" />
+            </summary>
+            <div className="p-2 pt-0">
           <PaymentReceiptCard
             eventId={id}
             playerName={profile.full_name}
@@ -663,19 +703,61 @@ export default async function ConfirmarPresencaPage({
             payment={myPayment ? { ...myPayment, amount: myPayment.amount != null ? Number(myPayment.amount) : null } : null}
             orderId={myPaidIntent?.provider_payment_id ?? myPaidIntent?.provider_order_id ?? null}
           />
+            </div>
+          </HashDetails>
         );
       })()}
 
-      {canRespond && registrationOpen && !eventFinished && !eventCancelled && event.price_per_player && !event.pix_payment_enabled && myStatus !== "confirmed" && !isFull && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-          <p className="text-sm text-white/70">
-            💰 Pagamento de <strong>R$ {Number(event.price_per_player).toFixed(2)}</strong> via Pix:{" "}
-            <span className="font-medium text-white">{PIX_KEY}</span>
+      {profile.is_organizer && !eventFinished && !eventCancelled && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] px-3.5 py-2.5">
+          <p className="min-w-0 flex-1 basis-40 text-xs leading-snug text-white/65">
+            {isInProgress ? "Racha rolando." : listOpen ? "Quando a galera chegar, inicie o evento." : "Publique a lista (botão do foguete) antes de iniciar."}
           </p>
-          <CopyPixButton pixKey={PIX_KEY} className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/10" />
+          {isInProgress ? (
+            <FinishEventCelebration eventId={id} confirmedCount={confirmados.length} totalMatches={finishSummary?.totalMatches ?? 0} leaderNames={finishLeaders} action={finishEvent} />
+          ) : listOpen ? (
+            <ActionForm action={startEvent} successMessage="Racha iniciado!" className="shrink-0">
+              <input type="hidden" name="eventId" value={id} />
+              <button className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-purple px-3 text-sm font-bold text-white hover:bg-brand-purple-dark">
+                <PlayCircle className="h-4 w-4" strokeWidth={2} />
+                Iniciar evento
+              </button>
+            </ActionForm>
+          ) : null}
         </div>
       )}
 
+      <nav aria-label="Áreas do racha" className="grid grid-cols-2 gap-2">
+        <AreaLink href={`/racha/${id}/times`} icon={UsersRound} label="Times" />
+        <AreaLink href={`/racha/${id}/confrontos`} icon={Swords} label="Confrontos" />
+        {isInProgress && <AreaLink href={`/racha/${id}/resumo`} icon={Trophy} label="Jogos do dia" wide />}
+      </nav>
+
+      {eventFinished && (
+        <NeonCard theme="gold" href={`/racha/${id}/resumo`} label="Como foi o racha" innerClassName="p-3.5">
+          <span className="relative z-10 flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-300/20 text-amber-200"><Crown className="h-5 w-5" strokeWidth={2.25} /></span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-base font-black text-white">Como foi o racha</strong>
+              <span className="mt-0.5 block text-xs leading-snug text-white/75">{event.is_pre_torneio || event.is_mini_torneio ? "Campeão, pódio" : "Time que mais venceu"}, destaque, placares e artes.</span>
+            </span>
+            <ArrowRight className="h-5 w-5 shrink-0 text-amber-200" strokeWidth={2.25} />
+          </span>
+        </NeonCard>
+      )}
+
+      {profile.is_organizer && pendingCount > 0 && (
+        <details className="group rounded-2xl border border-amber-300/35 bg-amber-400/10">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-3.5 py-2 [&::-webkit-details-marker]:hidden">
+            <Settings2 className="h-4 w-4 shrink-0 text-amber-200" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-black text-amber-50">Gestão</span>
+              <span className="block text-xs text-amber-50/70">{pendingSummary}</span>
+            </span>
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-300 px-1.5 text-xs font-black text-amber-950">{pendingCount}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-amber-100/60 transition group-open:rotate-180" />
+          </summary>
+          <div className="space-y-2 border-t border-amber-300/20 p-2">
       {profile.is_organizer && (refundRequests ?? []).length > 0 && (
         <section className="rounded-2xl border border-amber-300/25 bg-amber-400/10 p-4">
           <h2 className="text-sm font-black text-amber-100">Reembolsos Pix pendentes</h2>
@@ -723,6 +805,10 @@ export default async function ConfirmarPresencaPage({
             })}
           </div>
         </section>
+      )}
+
+          </div>
+        </details>
       )}
 
       {profile.is_organizer && (
@@ -912,9 +998,9 @@ export default async function ConfirmarPresencaPage({
               return (
                 <li
                   key={a.profile_id}
-                  className={`min-w-0 rounded-xl border p-3 ${a.profile_id === profile.id ? "border-purple-300/60 bg-purple-400/15" : "border-white/10 bg-white/[0.025]"}`}
+                  className={`min-w-0 rounded-xl border px-2.5 py-2 ${a.profile_id === profile.id ? "border-purple-300/60 bg-purple-400/15" : "border-white/10 bg-white/[0.025]"}`}
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-2.5">
                     <span className="w-5 shrink-0 pt-2 text-center text-xs font-semibold text-white/40">{index + 1}</span>
                     <Avatar src={p?.avatar_url} name={p?.full_name ?? "?"} size="sm" frame={p?.avatar_frame} />
                     <div className="min-w-0 flex-1 pt-0.5">
@@ -929,13 +1015,16 @@ export default async function ConfirmarPresencaPage({
                           </span>
                         )}
                         {isSetter && <SetterBadge />}
-                        {profile.is_organizer && (
-                          <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${hasPaid ? "border-green-400/25 bg-green-500/10 text-green-300" : hasGuaranteedSpot ? "border-amber-300/25 bg-amber-400/10 text-amber-200" : "border-white/10 bg-white/5 text-white/55"}`}>
-                            {hasPaid
-                              ? paymentSource === "balance" ? "PAGO · SALDO" : paymentSource === "coin" ? "RACHA GRÁTIS" : paymentSource === "exempt" ? "ISENTO" : "PAGO"
-                              : hasGuaranteedSpot ? "VAGA GARANTIDA · FALTA PAGAR" : "CONFIRMADO · PAGAMENTO PENDENTE"}
+                        {profile.is_organizer && (hasPaid ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                            {paymentSource === "balance" ? "Pago com saldo" : paymentSource === "coin" ? "Racha grátis" : paymentSource === "exempt" ? "Isento" : "Pago"}
                           </span>
-                        )}
+                        ) : (
+                          <span className="inline-flex rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                            {hasGuaranteedSpot ? "Vaga garantida · falta pagar" : "Falta pagar"}
+                          </span>
+                        ))}
                         {hasProvisionalGuestRating && (
                           <span className="inline-flex rounded-full border border-amber-300/25 bg-amber-400/10 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-200">
                             NOTA PROVISÓRIA
@@ -958,8 +1047,15 @@ export default async function ConfirmarPresencaPage({
                       provisional={ratingDetails.provisional}
                     />
                   )}
+                  {profile.is_organizer && (
+                    <details className="group mt-1">
+                      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-end gap-1.5 text-xs font-medium text-white/40 hover:text-white/75 [&::-webkit-details-marker]:hidden">
+                        <Settings2 className="h-3.5 w-3.5" />
+                        Gerenciar
+                        <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+                      </summary>
                   {profile.is_organizer && hasPaid && paymentSource === "pix" && !eventFinished && !eventCancelled && (
-                    <div className="mt-2 rounded-lg border border-emerald-300/20 bg-emerald-400/5 p-2.5">
+                    <div className="mt-1 rounded-lg border border-emerald-300/20 bg-emerald-400/5 p-2.5">
                       <p className="text-xs font-semibold text-emerald-200">Tirar {p?.full_name ?? "essa pessoa"} da lista</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-white/50">Pagou pelo Pix automático, por isso não some com o botão comum de remover -- use uma dessas opções pra manter o registro financeiro certo.</p>
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -1005,13 +1101,6 @@ export default async function ConfirmarPresencaPage({
                       </div>
                     </div>
                   )}
-                  {profile.is_organizer && (
-                    <details className="group mt-2 border-t border-white/8">
-                      <summary className="flex min-h-9 cursor-pointer list-none items-center justify-end gap-1.5 pt-2 text-xs font-medium text-white/45 hover:text-white/75">
-                        <Settings2 className="h-3.5 w-3.5" />
-                        Gerenciar
-                        <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
-                      </summary>
                       <div className="grid grid-cols-2 gap-2 pb-0.5 pt-2 sm:flex sm:items-center sm:justify-end">
                       {!eventFinished && !eventCancelled && (
                         <ActionForm
@@ -1160,6 +1249,56 @@ export default async function ConfirmarPresencaPage({
       </section>
         }
       />
+
+      {!eventFinished && !eventCancelled && highlights.topOverall.length > 0 && (
+        <details className="group rounded-xl border border-brand-purple/25 bg-gradient-to-br from-brand-purple/10 to-transparent">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-sm font-semibold text-white">
+            <Star className="h-4 w-4 text-purple-300" strokeWidth={2} />
+            Destaques dos confirmados
+            <span className="ml-auto text-xs font-normal text-white/40">{highlights.topOverall.length + highlights.topSetters.length}</span>
+            <ChevronDown className="h-4 w-4 text-white/45 transition group-open:rotate-180" />
+          </summary>
+          <div className="border-t border-white/8 px-3.5 pb-3.5 pt-3">
+            <div className="flex flex-wrap gap-2">
+            {highlights.topOverall.map((h) => (
+              <div
+                key={h.profileId}
+                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
+              >
+                <Avatar src={h.avatarUrl} name={h.fullName} size="sm" />
+                <p className="min-w-0 truncate text-sm font-medium text-white">{h.fullName}</p>
+              </div>
+            ))}
+            </div>
+
+            {highlights.topSetters.length > 0 && (
+              <>
+              <p className="mt-3 text-xs font-medium text-white/60">Levantadores confirmados</p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {highlights.topSetters.map((h) => (
+                  <div
+                    key={h.profileId}
+                    className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
+                  >
+                    <Avatar src={h.avatarUrl} name={h.fullName} size="sm" />
+                    <p className="min-w-0 truncate text-sm font-medium text-white">{h.fullName}</p>
+                  </div>
+                ))}
+              </div>
+              </>
+            )}
+          </div>
+        </details>
+      )}
     </div>
+  );
+}
+
+function AreaLink({ href, icon: Icon, label, wide = false }: { href: string; icon: LucideIcon; label: string; wide?: boolean }) {
+  return (
+    <Link href={href} className={`flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.05] px-3.5 text-sm font-black text-white hover:border-purple-300/40 hover:bg-white/[0.08] ${wide ? "col-span-2" : ""}`}>
+      <span className="flex items-center gap-2"><Icon className="h-4.5 w-4.5 text-purple-200" strokeWidth={2.25} /> {label}</span>
+      <ChevronRight className="h-4 w-4 text-white/40" />
+    </Link>
   );
 }
