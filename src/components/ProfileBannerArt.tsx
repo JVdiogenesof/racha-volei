@@ -1231,6 +1231,104 @@ const ART: Record<BannerId, Draw> = {
     </>
   ),
 
+  /* Loja VPA: quadra em perspectiva com linhas e rede em roxo neon. */
+  "loja-liga": () => (
+    <>
+      <defs>
+        <linearGradient id="bll-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#07021a" /><stop offset=".6" stopColor="#2a0763" /><stop offset="1" stopColor="#10032e" /></linearGradient>
+        <linearGradient id="bll-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e879f9" stopOpacity=".55" /><stop offset="1" stopColor="#e879f9" stopOpacity="0" /></linearGradient>
+      </defs>
+      <rect width="600" height="200" fill="url(#bll-bg)" />
+      <Stars n={34} y1={80} seed={131} color="#f5d0fe" />
+      <path d="M150 0L196 0L300 130L214 130Z" fill="url(#bll-beam)" />
+      <path d="M560 0L520 0L470 130L560 130Z" fill="url(#bll-beam)" />
+      <circle cx="400" cy="86" r="110" fill="#a21caf" opacity=".35" filter="url(#pb-blur)" />
+      <g fill="none" stroke="#f0abfc" strokeWidth="2.2" filter="url(#pb-glow)">
+        <path d="M232 112H568L662 205H138Z" />
+        <path d="M400 112V205M290 112L245 205M510 112L555 205M205 150H595" strokeWidth="1.4" />
+      </g>
+      <g filter="url(#pb-glow)">
+        <rect x="262" y="70" width="276" height="32" fill="url(#pb-mesh)" opacity=".55" />
+        <rect x="262" y="68" width="276" height="3.6" fill="#fdf4ff" />
+        <rect x="262" y="101" width="276" height="1.6" fill="#e879f9" />
+        <rect x="256" y="62" width="4" height="64" fill="#e879f9" />
+        <rect x="540" y="62" width="4" height="64" fill="#e879f9" />
+      </g>
+      <Trail d="M250 96C300 10 400 4 462 40" color="#f5d0fe" opacity={0.9} />
+      <circle cx="474" cy="47" r="30" fill="#e879f9" opacity=".6" filter="url(#pb-blur)" />
+      <Volleyball x={474} y={47} r={18} rot={20} tint="#7e22ce" />
+      <Grain opacity={0.35} />
+    </>
+  ),
+
+  /* Loja VPA: tesouro de moedas de ouro sobre fundo roxo. */
+  "loja-tesouro": () => {
+    const stack = (x: number, y: number, n: number, key: string) => (
+      <g key={key}>
+        <ellipse cx={x} cy={y + 6} rx="30" ry="7" fill="#0b0420" opacity=".45" filter="url(#pb-soft)" />
+        {Array.from({ length: n }, (_, i) => (
+          <g key={i}>
+            <ellipse cx={x} cy={y - i * 7} rx="24" ry="8" fill="#a86b0c" />
+            <ellipse cx={x} cy={y - i * 7 - 3.4} rx="24" ry="8" fill="url(#blt-gold)" stroke="#7c4a06" strokeWidth=".8" />
+          </g>
+        ))}
+        <ellipse cx={x} cy={y - (n - 1) * 7 - 3.4} rx="15" ry="4.8" fill="none" stroke="#7c4a06" strokeOpacity=".6" strokeWidth=".9" />
+      </g>
+    );
+    const coin = (x: number, y: number, r: number, key?: string) => (
+      <g key={key} transform={`translate(${x} ${y})`}>
+        <circle r={r} fill="url(#blt-gold)" stroke="#7c4a06" strokeWidth={r1(r * 0.07)} />
+        <circle r={r1(r * 0.74)} fill="none" stroke="#8a560c" strokeWidth={r1(r * 0.05)} />
+        <Heart x={0} y={r1(r * 0.1)} s={r1(r * 0.065)} fill="#6d28d9" stroke="#fff3b0" strokeWidth={0.6} />
+      </g>
+    );
+    return (
+      <>
+        <defs>
+          <linearGradient id="blt-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1a0840" /><stop offset="1" stopColor="#4c1587" /></linearGradient>
+          <linearGradient id="blt-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff6c2" /><stop offset=".45" stopColor="#f6c94c" /><stop offset="1" stopColor="#c07f0d" /></linearGradient>
+        </defs>
+        <rect width="600" height="200" fill="url(#blt-bg)" />
+        <circle cx="400" cy="86" r="120" fill="#f6c94c" opacity=".28" filter="url(#pb-blur)" />
+        {stack(262, 134, 4, "a")}
+        {stack(318, 140, 8, "b")}
+        {stack(486, 138, 10, "c")}
+        {stack(544, 132, 5, "d")}
+        <g filter="url(#pb-drop)">{coin(402, 82, 48)}</g>
+        {([[236, 40, 11], [300, 22, 8], [510, 30, 13], [566, 74, 8], [204, 86, 7], [342, 56, 6]] as const).map(([x, y, r]) => coin(x, y, r, `${x}-${y}`))}
+        {([[352, 28, 1.3], [458, 52, 1], [556, 22, .9], [262, 66, .8], [446, 128, 1.1]] as const).map(([x, y, s]) => <Twinkle key={x} x={x} y={y} s={s} fill="#fff6c2" />)}
+        <Stars n={26} y1={150} seed={151} color="#fde68a" max={1} />
+        <Grain opacity={0.4} />
+      </>
+    );
+  },
+
+  /* Loja VPA: cortada com raios em azul e roxo. */
+  "loja-cortada": () => (
+    <>
+      <defs>
+        <linearGradient id="blc-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#050a2a" /><stop offset=".55" stopColor="#2c0f78" /><stop offset="1" stopColor="#6d0f8f" /></linearGradient>
+      </defs>
+      <rect width="600" height="200" fill="url(#blc-bg)" />
+      <g stroke="#a5b4fc" strokeOpacity=".16" strokeWidth="10">
+        {Array.from({ length: 9 }, (_, i) => <line key={i} x1={150 + i * 62} y1="-10" x2={60 + i * 62} y2="210" />)}
+      </g>
+      <circle cx="370" cy="74" r="76" fill="#7c3aed" opacity=".55" filter="url(#pb-blur)" />
+      <g filter="url(#pb-glow)">
+        <Athlete x={356} y={88} s={1.55} color="#fdf4ff" pose="spike" />
+        <Lightning from={[470, 0]} to={[428, 62]} seed={5} />
+        <Lightning from={[250, 4]} to={[316, 92]} seed={11} />
+        <Lightning from={[590, 120]} to={[500, 66]} seed={17} />
+      </g>
+      <Trail d="M428 44C468 52 500 74 530 106" color="#67e8f9" opacity={1} />
+      <circle cx="538" cy="112" r="26" fill="#22d3ee" opacity=".65" filter="url(#pb-blur)" />
+      <Volleyball x={538} y={112} r={16} rot={-30} />
+      <Net x={236} y={112} w={330} h={26} base={176} antennas={false} opacity={0.5} />
+      <Stars n={24} y1={120} seed={171} color="#c7d2fe" max={1} />
+      <Grain opacity={0.35} />
+    </>
+  ),
+
   /* Logo dourada: raios de ouro e moldura art déco. */
   "logo-dourado": (logos) => (
     <>

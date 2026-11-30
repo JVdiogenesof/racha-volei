@@ -7,7 +7,10 @@ import { ProfileCustomizer } from "@/components/ProfileCustomizer";
 import { getBadgeCatalog, getEarnedBadges, getProfileExtras } from "@/lib/profileCosmetics";
 import { loadUnlockedLevelIds } from "@/lib/profileUnlocks";
 
-export default async function PersonalizarPage() {
+export default async function PersonalizarPage({ searchParams }: { searchParams: Promise<{ testar?: string }> }) {
+  // Vindo da Loja VPA: já abre com o item na prévia.
+  const [testKind, testId] = ((await searchParams).testar ?? "").split(":");
+  const preview = testId && (testKind === "frame" || testKind === "banner" || testKind === "effect") ? { kind: testKind, id: testId } as const : null;
   const profile = await requireProfile();
   if (profile.status !== "approved") redirect("/perfil");
 
@@ -41,6 +44,7 @@ export default async function PersonalizarPage() {
         current={{ frame: profile.avatar_frame, banner: extras.profile_banner, effect: extras.profile_effect }}
         unlockedLevelIds={unlockedLevelIds}
         featuredBadges={featuredBadges}
+        preview={preview}
       />
     </div>
   );

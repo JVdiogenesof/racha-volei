@@ -37,6 +37,10 @@ export const AVATAR_FRAMES = [
   { id: "blocos", name: "Mundo de Blocos", tagline: "Cubinhos de construir" },
   { id: "hiperespaco", name: "Salto no Hiperespaço", tagline: "Estrelas em velocidade de dobra" },
   { id: "chama", name: "Chama Azul", tagline: "Fogo que só impressiona" },
+  // Exclusivas da Loja VPA (compradas com moedas).
+  { id: "loja-liga", name: "Anel da Liga", tagline: "Roxo neon da Liga VPA", unlock: "loja:frame:loja-liga" },
+  { id: "loja-moeda", name: "Moeda de Ouro", tagline: "Sua foto cunhada em ouro", unlock: "loja:frame:loja-moeda" },
+  { id: "loja-holo", name: "Holográfica", tagline: "Muda de cor enquanto gira", unlock: "loja:frame:loja-holo" },
 ] as const satisfies readonly { id: string; name: string; tagline: string; unlock?: string }[];
 
 export type AvatarFrameId = (typeof AVATAR_FRAMES)[number]["id"];

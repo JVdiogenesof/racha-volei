@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useStickToViewportBottom } from "@/lib/useStickToViewportBottom";
-import { Award, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, UserRound, Users } from "lucide-react";
+import { Award, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Megaphone, ShieldCheck, Shirt, ShoppingBag, TrendingUp, Trophy, UserRound, Users } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> };
 
@@ -37,6 +37,8 @@ const MORE: NavItem[] = [
   { href: "/perfil", label: "Meu perfil", icon: UserRound },
 ];
 const ADMIN: NavItem = { href: "/admin/reserva", label: "Admin", icon: ShieldCheck };
+/** Loja VPA: botão em destaque no menu (só para membros aprovados). */
+const LOJA: NavItem = { href: "/perfil/moedas", label: "Loja", icon: ShoppingBag };
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -49,19 +51,20 @@ function Badge({ count, className = "" }: { count: number; className?: string })
   return <span className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-black leading-none text-white ${className}`}>{count > 9 ? "9+" : count}</span>;
 }
 
-type NavProps = { badgeByHref: Record<string, number>; isOrganizer: boolean };
+type NavProps = { badgeByHref: Record<string, number>; isOrganizer: boolean; showStore?: boolean };
 
 function moreItems(isOrganizer: boolean, includePlayers: boolean) {
   return [...(includePlayers ? [JOGADORES] : []), ...MORE, ...(isOrganizer ? [ADMIN] : [])];
 }
 
 /** Menu dentro do cabeçalho, em telas grandes. */
-export function DesktopNav({ badgeByHref, isOrganizer }: NavProps) {
+export function DesktopNav({ badgeByHref, isOrganizer, showStore = false }: NavProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const extras = moreItems(isOrganizer, false);
-  const moreActive = extras.some((item) => isActive(pathname, item.href));
+  const inStore = showStore && isActive(pathname, LOJA.href);
+  const moreActive = !inStore && extras.some((item) => isActive(pathname, item.href));
   const moreBadge = extras.reduce((sum, item) => sum + (badgeByHref[item.href] ?? 0), 0);
 
   useEffect(() => {
@@ -94,6 +97,12 @@ export function DesktopNav({ badgeByHref, isOrganizer }: NavProps) {
           </Link>
         );
       })}
+      {showStore && (
+        <Link href={LOJA.href} aria-current={inStore ? "page" : undefined} className={`liga-neon flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-black ${inStore ? "ring-2 ring-white/80" : ""}`}>
+          <LOJA.icon className="h-4 w-4" strokeWidth={2.5} />
+          {LOJA.label}
+        </Link>
+      )}
       <div ref={ref} className="relative">
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" className={itemClass(moreActive)}>
           Mais
@@ -123,7 +132,7 @@ export function DesktopNav({ badgeByHref, isOrganizer }: NavProps) {
 }
 
 /** Ilha flutuante embaixo da tela no celular, na altura do polegar. */
-export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
+export function BottomTabBar({ badgeByHref, isOrganizer, showStore = false }: NavProps) {
   const pathname = usePathname();
   const [sheet, setSheet] = useState(false);
   // O destaque anda já no toque, sem esperar a página nova carregar.
@@ -132,7 +141,11 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   const navRef = useRef<HTMLElement>(null);
   useStickToViewportBottom(navRef);
   const extras = moreItems(isOrganizer, true);
-  const moreActive = extras.some((item) => isActive(pathname, item.href));
+  // A Loja fica no meio das abas, saltada pra fora da barra.
+  const tabs = showStore ? [...MAIN.slice(0, 2), LOJA, ...MAIN.slice(2)] : MAIN;
+  const columns = tabs.length + 1;
+  const inStore = showStore && isActive(pathname, LOJA.href);
+  const moreActive = !inStore && extras.some((item) => isActive(pathname, item.href));
   const moreBadge = extras.reduce((sum, item) => sum + (badgeByHref[item.href] ?? 0), 0);
   // Chegou em outra página: o toque já fez efeito (senão o botão Voltar acenderia a aba antiga).
   if (pressed && pressed.from !== pathname) setPressed(null);
@@ -147,9 +160,11 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
     return () => window.removeEventListener("keydown", escape);
   }, [sheet]);
 
-  const routeIndex = moreActive ? MAIN.length : MAIN.findIndex((item) => isActive(pathname, item.href));
-  const pendingIndex = pendingHref ? MAIN.findIndex((item) => item.href === pendingHref) : -1;
-  const activeIndex = sheet ? MAIN.length : pendingIndex >= 0 ? pendingIndex : routeIndex;
+  const routeIndex = moreActive ? tabs.length : tabs.findIndex((item) => isActive(pathname, item.href));
+  const pendingIndex = pendingHref ? tabs.findIndex((item) => item.href === pendingHref) : -1;
+  const activeIndex = sheet ? tabs.length : pendingIndex >= 0 ? pendingIndex : routeIndex;
+  // O botão da Loja já tem o próprio destaque: a pílula não passa por baixo dele.
+  const hideHighlight = activeIndex < 0 || tabs[activeIndex]?.href === LOJA.href;
 
   function press(index: number) {
     setRipple((current) => ({ index, id: (current?.id ?? 0) + 1 }));
@@ -186,15 +201,16 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
         </div>
       )}
       <nav ref={navRef} aria-label="Navegação principal" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] transform-gpu mx-auto max-w-md rounded-full border border-white/15 bg-[#0c0722]/45 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-lg">
-        <div className="relative grid grid-cols-5">
+        <div className="relative grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {/* Destaque que desliza até a aba tocada */}
           <span
             aria-hidden
-            className={`absolute inset-y-0 left-0 w-1/5 rounded-full bg-gradient-to-br from-purple-500 to-violet-600 shadow-lg shadow-purple-900/50 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${activeIndex < 0 ? "opacity-0" : "opacity-100"}`}
-            style={{ transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }}
+            className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-br from-purple-500 to-violet-600 shadow-lg shadow-purple-900/50 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${hideHighlight ? "opacity-0" : "opacity-100"}`}
+            style={{ width: `${100 / columns}%`, transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }}
           />
-          {MAIN.map((item, index) => {
+          {tabs.map((item, index) => {
             const active = index === activeIndex;
+            const store = item.href === LOJA.href;
             return (
               <Link
                 key={item.href}
@@ -206,24 +222,35 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                 onPointerCancel={() => setPressed(null)}
                 onClick={() => setSheet(false)}
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                className={tabClass}
+                className={store ? `${tabClass} justify-end` : tabClass}
               >
-                {rippleFor(index)}
-                <span className={iconClass(active)}>
-                  <item.icon className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                  {!active && <Badge count={badgeByHref[item.href] ?? 0} className="-right-2.5 -top-1.5" />}
-                </span>
-                <span className={labelClass(active)}>{item.label}</span>
+                {store ? (
+                  <>
+                    <span className={`loja-botao absolute -top-[2.3rem] left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full ${active ? "loja-botao-ativo" : ""}`}>
+                      <item.icon className="h-7 w-7 text-white" strokeWidth={2.4} />
+                    </span>
+                    <span className="mt-[18px] text-[11px] font-black uppercase leading-none tracking-wide text-fuchsia-100 [text-shadow:0_0_8px_#d946ef]">{item.label}</span>
+                  </>
+                ) : (
+                  <>
+                    {rippleFor(index)}
+                    <span className={iconClass(active)}>
+                      <item.icon className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                      {!active && <Badge count={badgeByHref[item.href] ?? 0} className="-right-2.5 -top-1.5" />}
+                    </span>
+                    <span className={labelClass(active)}>{item.label}</span>
+                  </>
+                )}
               </Link>
             );
           })}
-          <button type="button" onPointerDown={() => press(MAIN.length)} onClick={() => setSheet((value) => !value)} aria-expanded={sheet} className={tabClass}>
-            {rippleFor(MAIN.length)}
-            <span className={iconClass(MAIN.length === activeIndex)}>
+          <button type="button" onPointerDown={() => press(tabs.length)} onClick={() => setSheet((value) => !value)} aria-expanded={sheet} className={tabClass}>
+            {rippleFor(tabs.length)}
+            <span className={iconClass(tabs.length === activeIndex)}>
               <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2.2} />
               {!sheet && <Badge count={moreBadge} className="-right-2.5 -top-1.5" />}
             </span>
-            <span className={labelClass(MAIN.length === activeIndex)}>Mais</span>
+            <span className={labelClass(tabs.length === activeIndex)}>Mais</span>
           </button>
         </div>
       </nav>

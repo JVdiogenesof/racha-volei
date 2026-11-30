@@ -27,6 +27,10 @@ export async function redeemFreeRacha(formData: FormData) {
   return run("redeem_free_racha", { p_event_id: String(formData.get("eventId")) }, "Racha grátis resgatado! Você está confirmado(a).");
 }
 
+export async function buyStoreItem(formData: FormData) {
+  return run("buy_store_item", { p_item_id: String(formData.get("itemId")) }, "Comprado! O item é seu: é só usar no seu visual.");
+}
+
 export async function activateBoost() {
   return run("activate_rank_boost", {}, "Bônus ativado! Ele vale se você jogar esse racha.");
 }

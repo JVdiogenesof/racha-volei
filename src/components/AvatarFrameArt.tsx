@@ -1056,6 +1056,83 @@ const FRAMES: Record<AvatarFrameId, () => ReactNode> = {
     </>
   ),
 
+  /* Loja VPA: anel duplo em roxo neon, tracejado girando e bola acesa no topo. */
+  "loja-liga": () => (
+    <>
+      <defs>
+        <filter id="afr-liga-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.1" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+      <g filter="url(#afr-liga-glow)">
+        <Ring r={42.8} w={3} stroke="#a855f7" />
+        <Ring r={42.8} w={1} stroke="#fdf4ff" />
+        <g className="afr-spin-slow">
+          <circle cx={C} cy={C} r="49" fill="none" />
+          <Ring r={47.6} w={2} stroke="#e879f9" dash="30 12 5 12" />
+        </g>
+        <circle cx="60" cy="12" r="8.6" fill="#3b0764" stroke="#f0abfc" strokeWidth="1.8" />
+        <path d="M51.6 11C57 6.4 63 6.4 68.4 11M55.4 19.2C53.4 13.8 55.4 8 60 3.6M64.6 19.2C66.6 13.8 64.6 8 60 3.6" fill="none" stroke="#fdf4ff" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+      {([[-72, 55, 0], [76, 55, .6], [138, 53, 1.2], [-132, 53, .3]] as const).map(([deg, rad, delay]) => {
+        const [x, y] = polar(rad, deg);
+        return <Sparkle key={deg} x={x} y={y} s={0.85} fill="#f5d0fe" delay={delay} />;
+      })}
+    </>
+  ),
+
+  /* Loja VPA: borda de moeda de ouro, com serrilha, selo de coração e brilhos. */
+  "loja-moeda": () => (
+    <>
+      <defs>
+        <linearGradient id="afr-coin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff6c2" />
+          <stop offset=".35" stopColor="#f6c94c" />
+          <stop offset=".65" stopColor="#c98a12" />
+          <stop offset="1" stopColor="#ffe48a" />
+        </linearGradient>
+      </defs>
+      <Ring r={45} w={9.6} stroke="url(#afr-coin)" />
+      {Array.from({ length: 56 }, (_, i) => {
+        const [x1, y1] = polar(47.2, (i * 360) / 56);
+        const [x2, y2] = polar(49.8, (i * 360) / 56);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#8a560c" strokeWidth="1.1" />;
+      })}
+      <Ring r={40.8} w={1.3} stroke="#fff3b0" />
+      <Ring r={46.2} w={.8} stroke="#8a560c" />
+      <Ring r={50.2} w={1} stroke="#8a560c" />
+      <Shine r={45} />
+      <circle cx="60" cy="106" r="9" fill="url(#afr-coin)" stroke="#8a560c" strokeWidth="1.2" />
+      <Heart x={60} y={107.5} s={0.78} fill="#6d28d9" stroke="#fff3b0" />
+      {([[-48, 56, 0], [52, 57, .7], [-112, 55, 1.3], [104, 55, .35]] as const).map(([deg, rad, delay]) => {
+        const [x, y] = polar(rad, deg);
+        return <Sparkle key={deg} x={x} y={y} s={0.95} fill="#fde68a" delay={delay} />;
+      })}
+    </>
+  ),
+
+  /* Loja VPA: aro holográfico, com as cores girando. */
+  "loja-holo": () => (
+    <>
+      <g className="afr-spin-slow">
+        <circle cx={C} cy={C} r="51" fill="none" />
+        {["#67e8f9", "#a5b4fc", "#d8b4fe", "#f9a8d4", "#fde68a", "#a7f3d0"].map((color, i) => (
+          <path key={color} d={arcPath(44.4, i * 60, i * 60 + 61)} fill="none" stroke={color} strokeWidth="6.4" />
+        ))}
+        {[0, 1, 2].map((i) => (
+          <path key={i} d={arcPath(49.4, i * 120 + 10, i * 120 + 70)} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.4" strokeLinecap="round" />
+        ))}
+      </g>
+      <Shine r={44.4} />
+      <Ring r={40.8} w={1} stroke="#fff" opacity={.85} />
+      {([[-38, 57, 0, "#a5f3fc"], [64, 56, .5, "#fbcfe8"], [-104, 55, 1, "#fef08a"], [142, 54, 1.5, "#ddd6fe"]] as const).map(([deg, rad, delay, fill]) => {
+        const [x, y] = polar(rad, deg);
+        return <Sparkle key={deg} x={x} y={y} s={1} fill={fill} delay={delay} />;
+      })}
+    </>
+  ),
+
   chama: () => (
     <>
       <Flames id="afr-chama" inner="#e0f2fe" mid="#3b82f6" outer="#7c3aed" from={-140} to={140} count={15} minH={10} maxH={22} />

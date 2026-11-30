@@ -2,6 +2,7 @@
 
 import { actionErrorMessage } from "@/lib/userError";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Check, Frame, ImageIcon, Lock, RotateCcw, Save, Sparkles } from "lucide-react";
 import { Avatar } from "./Avatar";
@@ -9,7 +10,9 @@ import { ProfileBannerArt } from "./ProfileBannerArt";
 import { ProfileHero } from "./ProfileHero";
 import { useToast } from "./Toast";
 import { AVATAR_FRAMES } from "@/lib/avatarFrames";
-import { PROFILE_BANNERS, PROFILE_EFFECTS, isUnlocked, unlockLabel } from "@/lib/cosmetics";
+import { PROFILE_BANNERS, PROFILE_EFFECTS, isBannerId, isEffectId, isStoreUnlock, isUnlocked, unlockLabel } from "@/lib/cosmetics";
+import { isAvatarFrameId } from "@/lib/avatarFrames";
+import { COIN_PATH } from "@/lib/coins";
 import type { Badge } from "@/lib/badges";
 import { saveCosmetics } from "@/app/(app)/perfil/actions";
 
@@ -24,6 +27,7 @@ export function ProfileCustomizer({
   current,
   unlockedLevelIds,
   featuredBadges,
+  preview = null,
 }: {
   fullName: string;
   avatarUrl: string | null;
@@ -32,27 +36,34 @@ export function ProfileCustomizer({
   current: Draft;
   unlockedLevelIds: string[];
   featuredBadges: Badge[];
+  /** Item para já abrir na prévia (sem salvar). */
+  preview?: { kind: keyof Draft; id: string } | null;
 }) {
   const unlocked = useMemo(() => new Set(unlockedLevelIds), [unlockedLevelIds]);
   const [saved, setSaved] = useState<Draft>(current);
-  const [draft, setDraft] = useState<Draft>(current);
-  const [section, setSection] = useState<"frame" | "banner" | "effect">("frame");
+  const [draft, setDraft] = useState<Draft>(() => {
+    const valid = preview && { frame: isAvatarFrameId, banner: isBannerId, effect: isEffectId }[preview.kind](preview.id);
+    return valid ? { ...current, [preview.kind]: preview.id } : current;
+  });
+  const [section, setSection] = useState<"frame" | "banner" | "effect">(preview?.kind ?? "frame");
   const [pending, startTransition] = useTransition();
   const { showToast, showError } = useToast();
 
   const dirty = draft.frame !== saved.frame || draft.banner !== saved.banner || draft.effect !== saved.effect;
   // Dá pra testar qualquer item na prévia; só não dá pra salvar o que está bloqueado.
-  const blocked = (
+  const blockedItems = (
     [
       [draft.frame, saved.frame, AVATAR_FRAMES],
       [draft.banner, saved.banner, PROFILE_BANNERS],
       [draft.effect, saved.effect, PROFILE_EFFECTS],
     ] as [string | null, string | null, readonly Item[]][]
-  ).some(([wanted, equipped, list]) => {
-    if (wanted === null || wanted === equipped) return false;
+  ).flatMap(([wanted, equipped, list]) => {
+    if (wanted === null || wanted === equipped) return [];
     const item = list.find((entry) => entry.id === wanted);
-    return !item || !isUnlocked(item, unlocked);
+    return !item || !isUnlocked(item, unlocked) ? [item] : [];
   });
+  const blocked = blockedItems.length > 0;
+  const fromStore = blockedItems.some((item) => item?.unlock && isStoreUnlock(item.unlock));
 
   function save() {
     startTransition(async () => {
@@ -85,7 +96,7 @@ export function ProfileCustomizer({
           badges={featuredBadges}
           showEmptyBadgeSlots
         />
-        <p className="mt-2 text-xs text-white/45">Toque em qualquer opção pra testar. Itens com cadeado se destravam com conquistas.</p>
+        <p className="mt-2 text-xs text-white/45">Toque em qualquer opção pra testar. Itens com cadeado vêm de conquistas ou da Loja VPA.</p>
       </div>
 
       <div role="tablist" aria-label="O que personalizar" className="sticky top-2 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#140c33]/95 p-1 shadow-lg shadow-black/30">
@@ -149,7 +160,7 @@ export function ProfileCustomizer({
               <button key={item.id} type="button" onClick={() => pick("effect", item.id)} aria-pressed={active} className={`relative rounded-2xl border p-3 text-left transition ${active ? "border-purple-300 bg-purple-400/15 ring-2 ring-purple-300/50" : "border-white/10 bg-white/[0.04] hover:border-white/30"} ${locked ? "opacity-70" : ""}`}>
                 <span className="text-2xl" aria-hidden>{locked ? "🔒" : item.emoji}</span>
                 <p className="mt-1 text-xs font-bold leading-tight text-white">{item.name}</p>
-                <p className="mt-0.5 text-[10px] leading-tight text-white/45">{locked && "unlock" in item && item.unlock ? `Destrava: ${unlockLabel(item.unlock)}` : item.tagline}</p>
+                <p className="mt-0.5 text-[10px] leading-tight text-white/45">{locked && "unlock" in item && item.unlock ? (isStoreUnlock(item.unlock) ? "Na Loja VPA" : `Destrava: ${unlockLabel(item.unlock)}`) : item.tagline}</p>
                 {saved.effect === item.id && <span className="absolute right-2 top-2"><Equipped /></span>}
               </button>
             );
@@ -163,8 +174,10 @@ export function ProfileCustomizer({
       </Section>}
 
       {(dirty || pending) && (
-        <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-300/30 bg-[#1b1040]/95 p-3 shadow-2xl shadow-black/50">
-          <p className="min-w-0 text-xs text-white/70">{blocked ? "Tem item bloqueado na prévia: tire pra poder salvar." : "Você mudou o visual."}</p>
+        <div className="sticky bottom-[calc(7rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-300/30 bg-[#1b1040]/95 p-3 shadow-2xl shadow-black/50">
+          <p className="min-w-0 text-xs text-white/70">
+            {fromStore ? <>Item da loja na prévia. <Link href={COIN_PATH} className="font-bold text-amber-200 underline">Comprar na Loja VPA</Link></> : blocked ? "Tem item bloqueado na prévia: tire pra poder salvar." : "Você mudou o visual."}
+          </p>
           <div className="flex shrink-0 gap-2">
             <button type="button" onClick={() => setDraft(saved)} disabled={pending} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/15 px-3 text-xs font-bold text-white/80 hover:bg-white/10 disabled:opacity-50">
               <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Desfazer

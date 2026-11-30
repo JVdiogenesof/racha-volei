@@ -42,8 +42,8 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           href: COIN_PATH,
           // eslint-disable-next-line @next/next/no-img-element
           icon: <img src="/moeda-vpa-icone.png" alt="" width={26} height={26} />,
-          title: "Moedas VPA",
-          detail: "Saldo, recompensas e extrato",
+          title: "Loja VPA",
+          detail: "Itens, vantagens e suas moedas",
           value: coins === null ? undefined : String(coins),
         }]
       : []),

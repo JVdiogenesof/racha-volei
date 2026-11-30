@@ -34,6 +34,7 @@ const PAGE_TITLES: { prefix: string; title: string; eyebrow: string }[] = [
   { prefix: "/avisos", title: "Avisos", eyebrow: "Central VPA" },
   { prefix: "/historico", title: "Histórico", eyebrow: "Memórias VPA" },
   { prefix: "/evolucao", title: "Minha evolução", eyebrow: "Seu desempenho" },
+  { prefix: "/perfil/moedas", title: "Loja VPA", eyebrow: "Suas moedas" },
   { prefix: "/perfil", title: "Meu perfil", eyebrow: "Identidade VPA" },
   { prefix: "/admin", title: "Administração", eyebrow: "Painel do organizador" },
 ];
@@ -166,7 +167,7 @@ export function HeaderTopBar({
             <MenuLink href="/perfil" icon={UserRound} label="Meu perfil" />
             <MenuLink href="/perfil#cartao-vpa" icon={CircleUserRound} label="Meu cartão VPA" />
             <MenuLink href="/evolucao" icon={TrendingUp} label="Minha evolução" />
-            {coins !== null && <MenuLink href="/perfil/moedas" icon={Coins} label="Moedas VPA e recompensas" />}
+            {coins !== null && <MenuLink href="/perfil/moedas" icon={Coins} label="Loja VPA" />}
             <MenuLink href="/avisos" icon={Bell} label="Avisos e notificações" />
             <button
               type="button"

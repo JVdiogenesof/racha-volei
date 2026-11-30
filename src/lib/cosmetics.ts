@@ -34,6 +34,9 @@ export const PROFILE_BANNERS = [
   { id: "aurora", name: "Aurora Boreal", tagline: "Luzes verdes sobre a montanha", unlock: "destaque-silver" },
   { id: "logo-neon", name: "Logo Neon", tagline: "Logo VPA brilhando no escuro", unlock: "colecao-silver" },
   { id: "logo-dourado", name: "Logo Dourada", tagline: "Logo VPA com raios de ouro", unlock: "torneios-gold" },
+  { id: "loja-liga", name: "Quadra Neon", tagline: "A quadra acesa em roxo", unlock: "loja:banner:loja-liga" },
+  { id: "loja-tesouro", name: "Tesouro VPA", tagline: "Pilhas de moedas de ouro", unlock: "loja:banner:loja-tesouro" },
+  { id: "loja-cortada", name: "Cortada Elétrica", tagline: "Ataque com raio e tudo", unlock: "loja:banner:loja-cortada" },
 ] as const satisfies readonly { id: string; name: string; tagline: string; unlock?: string }[];
 
 export const PROFILE_EFFECTS = [
@@ -55,6 +58,9 @@ export const PROFILE_EFFECTS = [
   { id: "chuva", name: "Chuva de Verão", tagline: "Gotas rápidas e frescas", emoji: "🌧️", unlock: "presenca-bronze" },
   { id: "fogos", name: "Fogos de Artifício", tagline: "Explosões coloridas", emoji: "🎆", unlock: "colecao-bronze" },
   { id: "coroas", name: "Chuva de Coroas", tagline: "Majestade em movimento", emoji: "👑", unlock: "colecao-gold" },
+  { id: "loja-liga", name: "Neon da Liga", tagline: "Borda e faíscas em roxo neon", emoji: "💠", unlock: "loja:effect:loja-liga" },
+  { id: "loja-holofotes", name: "Noite de Holofotes", tagline: "Luzes de arena varrendo o cartão", emoji: "🔦", unlock: "loja:effect:loja-holofotes" },
+  { id: "loja-moedas", name: "Chuva de Moedas VPA", tagline: "Moedas caindo e girando", emoji: "🪙", unlock: "loja:effect:loja-moedas" },
 ] as const satisfies readonly { id: string; name: string; tagline: string; emoji: string; unlock?: string }[];
 
 export type BannerId = (typeof PROFILE_BANNERS)[number]["id"];
@@ -67,6 +73,9 @@ export const isBannerId = (value: unknown): value is BannerId => typeof value ==
 export const isEffectId = (value: unknown): value is EffectId => typeof value === "string" && EFFECT_IDS.has(value);
 
 type Unlockable = { id: string; unlock?: string };
+
+/** Itens da Loja VPA usam "loja:<tipo>:<id>" no lugar do nível de conquista. */
+export const isStoreUnlock = (unlock: string) => unlock.startsWith("loja:");
 
 /** Livre, ou o nível de conquista que destrava já foi alcançado. */
 export function isUnlocked(item: Unlockable, unlockedLevelIds: ReadonlySet<string>) {
@@ -86,6 +95,7 @@ const TIERS: Record<string, string> = { bronze: "Bronze", silver: "Prata", gold:
 
 /** "presenca-silver" → "Presença · Prata" (texto do cadeado). */
 export function unlockLabel(levelId: string) {
+  if (isStoreUnlock(levelId)) return "Loja VPA";
   const [track, tier] = levelId.split("-");
   return `${NAMES[track] ?? track} · ${TIERS[tier] ?? tier}`;
 }

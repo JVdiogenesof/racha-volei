@@ -28,7 +28,7 @@ function DockBar({ children, className }: { children: ReactNode; className: stri
   return (
     <div
       ref={ref}
-      className={`fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-[#171122]/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${className}`}
+      className={`fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-[#171122]/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${className}`}
     >
       {children}
     </div>

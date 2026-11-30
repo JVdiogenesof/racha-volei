@@ -19,7 +19,7 @@ export type CoinSettings = {
 
 export type CoinEntry = {
   id: string;
-  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost";
+  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost" | "store_item";
   amount: number;
   event_id: string | null;
   note: string | null;
@@ -39,6 +39,7 @@ export const COIN_KIND_LABEL: Record<CoinEntry["kind"], string> = {
   adjust: "Ajuste da administração",
   free_racha: "Racha grátis",
   rank_boost: "Bônus no ranking",
+  store_item: "Compra na Loja VPA",
 };
 
 export const COIN_ENTRY_COLUMNS = "id, kind, amount, event_id, note, created_at, voided_at, void_reason, locked";

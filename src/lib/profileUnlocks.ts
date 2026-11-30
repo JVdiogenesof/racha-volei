@@ -3,6 +3,7 @@ import { getActiveCommunity } from "@/lib/community";
 import { getRankingCounts } from "@/lib/rankings";
 import { getBadgeCatalog, getEarnedBadges, badgeStatsFrom } from "@/lib/profileCosmetics";
 import { getUnlockedLevelIds, type AchievementStats } from "@/lib/achievements";
+import { getOwnedStoreUnlocks } from "@/lib/store";
 
 /** Estatísticas que alimentam as conquistas (as mesmas da tela de perfil). */
 export async function loadAchievementStats(profile: { id: string; is_setter: boolean }): Promise<AchievementStats> {
@@ -24,5 +25,10 @@ export async function loadAchievementStats(profile: { id: string; is_setter: boo
 }
 
 export async function loadUnlockedLevelIds(profile: { id: string; is_setter: boolean }): Promise<string[]> {
-  return [...getUnlockedLevelIds(await loadAchievementStats(profile))];
+  // Vale tanto o que as conquistas liberam quanto o que foi comprado na Loja VPA.
+  const [stats, bought] = await Promise.all([
+    loadAchievementStats(profile),
+    createClient().then((supabase) => getOwnedStoreUnlocks(supabase, profile.id)),
+  ]);
+  return [...getUnlockedLevelIds(stats), ...bought];
 }

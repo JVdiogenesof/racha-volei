@@ -52,7 +52,7 @@ export async function CoinRachaOptions({
         cancelBoostAction={cancelBoost}
       />
       <Link href={COIN_PATH} className="block text-right text-[11px] font-semibold text-amber-200/80 hover:underline">
-        Ver minhas moedas e recompensas
+        Abrir a Loja VPA
       </Link>
     </div>
   );
