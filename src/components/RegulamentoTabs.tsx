@@ -91,8 +91,8 @@ const TOPICS: Topic[] = [
         title: "Remoção e retorno",
         points: [
           "A remoção por ausência é organizacional, não é punição. Quem sai pode pedir retorno pela lista de reserva, nos mesmos critérios de quem entra pela primeira vez.",
-          "Quem é removido(a) tem a pontuação do Índice zerada e perde a vaga já garantida no Torneio Oficial, que é redistribuída pelo ranking.",
-          "Não há vaga garantida nem recuperação da pontuação anterior.",
+          "Quem é removido(a) por faltas continua no ranking do Índice VPA, caindo pela presença, mas perde a vaga já garantida no Torneio Oficial, que é redistribuída pelo ranking.",
+          "Não há vaga garantida na volta.",
         ],
       },
       {
@@ -134,7 +134,7 @@ const TOPICS: Topic[] = [
           "Saldo de pontos: margem média dos seus jogos com placar, entre pontos feitos e sofridos. Aproveitamento: percentual de vitórias. Presença: quanto você esteve nos rachas da janela.",
           "Com poucos jogos, aproveitamento e saldo ficam mais perto de 50, para uma boa sequência curta não valer como campanha sólida.",
           "Bônus de evolução de até 10 pontos para quem voltou a jogar e melhorou o aproveitamento dos 4 rachas mais recentes em relação aos anteriores.",
-          "É preciso ao menos 2 participações para aparecer no ranking.",
+          "Para sair de “em classificação” são precisos 2 rachas no VPA, somando todos. Depois disso ninguém volta para a classificação: quem para de jogar desce no ranking pela presença.",
         ],
       },
       {

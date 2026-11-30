@@ -9,6 +9,11 @@ import { countsTowardIndexResults, usesNewRankingRules } from "./matchRankingEli
 // responder à fase atual de cada jogador, sem apagar completamente a história.
 export const SEASON_START_MONTH = "2026-09";
 export const ROLLING_INDEX_EVENT_COUNT = 8;
+/**
+ * Rachas jogados no VPA, ao todo, para sair de "em classificação". Quem já
+ * completou isso não volta para a classificação, mesmo sem jogar há tempos:
+ * só desce pela presença.
+ */
 export const INDEX_MIN_EVENTS = 2;
 const RECENT_EVENT_COUNT = 4;
 const RECENT_EVENT_WEIGHT = 2.5;
@@ -98,10 +103,11 @@ function adjustedForm(events: EventRow[], records: Map<string, Map<string, Event
   return confidence * percentage + (1 - confidence) * INDEX_BASE_PERCENTAGE;
 }
 
-function buildScores(events: EventRow[], records: Map<string, Map<string, EventPlayerRecord>>) {
-  // Só quem aparece nos rachas desta janela: os registros guardam um racha a mais
-  // (usado para recriar a tabela de antes), e quem só esteve nele não entra aqui.
-  const playerIds = new Set<string>();
+function buildScores(events: EventRow[], records: Map<string, Map<string, EventPlayerRecord>>, careerEvents: Map<string, number>) {
+  // Quem aparece nos rachas desta janela, mais quem já saiu da classificação e
+  // não jogou nenhum deles. Os registros guardam um racha a mais (usado para
+  // recriar a tabela de antes), e quem só esteve nele não entra por ele.
+  const playerIds = new Set<string>([...careerEvents].filter(([, total]) => total >= INDEX_MIN_EVENTS).map(([profileId]) => profileId));
   for (const event of events) {
     for (const profileId of records.get(event.id)?.keys() ?? []) playerIds.add(profileId);
   }
@@ -184,7 +190,7 @@ function buildScores(events: EventRow[], records: Map<string, Map<string, EventP
       pointsDiff: pointsFor - pointsAgainst,
       progressBonus,
       averageIndex: roundOne(Math.min(100, baseIndex + progressBonus)),
-      eligible: eventsPlayed >= INDEX_MIN_EVENTS,
+      eligible: (careerEvents.get(profileId) ?? 0) >= INDEX_MIN_EVENTS,
       performanceScore: roundOne(adjustedPerformance),
       attendanceScore: roundOne(attendancePercentage),
       pointBalanceScore: roundOne(adjustedPointBalance),
@@ -236,7 +242,7 @@ export async function getSeasonRanking(
   // matchRankingEligibility) -- os dois continuam contando presença normalmente.
   const matchRankedEventIds = new Set(fetchedEvents.filter(countsTowardIndexResults).map((event) => event.id));
   // Consultas independentes entre si (só dependem dos ids dos rachas): rodam juntas.
-  const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }, { data: adjustmentRows, error: adjustmentError }] = await Promise.all([
+  const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }, { data: adjustmentRows, error: adjustmentError }, { data: careerRows, error: careerError }] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, eventIds),
     supabase
       .from("match_wins")
@@ -254,9 +260,12 @@ export async function getSeasonRanking(
       .eq("community", community)
       .in("event_id", eventIds)
       .in("metric", ["wins", "losses", "attendance"]),
+    // Rachas jogados desde o começo do VPA (contados no banco).
+    supabase.rpc("ranking_career_events", { p_community: community }),
   ]);
   if (matchError) throw new Error(matchError.message);
   if (scoreError) throw new Error(scoreError.message);
+  if (careerError) throw new Error(careerError.message);
 
   const teamIds = [...new Set((matchRows ?? []).flatMap((match) => [match.team_id, match.loser_team_id].filter((id): id is string => Boolean(id))))];
   const { data: memberRows, error: membersError } = teamIds.length
@@ -349,8 +358,12 @@ export async function getSeasonRanking(
     if (delta !== 0) recordFor(records, eventId, profileId).present = delta > 0;
   }
 
-  const currentScores = buildScores(events, records);
-  const previousScores = previousEvents.length ? buildScores(previousEvents, records) : new Map<string, ScoreDraft>();
+  const career = (careerRows ?? []) as { profile_id: string; total: number; before_latest: number }[];
+  const currentScores = buildScores(events, records, new Map(career.map((row) => [row.profile_id, row.total])));
+  // A tabela de antes usa a contagem sem o último racha.
+  const previousScores = previousEvents.length
+    ? buildScores(previousEvents, records, new Map(career.map((row) => [row.profile_id, row.before_latest])))
+    : new Map<string, ScoreDraft>();
   const currentPositions = positionsFor(currentScores);
   const previousPositions = positionsFor(previousScores);
   const result = new Map<string, SeasonPlayerScore>();

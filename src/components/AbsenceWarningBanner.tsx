@@ -29,7 +29,7 @@ export function AbsenceWarningBanner({ streak }: { streak: number }) {
           </h3>
           <p className="mt-0.5 text-xs leading-relaxed text-white/70">
             Já são <strong className="font-bold text-white">{streak} fins de semana seguidos</strong> sem participar de nenhum racha. No {ATTENDANCE_REMOVE_THRESHOLD}º fim de semana
-            sem vir o acesso é removido automaticamente, junto com sua pontuação no Índice e vaga de torneio.
+            sem vir o acesso é removido automaticamente, junto com a vaga de torneio.
           </p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-sm font-black tabular-nums ${tone.chip}`}>

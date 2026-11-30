@@ -83,9 +83,9 @@ export async function getAbsenceStreaks(
 
 /**
  * Roda depois que um racha é finalizado: alerta quem acumulou 4 faltas
- * seguidas e remove quem chegou a 6 -- perdendo a vaga de torneio reservada
- * (o Índice e Torneios VPA já ignoram quem não está "approved", então a
- * pontuação e a vaga somem sozinhas das telas assim que o status muda).
+ * seguidas e remove quem chegou a 6 -- perdendo a vaga de torneio reservada.
+ * Quem foi removido por faltas continua na tela de Ranking (desce pela presença);
+ * Torneios VPA, Copa e Início só consideram quem está "approved".
  */
 export async function applyAttendancePolicy(supabase: SupabaseClient, community: Community) {
   const streaks = await getAbsenceStreaks(supabase, community);

@@ -130,7 +130,7 @@ export function RankingTabs({
               <p className="rounded-lg border border-purple-300/15 bg-purple-400/[0.07] px-2.5 py-2">
                 <strong className="text-purple-200">Os 4 rachas mais recentes valem 2,5x</strong> os mais antigos. Por isso dá pra ter mais vitórias no total e mesmo assim ficar atrás: o que conta mais é como você está agora, e faltar num racha recente pesa bem mais do que num antigo.
               </p>
-              <p>Melhorar de forma de verdade rende até 10 pontos de bônus. Precisa de 2 participações pra entrar na classificação. Em empate, vale o saldo de pontos, depois o aproveitamento, depois a presença. Estes pesos valem a partir do primeiro racha de dezembro/2026 (antes eram 55% aproveitamento, 35% presença e 10% saldo); os rachas anteriores continuam como foram registrados.</p>
+              <p>Melhorar de forma de verdade rende até 10 pontos de bônus. Fica em classificação só quem ainda não jogou 2 rachas no VPA ao todo; depois disso não volta, e quem para de jogar desce pela presença. Em empate, vale o saldo de pontos, depois o aproveitamento, depois a presença. Estes pesos valem a partir do primeiro racha de dezembro/2026 (antes eram 55% aproveitamento, 35% presença e 10% saldo); os rachas anteriores continuam como foram registrados.</p>
             </div>
           ) : (
             <p>{activeConfig.description}</p>

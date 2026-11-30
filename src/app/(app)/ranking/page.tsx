@@ -21,7 +21,12 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const isSeasonView = !monthKey;
 
   const [{ data: profiles }, { data: monthEvents }, counts, seasonScores, { data: reservedPlayers }, boosts] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, avatar_url, avatar_frame").eq("status", "approved").contains("communities", [community]),
+    // Quem foi removido por faltas continua no ranking (desce pela presença).
+    supabase
+      .from("profiles")
+      .select("id, full_name, avatar_url, avatar_frame")
+      .or("status.eq.approved,and(status.eq.removed,absence_removed_at.not.is.null)")
+      .contains("communities", [community]),
     supabase.from("events").select("date").eq("community", community).order("date", { ascending: false }),
     getRankingCounts(supabase, community, monthKey),
     isSeasonView ? getSeasonRanking(supabase, community) : Promise.resolve(null),
