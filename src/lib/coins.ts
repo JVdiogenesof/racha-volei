@@ -1,0 +1,72 @@
+/**
+ * Moeda VPA. As regras que criam, gastam e devolvem moedas ficam no banco
+ * (supabase/migrations/20261129230000_moeda_vpa.sql); aqui só se lê e se mostra.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export const COIN_PATH = "/perfil/moedas";
+
+export type CoinSettings = {
+  presence: number;
+  champion: number;
+  mvp: number;
+  survey: number;
+  free_racha_cost: number;
+  boost_cost: number;
+  boost_percent: number;
+  boost_monthly_limit: number;
+};
+
+export type CoinEntry = {
+  id: string;
+  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost";
+  amount: number;
+  event_id: string | null;
+  note: string | null;
+  created_at: string;
+  voided_at: string | null;
+  void_reason: string | null;
+};
+
+export const COIN_KIND_LABEL: Record<CoinEntry["kind"], string> = {
+  presence: "Jogou o racha",
+  champion: "Campeão do racha",
+  mvp: "MVP do racha",
+  survey: "Pesquisa dos times",
+  copa_champion: "Campeão da Copa VPA",
+  adjust: "Ajuste da administração",
+  free_racha: "Racha grátis",
+  rank_boost: "Bônus no ranking",
+};
+
+export const COIN_ENTRY_COLUMNS = "id, kind, amount, event_id, note, created_at, voided_at, void_reason";
+
+/** Saldo atual; null se não der para ler (o cabeçalho simplesmente não mostra). */
+export async function getCoinBalance(supabase: SupabaseClient, profileId: string): Promise<number | null> {
+  const { data, error } = await supabase.rpc("coin_balance", { p_profile_id: profileId });
+  return error ? null : Number(data ?? 0);
+}
+
+export async function getCoinSettings(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from("coin_settings")
+    .select("presence, champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as CoinSettings;
+}
+
+/** Quem está com o bônus de ranking valendo agora → percentual. */
+export async function getActiveBoosts(supabase: SupabaseClient) {
+  const { data, error } = await supabase.rpc("active_rank_boosts");
+  if (error) return new Map<string, number>();
+  return new Map(((data ?? []) as { profile_id: string; percent: number }[]).map((row) => [row.profile_id, row.percent]));
+}
+
+/**
+ * Índice com o bônus aplicado, só para MOSTRAR o ranking. Vaga de copa, seleção
+ * do mês e sorteios continuam usando o índice sem bônus.
+ */
+export function boostedIndex(index: number, percent: number | undefined) {
+  return percent ? Math.round(index * (1 + percent / 100) * 10) / 10 : index;
+}

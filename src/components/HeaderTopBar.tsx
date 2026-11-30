@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronDown,
   CircleUserRound,
+  Coins,
   Download,
   LogOut,
   ShieldCheck,
@@ -60,6 +61,7 @@ export function HeaderTopBar({
   isOrganizer,
   isVisitor = false,
   attendanceStatus,
+  coins = null,
   signOutAction,
   navigation,
   bell,
@@ -75,6 +77,8 @@ export function HeaderTopBar({
   isOrganizer: boolean;
   isVisitor?: boolean;
   attendanceStatus: string | null;
+  /** Saldo de Moedas VPA; null esconde (visitante ou falha na leitura). */
+  coins?: number | null;
   signOutAction?: () => Promise<void>;
   /** Menu principal em telas grandes. */
   navigation: ReactNode;
@@ -162,6 +166,7 @@ export function HeaderTopBar({
             <MenuLink href="/perfil" icon={UserRound} label="Meu perfil" />
             <MenuLink href="/perfil#cartao-vpa" icon={CircleUserRound} label="Meu cartão VPA" />
             <MenuLink href="/evolucao" icon={TrendingUp} label="Minha evolução" />
+            {coins !== null && <MenuLink href="/perfil/moedas" icon={Coins} label="Moedas VPA e recompensas" />}
             <MenuLink href="/avisos" icon={Bell} label="Avisos e notificações" />
             <button
               type="button"
@@ -187,6 +192,18 @@ export function HeaderTopBar({
 
       {navigation}
       <span className="hidden flex-1 lg:block" />
+
+      {coins !== null && (
+        <Link
+          href="/perfil/moedas"
+          aria-label={`Seu saldo: ${coins} Moedas VPA`}
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-amber-300/35 bg-black/30 py-1 pl-1 pr-3 transition hover:bg-black/45 active:scale-[0.97]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/moeda-vpa-icone.png" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+          <span className="text-sm font-black tabular-nums text-amber-200">{coins}</span>
+        </Link>
+      )}
 
       {bell}
 

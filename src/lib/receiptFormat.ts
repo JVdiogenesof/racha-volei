@@ -5,6 +5,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   balance: "Saldo do app",
   cash: "Pago à organização",
   exempt: "Isento",
+  coin: "Moedas VPA (racha grátis)",
 };
 
 export function money(value: number | null | undefined) {

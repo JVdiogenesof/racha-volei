@@ -25,6 +25,7 @@ import { HomeCommunityTabs } from "@/components/HomeCommunityTabs";
 import { birthdaysThisMonth } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
+import { boostedIndex, getActiveBoosts } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { TeamSurveyHomeCard } from "@/components/TeamSurveyGate";
@@ -294,10 +295,11 @@ export default async function HomePage() {
   // Mesma base do Ranking: entra quem é aprovado na comunidade e já atingiu
   // o mínimo de participações na janela viva do Índice VPA.
   const approvedIds = new Set((birthdayProfiles ?? []).map((item) => item.id));
+  const rankBoosts = seasonScores ? await getActiveBoosts(supabase) : new Map<string, number>();
   const rankedSeason = seasonScores
     ? [...seasonScores.values()]
         .filter((item) => item.eligible && approvedIds.has(item.profileId))
-        .sort((a, b) => b.averageIndex - a.averageIndex || b.totalWins - a.totalWins)
+        .sort((a, b) => boostedIndex(b.averageIndex, rankBoosts.get(b.profileId)) - boostedIndex(a.averageIndex, rankBoosts.get(a.profileId)) || b.totalWins - a.totalWins)
     : [];
   const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
   const myPosition = myRankIndex >= 0 ? myRankIndex + 1 : null;

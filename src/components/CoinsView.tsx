@@ -1,0 +1,189 @@
+import Link from "next/link";
+import { CalendarCheck, Crown, Gift, Medal, Scale, Star, TrendingUp, type LucideIcon } from "lucide-react";
+import { COIN_KIND_LABEL, type CoinEntry, type CoinSettings } from "@/lib/coins";
+import { ConfirmActionButton } from "./ConfirmActionButton";
+
+export type CoinRacha = {
+  id: string;
+  label: string;
+  /** Já resgatado com moedas, ou já pago de outro jeito. */
+  state: "disponivel" | "resgatado" | "pago";
+};
+
+export type CoinBoost = {
+  next: { id: string; label: string } | null;
+  activeOnNext: boolean;
+  usedThisMonth: number;
+  /** Bônus valendo agora no ranking. */
+  inEffect: boolean;
+};
+
+type Action = (formData: FormData) => Promise<string | void>;
+
+const coins = (value: number) => `${value} moeda${Math.abs(value) === 1 ? "" : "s"}`;
+const button = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-black disabled:opacity-60";
+
+export function CoinImage({ size, className = "" }: { size: number; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={size <= 48 ? "/moeda-vpa-icone.png" : "/moeda-vpa.png"} alt="" width={size} height={size} className={className} />;
+}
+
+export function CoinsView({
+  balance,
+  settings,
+  rachas,
+  boost,
+  entries,
+  redeemAction,
+  activateAction,
+  cancelBoostAction,
+}: {
+  balance: number;
+  settings: CoinSettings;
+  rachas: CoinRacha[];
+  boost: CoinBoost;
+  entries: (CoinEntry & { eventLabel: string | null })[];
+  redeemAction: Action;
+  activateAction: Action;
+  cancelBoostAction: Action;
+}) {
+  const missingRacha = Math.max(0, settings.free_racha_cost - balance);
+  const missingBoost = Math.max(0, settings.boost_cost - balance);
+  const monthFull = boost.usedThisMonth >= settings.boost_monthly_limit;
+  const earn: [LucideIcon, string, number][] = [
+    [CalendarCheck, "Jogar um racha", settings.presence],
+    [Crown, "Ser campeão de um racha com torneio", settings.champion],
+    [Star, "Ser MVP do racha", settings.mvp],
+    [Scale, "Responder a pesquisa dos times (uma vez)", settings.survey],
+  ];
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <section className="flex items-center gap-4 overflow-hidden rounded-3xl border border-amber-300/30 bg-gradient-to-br from-[#4b2aa8] via-[#2a1470] to-[#160b3a] p-5">
+        <CoinImage size={112} className="h-24 w-24 shrink-0 drop-shadow-[0_8px_24px_rgba(246,211,106,0.35)] sm:h-28 sm:w-28" />
+        <div className="min-w-0">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-200">Seu saldo</p>
+          <p className="text-5xl font-black leading-none tabular-nums text-white">{balance}</p>
+          <p className="mt-1 text-sm font-semibold text-white/70">Moedas VPA</p>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-bold text-white">Recompensas</h2>
+
+        <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200"><Gift className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-black text-white">Racha grátis</h3>
+              <p className="text-xs leading-relaxed text-white/55">
+                Não garante vaga: vale a mesma lista, lote e fila de sempre. Desistindo no prazo, as moedas voltam; faltando, não. Quem usa não ganha as moedas de presença desse racha.
+              </p>
+            </div>
+            <span className="shrink-0 text-sm font-black text-amber-200">{settings.free_racha_cost}</span>
+          </div>
+          {missingRacha > 0 && <p className="mt-3 rounded-lg bg-white/5 px-3 py-2 text-xs font-semibold text-white/65">Faltam {coins(missingRacha)} para resgatar.</p>}
+          {rachas.length ? (
+            <ul className="mt-3 space-y-2">
+              {rachas.map((racha) => (
+                <li key={racha.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 px-3 py-2">
+                  <Link href={`/racha/${racha.id}/confirmar`} className="min-w-0 flex-1 text-sm font-bold text-white hover:underline">{racha.label}</Link>
+                  {racha.state === "disponivel" ? (
+                    missingRacha === 0 && (
+                      <ConfirmActionButton action={redeemAction} fields={{ eventId: racha.id }} confirmMessage={`Usar ${settings.free_racha_cost} moedas e confirmar sua vaga no racha de ${racha.label}?`} successMessage="Racha grátis resgatado!" className={`${button} bg-emerald-400 text-emerald-950`}>
+                        Resgatar
+                      </ConfirmActionButton>
+                    )
+                  ) : (
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">{racha.state === "resgatado" ? "Resgatado com moedas" : "Já está pago"}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-xs text-white/45">Nenhum racha aberto para resgate agora.</p>
+          )}
+        </article>
+
+        <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fuchsia-400/15 text-fuchsia-200"><TrendingUp className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-black text-white">Bônus de +{settings.boost_percent}% no ranking</h3>
+              <p className="text-xs leading-relaxed text-white/55">
+                Ative antes do racha; só vale se você jogar (senão as moedas voltam) e dura até o racha seguinte. Máximo de {settings.boost_monthly_limit} por mês. Não conta para vaga de Copa nem para a Seleção do Mês.
+              </p>
+            </div>
+            <span className="shrink-0 text-sm font-black text-amber-200">{settings.boost_cost}</span>
+          </div>
+          {boost.inEffect && <p className="mt-3 rounded-lg bg-fuchsia-500/15 px-3 py-2 text-xs font-bold text-fuchsia-100">Seu bônus está valendo no ranking agora.</p>}
+          {boost.next ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 px-3 py-2">
+              <p className="min-w-0 flex-1 text-sm font-bold text-white">Próximo: {boost.next.label}</p>
+              {boost.activeOnNext ? (
+                <>
+                  <span className="rounded-full bg-fuchsia-500/20 px-2.5 py-1 text-[11px] font-bold text-fuchsia-100">Ativado</span>
+                  <ConfirmActionButton action={cancelBoostAction} fields={{ eventId: boost.next.id }} confirmMessage="Cancelar o bônus e receber as moedas de volta?" successMessage="Bônus cancelado." className={`${button} border border-white/15 text-white/75`}>
+                    Cancelar
+                  </ConfirmActionButton>
+                </>
+              ) : monthFull ? (
+                <span className="text-xs font-semibold text-white/55">Limite do mês usado</span>
+              ) : missingBoost > 0 ? (
+                <span className="text-xs font-semibold text-white/55">Faltam {coins(missingBoost)}</span>
+              ) : (
+                <ConfirmActionButton action={activateAction} fields={{}} confirmMessage={`Usar ${settings.boost_cost} moedas e ativar o bônus para o racha de ${boost.next.label}?`} successMessage="Bônus ativado!" className={`${button} bg-fuchsia-400 text-fuchsia-950`}>
+                  Ativar
+                </ConfirmActionButton>
+              )}
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-white/45">Quando o próximo racha do ranking for criado, o bônus pode ser ativado aqui.</p>
+          )}
+        </article>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 p-4">
+        <h2 className="flex items-center gap-2 text-base font-bold text-white"><Medal className="h-4 w-4 text-amber-300" /> Como ganhar</h2>
+        <ul className="mt-2.5 divide-y divide-white/5">
+          {earn.map(([Icon, label, value]) => (
+            <li key={label} className="flex items-center gap-2.5 py-2">
+              <Icon className="h-4 w-4 shrink-0 text-purple-300" />
+              <span className="min-w-0 flex-1 text-sm text-white/80">{label}</span>
+              <span className="text-sm font-black tabular-nums text-amber-200">+{value}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[11px] leading-relaxed text-white/45">
+          As moedas entram sozinhas quando o racha é encerrado. Não podem ser compradas, transferidas ou trocadas por dinheiro.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="text-base font-bold text-white">Extrato</h2>
+        {entries.length ? (
+          <ul className="mt-2 divide-y divide-white/5 rounded-2xl border border-white/10">
+            {entries.map((entry) => (
+              <li key={entry.id} className={`flex items-center gap-3 px-3 py-2.5 ${entry.voided_at ? "opacity-55" : ""}`}>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm font-semibold text-white ${entry.voided_at ? "line-through" : ""}`}>
+                    {COIN_KIND_LABEL[entry.kind]}{entry.eventLabel ? ` · ${entry.eventLabel}` : ""}
+                  </span>
+                  <span className="block text-[11px] text-white/45">
+                    {new Date(entry.created_at).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })}
+                    {entry.voided_at ? ` · ${entry.void_reason ?? "Desfeito"}` : entry.note ? ` · ${entry.note}` : ""}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-sm font-black tabular-nums ${entry.voided_at ? "text-white/45 line-through" : entry.amount > 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                  {entry.amount > 0 ? "+" : ""}{entry.amount}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 rounded-2xl border border-white/10 p-4 text-sm text-white/55">Suas moedas vão aparecer aqui depois do próximo racha.</p>
+        )}
+      </section>
+    </div>
+  );
+}

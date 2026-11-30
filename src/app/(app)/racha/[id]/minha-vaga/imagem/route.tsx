@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   ];
   if (paid) {
     rows.push(["Forma", payment?.payment_source ? SOURCE_LABEL[payment.payment_source] ?? payment.payment_source : "—"]);
-    if (payment?.payment_source !== "exempt") rows.push(["Valor", money(payment?.amount != null ? Number(payment.amount) : null)]);
+    if (payment?.payment_source !== "exempt" && payment?.payment_source !== "coin") rows.push(["Valor", money(payment?.amount != null ? Number(payment.amount) : null)]);
     rows.push(["Pago em", dateTime(payment?.paid_at)]);
     if (code) rows.push(["Código", code]);
   } else {

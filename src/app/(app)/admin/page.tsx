@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Medal, BarChart3, Bell, CalendarPlus, ChevronRight, Clock, MapPin, Phone, Shirt, Users, WalletCards, UserRoundX, Scale, type LucideIcon } from "lucide-react";
+import { Award, Medal, BarChart3, Bell, CalendarPlus, ChevronRight, Clock, MapPin, Phone, Shirt, Users, WalletCards, UserRoundX, Scale, Coins, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
@@ -56,6 +56,7 @@ export default async function AdminPainelPage() {
     { href: "/admin/financas", icon: WalletCards, title: "Finanças", detail: "Caixa e saldos", area: "admin" },
     { href: "/admin/atividade", icon: UserRoundX, title: "Atividade", detail: "Presenças e tempo sem ir", area: "admin" },
     { href: "/admin/medalhas", icon: Medal, title: "Medalhas", detail: "Entregar troféus de torneios e eventos", area: "admin" },
+    { href: "/admin/moedas", icon: Coins, title: "Moedas VPA", detail: "Saldos e ajustes", area: "admin" },
     { href: "/admin/pesquisa", icon: Scale, title: "Pesquisa dos times", detail: "Quem já respondeu", area: "admin" },
     { href: "/admin/resumo", icon: BarChart3, title: "Resumo mensal", detail: "Artes prontas pra postar", area: "arts" },
   ];

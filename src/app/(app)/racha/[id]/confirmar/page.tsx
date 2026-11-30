@@ -485,6 +485,9 @@ export default async function ConfirmarPresencaPage({
             {myPayment?.paid && myPayment.payment_source === "exempt" && (
               <p className="mt-1 text-xs text-emerald-100/75">Você é isento de pagamento.</p>
             )}
+            {myPayment?.paid && myPayment.payment_source === "coin" && (
+              <p className="mt-1 text-xs text-amber-100">Racha grátis com Moedas VPA. Desistindo no prazo, as moedas voltam para o seu saldo.</p>
+            )}
             {!myPayment?.paid && (
               <p className="mt-1 text-xs text-emerald-100/75">
                 {myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento.
@@ -915,7 +918,7 @@ export default async function ConfirmarPresencaPage({
                         {profile.is_organizer && (
                           <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${hasPaid ? "border-green-400/25 bg-green-500/10 text-green-300" : hasGuaranteedSpot ? "border-amber-300/25 bg-amber-400/10 text-amber-200" : "border-white/10 bg-white/5 text-white/55"}`}>
                             {hasPaid
-                              ? paymentSource === "balance" ? "PAGO · SALDO" : paymentSource === "exempt" ? "ISENTO" : "PAGO"
+                              ? paymentSource === "balance" ? "PAGO · SALDO" : paymentSource === "coin" ? "RACHA GRÁTIS" : paymentSource === "exempt" ? "ISENTO" : "PAGO"
                               : hasGuaranteedSpot ? "VAGA GARANTIDA · FALTA PAGAR" : "CONFIRMADO · PAGAMENTO PENDENTE"}
                           </span>
                         )}

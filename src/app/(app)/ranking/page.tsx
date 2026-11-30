@@ -2,6 +2,7 @@ import { CalendarRange, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getRankingCounts, TOURNAMENT_QUALIFYING_SLOTS, TOURNAMENT_QUALIFYING_LABEL } from "@/lib/rankings";
+import { boostedIndex, getActiveBoosts } from "@/lib/coins";
 import { formatPointsDiff, getSeasonRanking, INDEX_MIN_EVENTS, ROLLING_INDEX_EVENT_COUNT, SEASON_START_MONTH } from "@/lib/seasonRanking";
 import { type RankingEntry } from "@/components/Leaderboard";
 import { RankingTabs } from "@/components/RankingTabs";
@@ -19,7 +20,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const monthKey = requestedMonth && requestedMonth !== "season" ? normalizeMonthKey(requestedMonth) : undefined;
   const isSeasonView = !monthKey;
 
-  const [{ data: profiles }, { data: monthEvents }, counts, seasonScores, { data: reservedPlayers }] = await Promise.all([
+  const [{ data: profiles }, { data: monthEvents }, counts, seasonScores, { data: reservedPlayers }, boosts] = await Promise.all([
     supabase.from("profiles").select("id, full_name, avatar_url, avatar_frame").eq("status", "approved").contains("communities", [community]),
     supabase.from("events").select("date").eq("community", community).order("date", { ascending: false }),
     getRankingCounts(supabase, community, monthKey),
@@ -27,6 +28,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     // Quem já garantiu vaga via pré-torneio (passado ou futuro) aparece
     // "classificado" no Índice VPA mesmo se a nota não alcançar o corte.
     supabase.from("tournament_reserved_players").select("profile_id").eq("community", community),
+    isSeasonView ? getActiveBoosts(supabase) : Promise.resolve(new Map<string, number>()),
   ]);
   const guaranteedIds = new Set((reservedPlayers ?? []).map((row) => row.profile_id));
 
@@ -63,10 +65,13 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
           const profile = profileById.get(profileId);
           if (!profile) return [];
           const hasScores = season.pointsFor + season.pointsAgainst > 0;
+          const boost = season.eligible ? boosts.get(profileId) : undefined;
+          const shownIndex = boostedIndex(season.averageIndex, boost);
           // Ordem pensada pro pódio, que mostra só as duas primeiras: V-D e
           // saldo são justamente o que gerava dúvida ("por que ele passou?").
           const stats = season.eligible
             ? [
+                ...(boost ? [{ label: "bônus", value: `+${boost}%`, tone: "good" as const }] : []),
                 { label: "V-D", value: `${season.totalWins}-${season.totalLosses}` },
                 ...(hasScores
                   ? [{
@@ -81,11 +86,11 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             : undefined;
           return [{
             profileId,
-            count: season.averageIndex,
+            count: shownIndex,
             fullName: profile.full_name,
             avatarUrl: profile.avatar_url,
           avatarFrame: profile.avatar_frame,
-            displayValue: season.eligible ? `${season.averageIndex.toFixed(1)} pts` : "Em classificação",
+            displayValue: season.eligible ? `${shownIndex.toFixed(1)} pts` : "Em classificação",
             detail: season.eligible ? undefined : `${season.eventsPlayed}/${INDEX_MIN_EVENTS} rachas para classificação`,
             stats,
             breakdown: season.eligible
@@ -164,6 +169,11 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
           </button>
         </form>
       </div>
+      {boosts.size > 0 && (
+        <p className="rounded-xl border border-fuchsia-300/25 bg-fuchsia-400/10 px-3 py-2 text-xs text-fuchsia-100">
+          Quem está com o selo &ldquo;bônus&rdquo; usou Moedas VPA. O bônus aparece no ranking, mas não conta para vaga de Copa nem para a Seleção do Mês.
+        </p>
+      )}
       <RankingTabs
         currentProfileId={currentProfile.id}
         eyebrow={`Quadra · ${isSeasonView ? `${ROLLING_INDEX_EVENT_COUNT} rachas` : formatMonthLabel(monthKey!)}`}

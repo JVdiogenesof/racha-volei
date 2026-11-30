@@ -40,7 +40,7 @@ export function PaymentReceiptCard({
   ];
   if (paid) {
     rows.push(["Forma", source ?? "—"]);
-    if (payment?.payment_source !== "exempt") rows.push(["Valor", money(payment?.amount)]);
+    if (payment?.payment_source !== "exempt" && payment?.payment_source !== "coin") rows.push(["Valor", money(payment?.amount)]);
     rows.push(["Pago em", dateTime(payment?.paid_at)]);
     if (orderId) rows.push(["Código", orderId]);
   } else {

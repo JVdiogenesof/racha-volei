@@ -6,6 +6,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import type { AppChromeData } from "@/lib/appChromeData";
 import { createClient } from "@/lib/supabase/server";
 import { getHeaderLook } from "@/lib/profileCosmetics";
+import { getCoinBalance } from "@/lib/coins";
 
 type NavProfile = {
   id: string;
@@ -27,9 +28,10 @@ export async function NavBar({
   chromeData: Promise<AppChromeData>;
 }) {
   const supabase = await createClient();
-  const [{ newAvisosCount, upcomingEvents, attendanceByEvent, notifications }, look] = await Promise.all([
+  const [{ newAvisosCount, upcomingEvents, attendanceByEvent, notifications }, look, coins] = await Promise.all([
     chromeData,
     profile.status === "approved" ? getHeaderLook(supabase, profile.id).catch(() => ({ banner: null, medals: [] })) : Promise.resolve({ banner: null, medals: [] }),
+    profile.status === "approved" ? getCoinBalance(supabase, profile.id).catch(() => null) : Promise.resolve(null),
   ]);
 
   const respondedIds = new Set(attendanceByEvent.keys());
@@ -56,6 +58,7 @@ export async function NavBar({
             isOrganizer={profile.is_organizer}
             isVisitor={profile.status !== "approved"}
             attendanceStatus={attendanceStatus}
+            coins={coins}
             signOutAction={signOut}
             navigation={<DesktopNav badgeByHref={badgeByHref} isOrganizer={profile.is_organizer} />}
             bell={profile.status === "approved" ? <NotificationBell items={notifications} /> : null}

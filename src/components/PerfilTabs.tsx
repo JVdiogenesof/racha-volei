@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, IdCard, SlidersHorizontal, Bell } from "lucide-react";
+import { LayoutDashboard, IdCard, SlidersHorizontal, Bell, Coins } from "lucide-react";
 
 const TABS = [
   { href: "/perfil", label: "Visão geral", icon: LayoutDashboard },
+  { href: "/perfil/moedas", label: "Moedas VPA", icon: Coins },
   { href: "/perfil/dados", label: "Dados pessoais", icon: IdCard },
   { href: "/perfil/autoavaliacao", label: "Autoavaliação", icon: SlidersHorizontal },
   { href: "/perfil/notificacoes", label: "Notificações", icon: Bell },
