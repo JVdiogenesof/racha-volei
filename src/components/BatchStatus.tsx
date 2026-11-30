@@ -22,6 +22,8 @@ type Props = {
   /** Levantadores já confirmados: o Lote 1 guarda vagas para eles. */
   setterCount?: number;
   compact?: boolean;
+  /** Uma linha só: em que lote está e quando abre o próximo. */
+  brief?: boolean;
 };
 
 /**
@@ -37,6 +39,7 @@ export function BatchStatus({
   confirmedCount: initialConfirmedCount,
   setterCount: initialSetterCount = 0,
   compact = false,
+  brief = false,
 }: Props) {
   const live = useLiveSpots(eventId ?? null);
   const maxPlayers = live?.capacity ?? initialMaxPlayers;
@@ -118,6 +121,24 @@ export function BatchStatus({
             ? `${lote2}${setterNote}`
             : `Próximo: Lote 2 — ${secondSpots} ${secondSpots === 1 ? "vaga" : "vagas"}, abre ${formatBatchOpening(secondBatchOpensAt)}.`
           : `${firstSpots} vagas neste lote, ${setterLimit} guardadas para levantadores (${Math.min(setterCount, setterLimit)}/${setterLimit} preenchidas). ${lote2}`;
+
+  if (brief) {
+    return (
+      <>
+        {!secondOpen && <RefreshAt at={secondBatchOpensAt} />}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/80">
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${tone.chip}`}>{label}</span>
+          <span>
+            {secondOpen
+              ? "Todas as vagas liberadas."
+              : notOpen && registrationOpensAt
+                ? `Abre ${formatBatchOpening(registrationOpensAt)}.`
+                : `Lote 2 abre ${formatBatchOpening(secondBatchOpensAt)}.`}
+          </span>
+        </p>
+      </>
+    );
+  }
 
   return (
     <>

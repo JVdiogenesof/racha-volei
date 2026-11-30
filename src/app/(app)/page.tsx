@@ -1,12 +1,10 @@
-import Link from "next/link";
-import { CalendarDays, Megaphone, ArrowRight, Sparkles, ChevronRight, Gauge, HandHeart } from "lucide-react";
+import { Cake, CalendarDays, ChevronRight, Gauge, HandHeart, Megaphone, Scale, Sparkles, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
 import { NeonCard } from "@/components/NeonCard";
 import { BirthdaysCard } from "@/components/BirthdaysCard";
-import { TodayBirthdayCard } from "@/components/TodayBirthdayCard";
-import { RecentTournamentChampionCard } from "@/components/RecentTournamentChampionCard";
+import { HomeNews, type NewsItem } from "@/components/HomeNews";
 import { CopaHomeCard } from "@/components/CopaHomeCard";
 import { COPA_ENABLED } from "@/lib/copaFlag";
 import { COPA_PATH, copaDrawIsLive, copaPaymentCta, cupCapacity, cupFinalDateLabel, daysUntilInBrazil, getCopaHomeSummary } from "@/lib/copaVpa";
@@ -14,21 +12,18 @@ import { CopaDrawLiveCard } from "@/components/CopaDrawLiveCard";
 import { CopaDayHomeCard } from "@/components/CopaDayHomeCard";
 import { getCopaDayHome } from "@/lib/copaDay";
 import { OrganizerPanel } from "@/components/OrganizerPanel";
-import { NicknamePromptCard } from "@/components/NicknamePromptCard";
-import { getRachaLevel } from "@/lib/rachaLevel";
 import { setAttendance } from "./racha/[id]/confirmar/actions";
 import { isBlockedByBatch } from "@/lib/registrationSchedule";
 import { isListFullFor } from "@/lib/rachaSpots";
 import { HomeStatsCard } from "@/components/HomeStatsCard";
 import { getHomeStats } from "@/lib/homeInsights";
-import { HomeCommunityTabs } from "@/components/HomeCommunityTabs";
 import { birthdaysThisMonth } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
 import { boostedIndex, getActiveBoosts } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
-import { TeamSurveyHomeCard } from "@/components/TeamSurveyGate";
+import { hasPendingSurvey } from "@/lib/teamSurveyData";
 import { AbsenceWarningBanner } from "@/components/AbsenceWarningBanner";
 import { getAbsenceStreaks, ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
 import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/actions";
@@ -135,14 +130,13 @@ export default async function HomePage() {
 
   // Situação da pessoa e contagens do segundo racha (o primeiro usa as consultas abaixo).
   const loadSecondaryState = async (event: NonNullable<typeof secondaryRacha>) => {
-    const [{ data: attendance }, { data: payment }, { count: confirmed }, { count: newcomers }, { count: setters }, { count: newcomerSetters }, level] = await Promise.all([
+    const [{ data: attendance }, { data: payment }, { count: confirmed }, { count: newcomers }, { count: setters }, { count: newcomerSetters }] = await Promise.all([
       supabase.from("attendance").select("status").eq("event_id", event.id).eq("profile_id", profile.id).maybeSingle(),
       supabase.from("payments").select("paid").eq("event_id", event.id).eq("profile_id", profile.id).maybeSingle(),
       supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed"),
       supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed").eq("uses_newcomer_spot", true),
       supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed").eq("uses_setter_spot", true),
       supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed").eq("uses_setter_spot", true).eq("uses_newcomer_spot", true),
-      event.official_list_open ? getRachaLevel(supabase, event.id) : Promise.resolve(null),
     ]);
     const confirmedTotal = confirmed ?? 0;
     const batchFull = isBlockedByBatch(event, confirmedTotal, setters ?? 0, Boolean(profile.is_setter));
@@ -165,7 +159,6 @@ export default async function HomePage() {
       paid: Boolean(payment?.paid),
       confirmedCount: confirmedTotal,
       setterCount: setters ?? 0,
-      level,
       isFull: full,
       canRespond: profile.status === "approved" || (profile.status === "guest" && profile.guest_for_event_id === event.id),
     };
@@ -217,7 +210,6 @@ export default async function HomePage() {
     { count: reserveCount },
     { count: interessadosCount },
     { data: declineRows },
-    rachaLevel,
     secondaryState,
   ] = await Promise.all([
     loadChampion(),
@@ -255,7 +247,6 @@ export default async function HomePage() {
           .not("cancelled_at", "is", null)
           .gte("cancelled_at", declineWindowStart)
       : Promise.resolve({ data: [] as { profile_id: string; profiles: unknown }[] }),
-    proximoRacha?.official_list_open ? getRachaLevel(supabase, proximoRacha.id) : Promise.resolve(null),
     secondaryRacha ? loadSecondaryState(secondaryRacha) : Promise.resolve(null),
   ]);
   const memberCapacity =
@@ -288,9 +279,19 @@ export default async function HomePage() {
     ? (ultimoAviso.profiles as unknown as { full_name: string } | null)?.full_name
     : null;
   const avisoIsNew = ultimoAviso ? isRecent(ultimoAviso.created_at, 3) : false;
-  const avisoPreview =
-    ultimoAviso && ultimoAviso.body.length > 100 ? `${ultimoAviso.body.slice(0, 100).trim()}…` : ultimoAviso?.body;
-  const birthdayCount = birthdaysThisMonth(birthdayProfiles ?? []).length;
+  const monthBirthdays = birthdaysThisMonth(birthdayProfiles ?? []);
+  const todayBirthdays = monthBirthdays.filter((item) => item.isToday);
+  const surveyPending = profile.status === "approved" && (await hasPendingSurvey(supabase, profile));
+  const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const birthdayItem: NewsItem | null = monthBirthdays.length
+    ? {
+        key: "birthdays",
+        icon: <Cake className="h-[18px] w-[18px]" />,
+        title: todayBirthdays.length ? `Hoje é aniversário de ${todayBirthdays.map((item) => item.full_name).join(" e ")}` : "Aniversariantes do mês",
+        detail: todayBirthdays.length ? "Toque para ver o mês todo" : `${monthBirthdays.length} ${monthBirthdays.length === 1 ? "pessoa" : "pessoas"}`,
+        content: <BirthdaysCard profiles={birthdayProfiles ?? []} embedded />,
+      }
+    : null;
 
   // Mesma base do Ranking: entra quem é aprovado na comunidade e já atingiu
   // o mínimo de participações na janela viva do Índice VPA.
@@ -314,10 +315,39 @@ export default async function HomePage() {
   // Sorteio concluído: a Copa vira o "racha" em destaque, no lugar do aviso pequeno.
   const copaDay = copaSummary?.draw.finished ? await getCopaDayHome(supabase, copaSummary.cup, profile.id).catch(() => null) : null;
 
+  const highlights: (NewsItem | null | false)[] = [
+    surveyPending && { key: "survey", href: "/pesquisa", icon: <Scale className="h-[18px] w-[18px]" />, title: "Pesquisa dos times", detail: "Dê sua opinião" },
+    {
+      key: "aviso",
+      href: "/avisos",
+      icon: <Megaphone className="h-[18px] w-[18px]" />,
+      title: ultimoAviso?.title ?? "Avisos",
+      detail: ultimoAviso ? `${avisoAuthor ?? "VPA"} · ${relativeDate(ultimoAviso.created_at)}` : "Nenhum aviso ainda",
+      badge: avisoIsNew ? "NOVO" : undefined,
+    },
+    todayBirthdays.length > 0 && birthdayItem,
+    recentChampion && {
+      key: "champion",
+      href: "/torneios-vpa",
+      icon: <Trophy className="h-[18px] w-[18px] text-amber-300" />,
+      title: `${recentChampion.teamName} é campeão do Pré-Torneio!`,
+      detail: recentChampion.players.map((player) => player.fullName.split(" ")[0]).join(", "),
+    },
+    donationCampaign && {
+      key: "donation",
+      href: "/apoiar",
+      icon: <HandHeart className="h-[18px] w-[18px] text-pink-200" />,
+      title: donationCampaign.title,
+      detail: `${money(donationRaised)}${donationCampaign.goal_amount ? ` de ${money(Number(donationCampaign.goal_amount))}` : ""} · Apoiar`,
+    },
+    profile.status === "approved" && !profile.nickname_badge && { key: "nickname", href: "/perfil/dados", icon: <Sparkles className="h-[18px] w-[18px]" />, title: "Escolha seu apelido", detail: "Ele aparece do lado do seu nome" },
+  ];
+  const news = highlights.filter((item): item is NewsItem => Boolean(item)).slice(0, 3);
+  // Sem aniversário hoje, o mês continua a um toque, no fim da lista.
+  if (birthdayItem && !news.some((item) => item.key === "birthdays")) news.push(birthdayItem);
+
   return (
     <div className="space-y-3">
-      {profile.status === "approved" && <TeamSurveyHomeCard viewer={profile} />}
-
       {copaSummary && copaDrawLive && (
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
@@ -347,8 +377,6 @@ export default async function HomePage() {
 
       {myAbsenceStreak >= ATTENDANCE_ALERT_THRESHOLD && <AbsenceWarningBanner streak={myAbsenceStreak} />}
 
-      <TodayBirthdayCard profiles={birthdayProfiles ?? []} />
-
       {copaSummary && copaDay && (
         <CopaDayHomeCard name={copaSummary.cup.name} teamSize={copaSummary.cup.team_size} isOrganizer={profile.is_organizer} {...copaDay} />
       )}
@@ -373,7 +401,6 @@ export default async function HomePage() {
           paid={paymentDone}
           confirmedCount={confirmedCount ?? 0}
           setterConfirmedCount={setterConfirmedCount ?? 0}
-          rachaLevel={rachaLevel}
           canRespond={canRespondToNextEvent}
           isPaymentExempt={isPaymentExempt}
           isFull={isFull}
@@ -394,22 +421,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {donationCampaign && (
-        <Link href="/apoiar" className="flex items-center gap-3 rounded-2xl border border-pink-300/30 bg-gradient-to-r from-pink-500/15 to-purple-500/10 px-3.5 py-3 transition hover:border-pink-300/50">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-400/20 text-pink-200">
-            <HandHeart className="h-[18px] w-[18px]" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-white">{donationCampaign.title}</span>
-            <span className="block text-xs text-white/60">
-              {donationRaised.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} arrecadados
-              {donationCampaign.goal_amount ? ` de ${Number(donationCampaign.goal_amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""} · Apoiar
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-white/50" aria-hidden />
-        </Link>
-      )}
-
       {secondaryRacha && secondaryState && (
         <HomeRachaCard
           event={secondaryRacha}
@@ -417,7 +428,6 @@ export default async function HomePage() {
           paid={secondaryState.paid}
           confirmedCount={secondaryState.confirmedCount}
           setterConfirmedCount={secondaryState.setterCount}
-          rachaLevel={secondaryState.level}
           canRespond={secondaryState.canRespond}
           isPaymentExempt={isPaymentExempt}
           isFull={secondaryState.isFull}
@@ -426,17 +436,9 @@ export default async function HomePage() {
         />
       )}
 
+      <HomeNews items={news} />
+
       {homeStats && <HomeStatsCard stats={homeStats} />}
-
-      {recentChampion && (
-        <RecentTournamentChampionCard
-          eventDateLabel={recentChampion.eventDateLabel}
-          teamName={recentChampion.teamName}
-          players={recentChampion.players}
-        />
-      )}
-
-      {profile.status === "approved" && !profile.nickname_badge && <NicknamePromptCard />}
 
       {profile.is_organizer && (
         <OrganizerPanel
@@ -452,39 +454,6 @@ export default async function HomePage() {
           }))}
         />
       )}
-
-      <HomeCommunityTabs
-        birthdayCount={birthdayCount}
-        announcementContent={
-          <div className="p-2.5">
-            {ultimoAviso ? (
-              <Link href="/avisos" className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-white/5">
-                {ultimoAviso.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={ultimoAviso.image_url} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                ) : (
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-purple/25 text-purple-200"><Megaphone className="h-[18px] w-[18px]" strokeWidth={2.25} /></span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-[13px] font-bold text-white">{ultimoAviso.title}</p>
-                    {avisoIsNew && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-purple/30 px-1.5 py-0.5 text-[8px] font-extrabold text-purple-200"><Sparkles className="h-2.5 w-2.5" /> NOVO</span>}
-                  </div>
-                  <p className="truncate text-[11px] text-white/55">{avisoPreview}</p>
-                  <p className="text-[10px] text-white/35">{avisoAuthor} · {relativeDate(ultimoAviso.created_at)}</p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
-              </Link>
-            ) : (
-              <p className="rounded-xl p-2 text-sm text-white/50">Nenhum aviso ainda.</p>
-            )}
-            <Link href="/avisos" className="mt-1 flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold text-purple-300 hover:underline">
-              Ver todos os avisos <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-        }
-        birthdaysContent={<BirthdaysCard profiles={birthdayProfiles ?? []} embedded />}
-      />
     </div>
   );
 }
