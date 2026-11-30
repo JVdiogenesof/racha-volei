@@ -15,6 +15,14 @@ async function run(fn: string, args: Record<string, string>, success: string) {
   return success;
 }
 
+export async function buyFreeRacha() {
+  return run("buy_free_racha", {}, "Racha grátis resgatado! Use quando a lista abrir.");
+}
+
+export async function returnFreeRacha() {
+  return run("return_free_racha", {}, "Racha grátis desfeito: moedas devolvidas.");
+}
+
 export async function redeemFreeRacha(formData: FormData) {
   return run("redeem_free_racha", { p_event_id: String(formData.get("eventId")) }, "Racha grátis resgatado! Você está confirmado(a).");
 }

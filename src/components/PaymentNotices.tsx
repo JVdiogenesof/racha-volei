@@ -1,3 +1,4 @@
+import { countHeldFreeRachas, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import Link from "next/link";
 import { CircleDollarSign, Clock3 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -58,6 +59,13 @@ export async function PaymentNotices({ profileId, community }: Props) {
 
   if (!pending.length && !reservations.length) return null;
 
+  // Quem pode pagar com moedas vai para a lista sem o Pix abrir sozinho (Pix aberto trava o racha grátis por 5 min).
+  const hasCoinOption = pending.length
+    ? await Promise.all([getCoinSettings(supabase), getCoinBalance(supabase, profileId), countHeldFreeRachas(supabase, profileId)])
+        .then(([settings, balance, held]) => held > 0 || (balance ?? 0) >= settings.free_racha_cost)
+        .catch(() => false)
+    : false;
+
   return (
     <div className="mb-4 space-y-2">
       {reservations.map((reservation) => (
@@ -81,7 +89,7 @@ export async function PaymentNotices({ profileId, community }: Props) {
       {pending.map((event) => (
         <Link
           key={event.id}
-          href={`/racha/${event.id}/confirmar?pagar=1`}
+          href={`/racha/${event.id}/confirmar${hasCoinOption ? "" : "?pagar=1"}`}
           className="flex items-center gap-3 rounded-2xl border border-emerald-300/25 bg-emerald-400/10 px-4 py-3 transition hover:bg-emerald-400/15"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-400/20 text-emerald-200">
@@ -89,7 +97,7 @@ export async function PaymentNotices({ profileId, community }: Props) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-black text-white">Falta pagar seu racha de {formatDay(event.date)}</span>
-            <span className="block text-xs text-emerald-100/70">Sua vaga está confirmada. Toque para pagar {money.format(Number(event.price_per_player))} por Pix.</span>
+            <span className="block text-xs text-emerald-100/70">Sua vaga está confirmada. Toque para pagar {money.format(Number(event.price_per_player))} por Pix{hasCoinOption ? " ou use um racha grátis" : ""}.</span>
           </span>
           <span className="shrink-0 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-black text-white">Pagar</span>
         </Link>

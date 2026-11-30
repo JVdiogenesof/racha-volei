@@ -1,3 +1,4 @@
+import { CoinRachaOptions } from "@/components/CoinRachaOptions";
 import Link from "next/link";
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
@@ -466,6 +467,19 @@ export default async function ConfirmarPresencaPage({
         />
       )}
 
+      {canRespond && profile.status === "approved" && !eventFinished && !eventCancelled && (
+        <CoinRachaOptions
+          eventId={id}
+          profileId={profile.id}
+          canUseFreeRacha={
+            Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && registrationOpen && !isPaymentExempt &&
+            !(myStatus === "confirmed" && myPayment?.paid) && !hasOpenReservation
+          }
+          confirmed={myStatus === "confirmed"}
+          blockedByFullList={myStatus !== "confirmed" && isFull && !myPendingOffer}
+        />
+      )}
+
       {!canRespond && !eventFinished && !eventCancelled ? (
         <p className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-4 py-4 text-sm text-amber-100">
           Você pode acompanhar a lista. Para responder ou entrar neste racha, aguarde o convite de um organizador.
@@ -486,7 +500,7 @@ export default async function ConfirmarPresencaPage({
               <p className="mt-1 text-xs text-emerald-100/75">Você é isento de pagamento.</p>
             )}
             {myPayment?.paid && myPayment.payment_source === "coin" && (
-              <p className="mt-1 text-xs text-amber-100">Racha grátis com Moedas VPA. Desistindo no prazo, as moedas voltam para o seu saldo.</p>
+              <p className="mt-1 text-xs text-amber-100">Racha grátis com Moedas VPA. Saindo no prazo, ele volta a ficar guardado para outro racha.</p>
             )}
             {!myPayment?.paid && (
               <p className="mt-1 text-xs text-emerald-100/75">

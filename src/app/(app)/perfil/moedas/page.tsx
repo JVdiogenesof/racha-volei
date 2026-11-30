@@ -1,9 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
-import { COIN_ENTRY_COLUMNS, getActiveBoosts, getCoinBalance, getCoinSettings, type CoinEntry } from "@/lib/coins";
+import { COIN_ENTRY_COLUMNS, countHeldFreeRachas, getActiveBoosts, getCoinBalance, getCoinSettings, type CoinEntry } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { CoinsView, type CoinRacha } from "@/components/CoinsView";
-import { activateBoost, cancelBoost, redeemFreeRacha } from "./actions";
+import { activateBoost, buyFreeRacha, cancelBoost, redeemFreeRacha, returnFreeRacha } from "./actions";
 
 const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" }).replace(".", "");
@@ -15,7 +15,7 @@ export default async function MoedasPage() {
   }
   const supabase = await createClient();
 
-  const [settings, balance, boosts, { data: entryRows }, { data: openEvents }, { data: nextRows }] = await Promise.all([
+  const [settings, balance, boosts, { data: entryRows }, { data: openEvents }, { data: nextRows }, held] = await Promise.all([
     getCoinSettings(supabase),
     getCoinBalance(supabase, profile.id),
     getActiveBoosts(supabase),
@@ -31,6 +31,7 @@ export default async function MoedasPage() {
       .order("date")
       .limit(6),
     supabase.rpc("coin_next_ranking_event"),
+    countHeldFreeRachas(supabase, profile.id),
   ]);
 
   const entries = (entryRows ?? []) as CoinEntry[];
@@ -71,6 +72,9 @@ export default async function MoedasPage() {
       balance={balance ?? 0}
       settings={settings}
       rachas={rachas}
+      held={held}
+      buyAction={buyFreeRacha}
+      returnAction={returnFreeRacha}
       boost={{
         next: next?.id ? { id: next.id, label: dayLabel(next.date) } : null,
         activeOnNext: Boolean(next?.id && (boostRows ?? []).some((row) => row.event_id === next.id)),

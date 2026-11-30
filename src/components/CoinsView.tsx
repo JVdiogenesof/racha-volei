@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarCheck, Crown, Gift, Medal, Scale, Star, TrendingUp, type LucideIcon } from "lucide-react";
-import { COIN_KIND_LABEL, type CoinEntry, type CoinSettings } from "@/lib/coins";
+import { COIN_KIND_LABEL, freeRachaState, type CoinEntry, type CoinSettings } from "@/lib/coins";
 import { ConfirmActionButton } from "./ConfirmActionButton";
 
 export type CoinRacha = {
@@ -32,8 +32,11 @@ export function CoinsView({
   balance,
   settings,
   rachas,
+  held,
   boost,
   entries,
+  buyAction,
+  returnAction,
   redeemAction,
   activateAction,
   cancelBoostAction,
@@ -41,8 +44,12 @@ export function CoinsView({
   balance: number;
   settings: CoinSettings;
   rachas: CoinRacha[];
+  /** Rachas grátis resgatados e ainda não usados. */
+  held: number;
   boost: CoinBoost;
   entries: (CoinEntry & { eventLabel: string | null })[];
+  buyAction: Action;
+  returnAction: Action;
   redeemAction: Action;
   activateAction: Action;
   cancelBoostAction: Action;
@@ -77,31 +84,48 @@ export function CoinsView({
             <div className="min-w-0 flex-1">
               <h3 className="font-black text-white">Racha grátis</h3>
               <p className="text-xs leading-relaxed text-white/55">
-                Não garante vaga: vale a mesma lista, lote e fila de sempre. Desistindo no prazo, as moedas voltam; faltando, não. Quem usa não ganha as moedas de presença desse racha.
+                Não garante vaga: vale a mesma lista, lote e fila de sempre. Saindo no prazo, o racha grátis volta a ficar guardado; faltando, perde. Quem usa não ganha as moedas de presença desse racha.
               </p>
             </div>
             <span className="shrink-0 text-sm font-black text-amber-200">{settings.free_racha_cost}</span>
           </div>
-          {missingRacha > 0 && <p className="mt-3 rounded-lg bg-white/5 px-3 py-2 text-xs font-semibold text-white/65">Faltam {coins(missingRacha)} para resgatar.</p>}
+          {held > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-400/10 px-3 py-2.5">
+              <p className="min-w-0 flex-1 basis-44 text-sm font-black text-emerald-100">
+                {held} racha{held > 1 ? "s" : ""} grátis guardado{held > 1 ? "s" : ""}
+                <span className="block text-xs font-semibold text-emerald-100/70">Quando a lista abrir, use na tela do racha.</span>
+              </p>
+              <ConfirmActionButton action={returnAction} fields={{}} confirmMessage={`Desfazer um racha grátis guardado e receber ${settings.free_racha_cost} moedas de volta?`} successMessage="Moedas devolvidas." className="inline-flex min-h-9 items-center rounded-lg border border-white/15 px-2.5 text-xs font-bold text-white/75">
+                Desfazer
+              </ConfirmActionButton>
+            </div>
+          )}
+          {missingRacha === 0 ? (
+            <ConfirmActionButton action={buyAction} fields={{}} confirmMessage={`Usar ${settings.free_racha_cost} moedas para resgatar um racha grátis? Ele fica guardado até você usar.`} successMessage="Racha grátis resgatado!" className={`${button} mt-3 w-full bg-emerald-400 text-emerald-950`}>
+              Resgatar racha grátis ({settings.free_racha_cost} moedas)
+            </ConfirmActionButton>
+          ) : (
+            held === 0 && <p className="mt-3 rounded-lg bg-white/5 px-3 py-2 text-xs font-semibold text-white/65">Faltam {coins(missingRacha)} para resgatar.</p>
+          )}
           {rachas.length ? (
             <ul className="mt-3 space-y-2">
               {rachas.map((racha) => (
                 <li key={racha.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 px-3 py-2">
                   <Link href={`/racha/${racha.id}/confirmar`} className="min-w-0 flex-1 text-sm font-bold text-white hover:underline">{racha.label}</Link>
                   {racha.state === "disponivel" ? (
-                    missingRacha === 0 && (
-                      <ConfirmActionButton action={redeemAction} fields={{ eventId: racha.id }} confirmMessage={`Usar ${settings.free_racha_cost} moedas e confirmar sua vaga no racha de ${racha.label}?`} successMessage="Racha grátis resgatado!" className={`${button} bg-emerald-400 text-emerald-950`}>
-                        Resgatar
+                    held > 0 && (
+                      <ConfirmActionButton action={redeemAction} fields={{ eventId: racha.id }} confirmMessage={`Usar seu racha grátis e confirmar sua vaga no racha de ${racha.label}?`} successMessage="Racha grátis usado!" className={`${button} bg-emerald-400 text-emerald-950`}>
+                        Usar agora
                       </ConfirmActionButton>
                     )
                   ) : (
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">{racha.state === "resgatado" ? "Resgatado com moedas" : "Já está pago"}</span>
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">{racha.state === "resgatado" ? "Entrou com racha grátis" : "Já está pago"}</span>
                   )}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-xs text-white/45">Nenhum racha aberto para resgate agora.</p>
+            <p className="mt-3 text-xs text-white/45">Nenhuma lista aberta agora. Quando abrir, a opção aparece na tela do racha.</p>
           )}
         </article>
 
@@ -167,7 +191,7 @@ export function CoinsView({
               <li key={entry.id} className={`flex items-center gap-3 px-3 py-2.5 ${entry.voided_at ? "opacity-55" : ""}`}>
                 <span className="min-w-0 flex-1">
                   <span className={`block text-sm font-semibold text-white ${entry.voided_at ? "line-through" : ""}`}>
-                    {COIN_KIND_LABEL[entry.kind]}{entry.eventLabel ? ` · ${entry.eventLabel}` : ""}
+                    {COIN_KIND_LABEL[entry.kind]}{freeRachaState(entry) ? ` (${freeRachaState(entry)})` : ""}{entry.eventLabel ? ` · ${entry.eventLabel}` : ""}
                   </span>
                   <span className="block text-[11px] text-white/45">
                     {new Date(entry.created_at).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })}

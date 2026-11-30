@@ -26,6 +26,8 @@ export type CoinEntry = {
   created_at: string;
   voided_at: string | null;
   void_reason: string | null;
+  /** Racha grátis perdido: não volta. */
+  locked: boolean;
 };
 
 export const COIN_KIND_LABEL: Record<CoinEntry["kind"], string> = {
@@ -39,7 +41,27 @@ export const COIN_KIND_LABEL: Record<CoinEntry["kind"], string> = {
   rank_boost: "Bônus no ranking",
 };
 
-export const COIN_ENTRY_COLUMNS = "id, kind, amount, event_id, note, created_at, voided_at, void_reason";
+export const COIN_ENTRY_COLUMNS = "id, kind, amount, event_id, note, created_at, voided_at, void_reason, locked";
+
+/** Rachas grátis já resgatados e ainda não usados. */
+export async function countHeldFreeRachas(supabase: SupabaseClient, profileId: string) {
+  const { count, error } = await supabase
+    .from("coin_entries")
+    .select("id", { count: "exact", head: true })
+    .eq("profile_id", profileId)
+    .eq("kind", "free_racha")
+    .eq("locked", false)
+    .is("event_id", null)
+    .is("voided_at", null);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+/** Situação de um racha grátis no extrato: guardado, usado ou perdido. */
+export function freeRachaState(entry: Pick<CoinEntry, "kind" | "event_id" | "voided_at" | "locked">) {
+  if (entry.kind !== "free_racha" || entry.voided_at) return null;
+  return entry.locked ? "perdido" : entry.event_id ? "usado" : "guardado";
+}
 
 /** Saldo atual; null se não der para ler (o cabeçalho simplesmente não mostra). */
 export async function getCoinBalance(supabase: SupabaseClient, profileId: string): Promise<number | null> {

@@ -19,7 +19,7 @@ export default async function AdminMoedasPage() {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
       .from("coin_entries")
-      .select("id, profile_id, kind, amount, event_id, note, created_at, voided_at, void_reason")
+      .select("id, profile_id, kind, amount, event_id, note, created_at, voided_at, void_reason, locked")
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, from + 999);
