@@ -1,4 +1,4 @@
-import { CalendarRange, Trophy } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getRankingCounts, TOURNAMENT_QUALIFYING_SLOTS, TOURNAMENT_QUALIFYING_LABEL } from "@/lib/rankings";
@@ -71,7 +71,6 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
           // saldo são justamente o que gerava dúvida ("por que ele passou?").
           const stats = season.eligible
             ? [
-                ...(boost ? [{ label: "bônus", value: `+${boost}%`, tone: "good" as const }] : []),
                 { label: "V-D", value: `${season.totalWins}-${season.totalLosses}` },
                 ...(hasScores
                   ? [{
@@ -107,6 +106,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             ranked: season.eligible,
             trend: season.trend,
             positionChange: season.positionChange,
+            boost,
             indexChange: season.indexChange,
             guaranteed: guaranteedIds.has(profileId),
           }];
@@ -147,33 +147,17 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-xl font-bold text-white">
-            <Trophy className="h-5 w-5 shrink-0 text-purple-300" strokeWidth={2.25} />
-            Ranking · Quadra
-          </h1>
-          <p className="mt-0.5 text-xs leading-snug text-white/55">
-            {isSeasonView
-              ? `Índice VPA vivo: últimos ${ROLLING_INDEX_EVENT_COUNT} rachas, com peso maior para os ${Math.min(4, ROLLING_INDEX_EVENT_COUNT)} mais recentes. As setas mostram quanto cada um subiu ou caiu, em posições e pontos, no último racha.`
-              : `Foto isolada de ${formatMonthLabel(monthKey!)}, só pra conferir como estava aquele mês.`}
-          </p>
-        </div>
-        <form className="flex shrink-0 items-center gap-1.5" action="/ranking">
-          <FormSelect id="month" aria-label="Período" name="month" defaultValue={monthKey ?? "season"} className="min-w-[11rem] capitalize text-xs font-semibold">
-            <option value="season">Índice VPA · últimos {ROLLING_INDEX_EVENT_COUNT} rachas</option>
-            {availableMonths.map((key) => <option key={key} value={key}>{formatMonthLabel(key)}</option>)}
-          </FormSelect>
-          <button type="submit" aria-label="Ver período" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15">
-            <CalendarRange className="h-4 w-4" strokeWidth={2.25} />
-          </button>
-        </form>
-      </div>
-      {boosts.size > 0 && (
-        <p className="rounded-xl border border-fuchsia-300/25 bg-fuchsia-400/10 px-3 py-2 text-xs text-fuchsia-100">
-          Quem está com o selo &ldquo;bônus&rdquo; usou Moedas VPA. O bônus aparece no ranking, mas não conta para vaga de Copa nem para a Seleção do Mês.
-        </p>
-      )}
+      {/* O título já está no cabeçalho e no cartão do pódio: aqui fica só o período. */}
+      <form className="flex items-center justify-end gap-1.5" action="/ranking">
+        {!isSeasonView && <p className="mr-auto text-xs text-white/55">Foto de um mês só, para conferir como estava.</p>}
+        <FormSelect id="month" aria-label="Período" name="month" defaultValue={monthKey ?? "season"} className="min-w-[10rem] capitalize text-xs font-semibold">
+          <option value="season">Últimos {ROLLING_INDEX_EVENT_COUNT} rachas</option>
+          {availableMonths.map((key) => <option key={key} value={key}>{formatMonthLabel(key)}</option>)}
+        </FormSelect>
+        <button type="submit" aria-label="Ver período" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15">
+          <CalendarRange className="h-4 w-4" strokeWidth={2.25} />
+        </button>
+      </form>
       <RankingTabs
         currentProfileId={currentProfile.id}
         eyebrow={`Quadra · ${isSeasonView ? `${ROLLING_INDEX_EVENT_COUNT} rachas` : formatMonthLabel(monthKey!)}`}

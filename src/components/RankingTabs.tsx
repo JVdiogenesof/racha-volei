@@ -94,22 +94,6 @@ export function RankingTabs({
     </div>
   );
 
-  const summaryTiles = cutoff ? (
-    <div className="grid grid-cols-3 gap-2">
-      {[
-        { label: "Ranking", value: `${cutoff.slots} vagas`, detail: "além dos campeões do pré-torneio" },
-        { label: "Top 10", value: "Verde", detail: "em destaque" },
-        { label: "Peso", value: "2,5x", detail: "nos 4 rachas mais recentes" },
-      ].map((tile) => (
-        <div key={tile.label} className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-white/50">{tile.label}</p>
-          <p className="text-base font-black text-white">{tile.value}</p>
-          <p className="break-words text-[10px] leading-tight text-white/55">{tile.detail}</p>
-        </div>
-      ))}
-    </div>
-  ) : null;
-
   const infoBox = (
     <div className="rounded-xl border border-white/10 bg-white/[0.02]">
       <button
@@ -151,7 +135,8 @@ export function RankingTabs({
           ) : (
             <p>{activeConfig.description}</p>
           )}
-          {cutoff && <span className="mt-1.5 block font-semibold text-emerald-300/80">O ranking dá {cutoff.slots} vagas no torneio oficial de abril/2027 (número provisório). Quem já garantiu vaga num pré-torneio continua no ranking, mas não ocupa uma dessas vagas: a zona desce até completar {cutoff.slots} pessoas.</span>}
+          {cutoff && <span className="mt-1.5 block font-semibold text-emerald-300/80">O ranking dá {cutoff.slots} vagas no torneio oficial de abril/2027 (número provisório). As vagas são além dos campeões do pré-torneio, e o Top 10 aparece em verde. Quem já garantiu vaga num pré-torneio continua no ranking, mas não ocupa uma dessas vagas: a zona desce até completar {cutoff.slots} pessoas.</span>}
+          {active === "performance" && <span className="mt-1.5 block">O selo de bônus é de quem usou Moedas VPA. Ele aparece no ranking, mas não conta para vaga de Copa nem para a Seleção do Mês.</span>}
         </div>
       )}
     </div>
@@ -190,7 +175,6 @@ export function RankingTabs({
         footer={positionCard}
         belowList={
           <>
-            {summaryTiles}
             {infoBox}
           </>
         }

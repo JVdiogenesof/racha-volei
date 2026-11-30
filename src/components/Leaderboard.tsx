@@ -37,6 +37,8 @@ export type RankingEntry = {
   guaranteed?: boolean;
   /** Rachas seguidos presente: a partir de 3 a foto ganha o anel de fogo. */
   streak?: number;
+  /** Bônus de Moedas VPA valendo agora (percentual): selo ao lado do nome. */
+  boost?: number;
 };
 
 const STAT_TONE: Record<NonNullable<RankingStat["tone"]>, string> = {
@@ -133,6 +135,10 @@ function tierFor(rankedPosition: number | null, zoneEnd: number | null, guarante
 /** Todo mundo abre: no mínimo tem o atalho pro cartão VPA da pessoa. */
 function hasMoreDetails(entry: RankingEntry) {
   return Boolean(entry.profileId);
+}
+
+function BoostBadge({ percent }: { percent: number }) {
+  return <span className="shrink-0 whitespace-nowrap rounded-full bg-fuchsia-500/30 px-1.5 py-0.5 text-[9px] font-black text-fuchsia-100">+{percent}% bônus</span>;
 }
 
 function ProfileCardLink({ profileId, className = "" }: { profileId: string; className?: string }) {
@@ -309,6 +315,7 @@ export function Leaderboard({
                       {entry.fullName}
                       {isMe && <span className="ml-1 align-middle text-[8px] font-black text-fuchsia-200">VOCÊ</span>}
                     </p>
+                    {entry.boost ? <BoostBadge percent={entry.boost} /> : null}
                     <p className="mt-0.5 text-[12px] font-black tabular-nums text-white sm:text-sm">
                       <AnimatedMetric value={entry.displayValue ?? `${entry.count} ${unit}`} />
                     </p>
@@ -392,7 +399,7 @@ export function Leaderboard({
                     )}
                     <li
                       className={`relative my-0.5 min-w-0 rounded-xl px-2 py-1.5 ${entry.avatarFrame ? "pt-3.5 " : ""}
-                        isMe ? "bg-purple-400/12 ring-1 ring-purple-300/25" : tier ? TIER_STYLE[tier].bg : "hover:bg-white/[0.03]"
+                        ${isMe ? "bg-purple-400/12 ring-1 ring-purple-300/25" : tier ? TIER_STYLE[tier].bg : "hover:bg-white/[0.03]"
                       }`}
                     >
                       <div className="flex min-w-0 items-start gap-2">
@@ -406,6 +413,7 @@ export function Leaderboard({
                           <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] font-medium leading-tight text-white">
                             <span className="break-words">{entry.fullName}</span>
                             {isMe && <span className="shrink-0 text-[8px] font-black text-purple-200">VOCÊ</span>}
+                            {entry.boost ? <BoostBadge percent={entry.boost} /> : null}
                             {entry.guaranteed && (
                               <span className="shrink-0 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide text-emerald-300">
                                 Pré-torneio
