@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SKILL_CATEGORIES, SKILL_LABELS } from "@/lib/scoring";
 import { getPlayerRatings } from "@/lib/ratings";
 import { SkillSlider } from "@/components/SkillSlider";
+import { ApresentacaoCadastro } from "@/components/ApresentacaoCadastro";
 import { submitSignup } from "./actions";
 
 export default async function CadastroPage() {
@@ -26,6 +27,8 @@ export default async function CadastroPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl px-5 py-10 sm:px-6 sm:py-14">
+      {/* Só para quem é novo: antes do formulário, a apresentação do racha. */}
+      {!profile && <ApresentacaoCadastro />}
       <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-5 shadow-2xl shadow-black/20 sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-purple-300">Cadastro VPA</p>
         <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">

@@ -11,6 +11,7 @@ const PUBLIC_PATHS = [
   "/api/cron/",
   "/privacidade",
   "/regulamento",
+  "/apresentacao",
   "/manifest.json",
   "/sw.js",
 ];
