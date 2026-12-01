@@ -4,6 +4,8 @@ import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
 import { HomeShortcuts } from "@/components/HomeShortcuts";
 import { canSeeStore } from "@/lib/store";
+import { MissionHomeCard } from "@/components/Missions";
+import { getMissionStatus } from "@/lib/missions";
 import { BirthdaysCard } from "@/components/BirthdaysCard";
 import { HomeNews, type NewsItem } from "@/components/HomeNews";
 import { CopaHomeCard } from "@/components/CopaHomeCard";
@@ -21,7 +23,7 @@ import { getHomeStats } from "@/lib/homeInsights";
 import { birthdaysThisMonth } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
-import { boostedIndex, getActiveBoosts, getCoinBalance } from "@/lib/coins";
+import { boostedIndex, getActiveBoosts, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { hasPendingSurvey } from "@/lib/teamSurveyData";
@@ -306,6 +308,10 @@ export default async function HomePage() {
   const coins = profile.status === "approved" ? await getCoinBalance(supabase, profile.id).catch(() => null) : null;
   const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
   const myPosition = myRankIndex >= 0 ? myRankIndex + 1 : null;
+  // Se a leitura falhar, o Início só fica sem o card da missão.
+  const missions = profile.status === "approved"
+    ? await getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null)
+    : null;
 
   const homeStats =
     profile.status === "approved"
@@ -355,6 +361,7 @@ export default async function HomePage() {
       )}
 
       {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} showStore={canSeeStore(profile)} />}
+      {missions && <MissionHomeCard status={missions.status} settings={missions.settings} />}
 
       {myPendingOffer && (
         <SpotOfferBanner

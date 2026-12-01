@@ -18,11 +18,24 @@ export type CoinSettings = {
   boost_cost: number;
   boost_percent: number;
   boost_monthly_limit: number;
+  missions_start: string;
+  month_goal: number;
+  month_reward: number;
+  weekend_reward: number;
+  punctual_reward: number;
+  profile_reward: number;
+  referral_reward: number;
+  referral_goal: number;
+  ach_gold: number;
+  ach_platinum: number;
+  ach_diamond: number;
+  ach_ruby: number;
+  ach_legend: number;
 };
 
 export type CoinEntry = {
   id: string;
-  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost" | "store_item";
+  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost" | "store_item" | "punctual" | "mission_month" | "mission_weekend" | "profile_complete" | "referral" | "achievement";
   amount: number;
   event_id: string | null;
   note: string | null;
@@ -43,6 +56,12 @@ export const COIN_KIND_LABEL: Record<CoinEntry["kind"], string> = {
   free_racha: "Racha grátis",
   rank_boost: "Bônus no ranking",
   store_item: "Compra na Loja VPA",
+  punctual: "Chegou no horário",
+  mission_month: "Missão do mês",
+  mission_weekend: "Fim de semana completo",
+  profile_complete: "Perfil completo",
+  referral: "Chamou uma pessoa nova",
+  achievement: "Conquista nova",
 };
 
 export const COIN_ENTRY_COLUMNS = "id, kind, amount, event_id, note, created_at, voided_at, void_reason, locked";
@@ -76,7 +95,7 @@ export async function getCoinBalance(supabase: SupabaseClient, profileId: string
 export async function getCoinSettings(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("coin_settings")
-    .select("presence, champion, pre_champion, special_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit")
+    .select("presence, champion, pre_champion, special_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit, missions_start, month_goal, month_reward, weekend_reward, punctual_reward, profile_reward, referral_reward, referral_goal, ach_gold, ach_platinum, ach_diamond, ach_ruby, ach_legend")
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data as CoinSettings;

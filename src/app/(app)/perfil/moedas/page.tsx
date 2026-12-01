@@ -3,6 +3,7 @@ import { organizerCan, requireProfile } from "@/lib/auth";
 import { COIN_ENTRY_COLUMNS, countHeldFreeRachas, getActiveBoosts, getCoinBalance, getCoinSettings, type CoinEntry } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { CoinsView, type CoinRacha } from "@/components/CoinsView";
+import { getMissionStatus } from "@/lib/missions";
 import { canSeeStore, getStoreItems } from "@/lib/store";
 import { activateBoost, buyFreeRacha, buyStoreItem, cancelBoost, redeemFreeRacha, returnFreeRacha } from "./actions";
 
@@ -71,8 +72,11 @@ export default async function MoedasPage() {
     : 0;
   const dateById = new Map((entryEvents ?? []).map((row) => [row.id as string, row.date as string]));
 
+  const missions = await getMissionStatus(supabase, profile, settings);
+
   return (
     <CoinsView
+      missions={missions}
       pricesHref={storeVisible && profile.is_organizer && organizerCan(profile, "admin") ? "/admin/moedas" : null}
       store={storeVisible ? { items: storeItems, fullName: profile.full_name, avatarUrl: profile.avatar_url, buyAction: buyStoreItem } : null}
       balance={balance ?? 0}

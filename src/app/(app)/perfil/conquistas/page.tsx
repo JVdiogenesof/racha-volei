@@ -1,9 +1,11 @@
 import { loadProfileOverview } from "@/lib/profileOverview";
 import { AchievementTracks } from "@/components/AchievementTracks";
 import { UnlockCelebration } from "@/components/UnlockCelebration";
+import { payAchievementCoins } from "@/lib/coinAchievements";
 
 export default async function PerfilConquistasPage() {
   const data = await loadProfileOverview();
+  payAchievementCoins(data.profile, data.tracks);
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">

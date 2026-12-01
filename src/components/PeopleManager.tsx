@@ -8,7 +8,7 @@ import { NicknameBadge } from "@/components/NicknameBadge";
 import { RemoveMemberButton } from "@/components/RemoveMemberButton";
 import { SkillSlider } from "@/components/SkillSlider";
 import { SKILL_CATEGORIES, SKILL_LABELS, type RatingsByCategory } from "@/lib/scoring";
-import { removeMember, restoreMember, setOrganizerRatings, updatePlayerProfile } from "@/app/(app)/admin/jogadores/actions";
+import { removeMember, restoreMember, setInvitedBy, setOrganizerRatings, updatePlayerProfile } from "@/app/(app)/admin/jogadores/actions";
 
 export type ManagedPerson = {
   id: string;
@@ -27,6 +27,8 @@ export type ManagedPerson = {
   overall: number | null;
   hasRating: boolean;
   ratings: RatingsByCategory;
+  /** Quem chamou a pessoa para o grupo. */
+  invitedBy: string | null;
 };
 
 export type OutsidePerson = {
@@ -135,7 +137,7 @@ export function PeopleManager({
       {list.length > 0 && (
         <ul className="divide-y divide-white/8 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]">
           {list.slice(0, limit).map((person) => (
-            <PersonRow key={person.id} person={person} open={openId === person.id} onToggle={() => setOpenId(openId === person.id ? null : person.id)} alertAt={alertAt} removeAt={removeAt} />
+            <PersonRow key={person.id} members={people} person={person} open={openId === person.id} onToggle={() => setOpenId(openId === person.id ? null : person.id)} alertAt={alertAt} removeAt={removeAt} />
           ))}
         </ul>
       )}
@@ -179,7 +181,7 @@ export function PeopleManager({
   );
 }
 
-function PersonRow({ person, open, onToggle, alertAt, removeAt }: { person: ManagedPerson; open: boolean; onToggle: () => void; alertAt: number; removeAt: number }) {
+function PersonRow({ person, members, open, onToggle, alertAt, removeAt }: { members: ManagedPerson[]; person: ManagedPerson; open: boolean; onToggle: () => void; alertAt: number; removeAt: number }) {
   const [editingProfile, setEditingProfile] = useState(false);
   const atRisk = person.streak >= alertAt;
   const away = person.daysAway === null ? "Ainda não jogou" : person.daysAway === 0 ? "Jogou hoje" : person.daysAway === 1 ? "Jogou ontem" : `Jogou há ${person.daysAway} dias`;
@@ -254,6 +256,22 @@ function PersonRow({ person, open, onToggle, alertAt, removeAt }: { person: Mana
               </ActionForm>
             )}
           </div>
+
+          {/* Só faz sentido para quem está começando (ou já tem a indicação marcada). */}
+          {(person.played <= 2 || person.invitedBy) && !person.isOrganizer && (
+            <ActionForm action={setInvitedBy} successMessage="Indicação salva." className="space-y-2 border-t border-white/10 pt-3">
+              <input type="hidden" name="profileId" value={person.id} />
+              <label className="block text-xs font-medium text-white/60">
+                Quem indicou
+                <select key={person.invitedBy ?? "ninguem"} name="invitedBy" defaultValue={person.invitedBy ?? ""} className="mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-[#171122] px-3 text-sm text-white">
+                  <option value="">Ninguém marcado</option>
+                  {members.filter((member) => member.id !== person.id).map((member) => <option key={member.id} value={member.id}>{member.fullName}</option>)}
+                </select>
+              </label>
+              <p className="text-[11px] leading-relaxed text-white/45">Quem indicou ganha moedas quando a pessoa jogar 2 rachas. Só vale para quem começou a jogar a partir de 01/12.</p>
+              <button type="submit" className="min-h-10 w-full rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-bold text-white hover:bg-white/10">Salvar indicação</button>
+            </ActionForm>
+          )}
 
           {!person.isOrganizer && (
             <div className="flex justify-end border-t border-white/10 pt-3">

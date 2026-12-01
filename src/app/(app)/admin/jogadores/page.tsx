@@ -25,7 +25,7 @@ export default async function AdminPessoasPage({ searchParams }: { searchParams:
   const [{ data: members }, { data: outsideRows }, { data: finishedEvents }, { selfByProfile, organizerByProfile }, weights, streaks] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, avatar_url, nickname_badge, is_organizer, created_at")
+      .select("id, full_name, avatar_url, nickname_badge, is_organizer, created_at, invited_by")
       .eq("status", "approved")
       .contains("communities", [community])
       .order("full_name"),
@@ -75,6 +75,7 @@ export default async function AdminPessoasPage({ searchParams }: { searchParams:
       overall: showOverall ? overallScore(finalScoresForPlayer(selfByProfile.get(member.id) ?? {}, ratings, weights.selfWeight, weights.organizerWeight)) : null,
       hasRating,
       ratings,
+      invitedBy: member.invited_by,
     };
   });
 

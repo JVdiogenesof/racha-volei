@@ -4,6 +4,8 @@ import { COIN_KIND_LABEL, freeRachaState, type CoinEntry, type CoinSettings } fr
 import { ConfirmActionButton } from "./ConfirmActionButton";
 import { StoreShelf } from "./StoreShelf";
 import type { StoreItem } from "@/lib/store";
+import { MissionList } from "./Missions";
+import type { MissionStatus } from "@/lib/missions";
 
 export type CoinRacha = {
   id: string;
@@ -35,6 +37,7 @@ export function CoinsView({
   store,
   balance,
   settings,
+  missions,
   rachas,
   held,
   boost,
@@ -51,6 +54,7 @@ export function CoinsView({
   store: { items: StoreItem[]; fullName: string; avatarUrl: string | null; buyAction: Action } | null;
   balance: number;
   settings: CoinSettings;
+  missions: MissionStatus;
   rachas: CoinRacha[];
   /** Rachas grátis resgatados e ainda não usados. */
   held: number;
@@ -91,6 +95,8 @@ export function CoinsView({
           Ajustar preços (administração)
         </Link>
       )}
+
+      <MissionList status={missions} settings={settings} />
 
       {store && (
         <section className="space-y-2.5">

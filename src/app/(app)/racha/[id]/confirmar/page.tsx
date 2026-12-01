@@ -739,6 +739,7 @@ export default async function ConfirmarPresencaPage({
       <nav aria-label="Áreas do racha" className="grid grid-cols-2 gap-2">
         <AreaLink href={`/racha/${id}/times`} icon={UsersRound} label="Times" />
         <AreaLink href={`/racha/${id}/confrontos`} icon={Swords} label="Confrontos" />
+        {profile.is_organizer && <AreaLink href={`/racha/${id}/chamada`} icon={AlarmClock} label="Chamada: quem chegou no horário" wide />}
         {isInProgress && <AreaLink href={`/racha/${id}/resumo`} icon={Trophy} label="Jogos do dia" wide />}
       </nav>
 

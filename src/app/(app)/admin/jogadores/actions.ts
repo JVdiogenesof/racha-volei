@@ -68,6 +68,17 @@ export async function updatePlayerProfile(formData: FormData) {
   revalidatePath("/");
 }
 
+/** Quem indicou a pessoa: vale moedas para quem chamou (o banco confere e credita). */
+export async function setInvitedBy(formData: FormData) {
+  await requireOrganizer("admin");
+  const supabase = await createClient();
+  const profileId = String(formData.get("profileId"));
+  const invitedBy = String(formData.get("invitedBy") ?? "") || null;
+  const { error } = await supabase.from("profiles").update({ invited_by: invitedBy }).eq("id", profileId);
+  if (error) throw userError(error.message);
+  revalidatePath("/admin/jogadores");
+}
+
 export async function removeMember(formData: FormData) {
   const organizer = await requireOrganizer("admin");
   const supabase = await createClient();

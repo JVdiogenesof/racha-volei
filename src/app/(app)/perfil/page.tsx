@@ -8,6 +8,7 @@ import { getPlayerRankingPositions } from "@/lib/playerCard";
 import { loadProfileOverview } from "@/lib/profileOverview";
 import { COIN_PATH, getCoinBalance } from "@/lib/coins";
 import { canSeeStore } from "@/lib/store";
+import { payAchievementCoins } from "@/lib/coinAchievements";
 import { ScoreBar } from "@/components/ScoreBar";
 import { SharePlayerCard } from "@/components/SharePlayerCard";
 import { UnlockCelebration } from "@/components/UnlockCelebration";
@@ -23,6 +24,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   const data = await loadProfileOverview();
   const { profile, supabase, season, stats } = data;
   const approved = profile.status === "approved";
+  payAchievementCoins(profile, data.tracks);
   const showNotes = canSeePlayerNotes(profile);
   const [coins, ratings] = await Promise.all([
     approved ? getCoinBalance(supabase, profile.id) : Promise.resolve(null),
