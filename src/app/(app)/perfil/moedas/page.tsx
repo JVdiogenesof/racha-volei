@@ -11,7 +11,9 @@ const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" }).replace(".", "");
 
 /** Moedas VPA: saldo, recompensas e extrato; para quem vê a loja, também os itens de visual. */
-export default async function MoedasPage() {
+export default async function MoedasPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+  const { aba } = await searchParams;
+  const tab = aba === "missoes" || aba === "ganhar" ? aba : "comprar";
   const profile = await requireProfile();
   if (profile.status !== "approved") {
     return <p className="rounded-2xl border border-white/10 p-6 text-center text-sm text-white/60">As Moedas VPA são para membros aprovados.</p>;
@@ -76,6 +78,7 @@ export default async function MoedasPage() {
 
   return (
     <CoinsView
+      tab={tab}
       missions={missions}
       pricesHref={storeVisible && profile.is_organizer && organizerCan(profile, "admin") ? "/admin/moedas" : null}
       store={storeVisible ? { items: storeItems, fullName: profile.full_name, avatarUrl: profile.avatar_url, buyAction: buyStoreItem } : null}

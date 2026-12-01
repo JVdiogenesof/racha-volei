@@ -6,6 +6,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const COIN_PATH = "/perfil/moedas";
 
+/** Abas da tela das moedas (?aba=missoes abre direto nas missões). */
+export type CoinTab = "comprar" | "missoes" | "ganhar";
+
 export type CoinSettings = {
   presence: number;
   champion: number;

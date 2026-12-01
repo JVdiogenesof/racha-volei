@@ -4,7 +4,6 @@ import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
 import { HomeShortcuts } from "@/components/HomeShortcuts";
 import { canSeeStore } from "@/lib/store";
-import { MissionHomeCard } from "@/components/Missions";
 import { getMissionStatus } from "@/lib/missions";
 import { BirthdaysCard } from "@/components/BirthdaysCard";
 import { HomeNews, type NewsItem } from "@/components/HomeNews";
@@ -308,7 +307,7 @@ export default async function HomePage() {
   const coins = profile.status === "approved" ? await getCoinBalance(supabase, profile.id).catch(() => null) : null;
   const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
   const myPosition = myRankIndex >= 0 ? myRankIndex + 1 : null;
-  // Se a leitura falhar, o Início só fica sem o card da missão.
+  // Se a leitura falhar, o Início só fica sem o mini card das missões.
   const missions = profile.status === "approved"
     ? await getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null)
     : null;
@@ -360,8 +359,7 @@ export default async function HomePage() {
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
 
-      {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} showStore={canSeeStore(profile)} />}
-      {missions && <MissionHomeCard status={missions.status} settings={missions.settings} />}
+      {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} showStore={canSeeStore(profile)} mission={missions ? { played: missions.status.monthPlayed, goal: missions.settings.month_goal } : null} />}
 
       {myPendingOffer && (
         <SpotOfferBanner
