@@ -198,7 +198,8 @@ export function HeaderTopBar({
       {navigation}
       <span className="hidden flex-1 lg:block" />
 
-      {coins !== null && (
+      {/* Quem vê a loja já tem o saldo no mini card do Início; para os outros, é o atalho das moedas. */}
+      {coins !== null && !showStore && (
         <Link
           href="/perfil/moedas"
           aria-label={`Seu saldo: ${coins} Moedas VPA`}

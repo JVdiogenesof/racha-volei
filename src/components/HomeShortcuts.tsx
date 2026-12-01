@@ -3,14 +3,14 @@ import { Check, Gauge, ShoppingBag, Target } from "lucide-react";
 import { COIN_PATH } from "@/lib/coins";
 
 // Três cards precisam caber lado a lado em celular pequeno: nada quebra de linha.
-const card = "flex min-h-[3.25rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl py-1.5 pl-1.5 pr-2.5 transition active:scale-[0.97]";
+const card = "flex min-h-[3.25rem] min-w-0 flex-1 basis-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-1.5 py-1.5 transition active:scale-[0.97] sm:max-w-40";
 const icon = "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white max-[339px]:hidden";
 const label = "block text-[9px] font-black uppercase leading-none tracking-[0.06em]";
 const value = "mt-1 flex items-center gap-1 text-base font-black leading-none tabular-nums";
 
 /**
- * Em cima do próximo racha: a missão do mês à esquerda; à direita o Índice VPA
- * e, para quem a vê, a Loja VPA.
+ * Em cima do próximo racha, juntos e do mesmo tamanho: a missão do mês, o
+ * Índice VPA e, para quem a vê, a Loja VPA.
  */
 export function HomeShortcuts({ position, coins, showStore, mission }: {
   position: number | null;
@@ -20,9 +20,9 @@ export function HomeShortcuts({ position, coins, showStore, mission }: {
 }) {
   const done = mission !== null && mission.played >= mission.goal;
   return (
-    <div className="flex justify-end gap-1.5">
+    <div className="flex gap-1.5">
       {mission && (
-        <Link href={`${COIN_PATH}?aba=missoes`} aria-label={done ? "Missão do mês cumprida. Ver missões" : `Missão do mês: ${mission.played} de ${mission.goal} rachas. Ver missões`} className={`${card} mr-auto border border-amber-300/40 bg-amber-300/10 hover:bg-amber-300/15`}>
+        <Link href={`${COIN_PATH}?aba=missoes`} aria-label={done ? "Missão do mês cumprida. Ver missões" : `Missão do mês: ${mission.played} de ${mission.goal} rachas. Ver missões`} className={`${card} border border-amber-300/40 bg-amber-300/10 hover:bg-amber-300/15`}>
           <span className={`${icon} ${done ? "bg-emerald-500" : "bg-gradient-to-br from-amber-400 to-orange-500"}`}>
             {done ? <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> : <Target className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />}
           </span>
