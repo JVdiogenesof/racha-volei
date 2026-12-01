@@ -3,11 +3,15 @@
 import { useEffect, useState } from "react";
 import { Apresentacao } from "./Apresentacao";
 
-const SEEN_KEY = "vpa-apresentacao-ao-entrar";
+// Dia em que todos veem a apresentação ao entrar (horário de Fortaleza).
+const DIA = "2026-12-01";
+const SEEN_KEY = "vpa-apresentacao-ao-entrar-" + DIA;
+
+const hojeEmFortaleza = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
 
 /**
- * Mostra a apresentação logo na entrada do app, uma vez em cada aparelho, para
- * quem quer conferir como o novato a vê. O layout decide para quem aparece.
+ * Mostra a apresentação logo na entrada do app, uma única vez em cada aparelho,
+ * para todo mundo que entrar no dia combinado (inclusive quem já é membro).
  */
 export function ApresentacaoAoEntrar() {
   const [open, setOpen] = useState(false);
@@ -15,7 +19,7 @@ export function ApresentacaoAoEntrar() {
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- só o aparelho sabe se já foi vista
-      if (!window.localStorage.getItem(SEEN_KEY)) setOpen(true);
+      if (hojeEmFortaleza() === DIA && !window.localStorage.getItem(SEEN_KEY)) setOpen(true);
     } catch {}
   }, []);
 

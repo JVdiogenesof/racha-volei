@@ -16,7 +16,7 @@ type Slide = {
 // cadastrar não entra direto na lista; a organização chama.
 export const APRESENTACAO_SLIDES: Slide[] = [
   { photo: "galera", pan: ["18%", "82%"], kicker: "Seja bem-vindo", title: "Vôlei Por Amor", text: "O melhor racha de vôlei de Fortaleza." },
-  { photo: "time-1", pan: ["85%", "15%"], kicker: "Nosso jeito", title: "Amigável e respeitoso", text: "Aqui o respeito, a diversão e a boa convivência valem para todo mundo." },
+  { photo: "time-1", pan: ["85%", "15%"], kicker: "Nosso jeito", title: "Resenha com respeito", text: "Aqui o respeito, a diversão e a boa convivência valem para todo mundo." },
   { photo: "time-2", pan: ["15%", "85%"], kicker: "Como você entra", title: "Primeiro, se cadastre", text: "Depois você já conhece o app. A organização chama você para um racha ou libera seu acesso de membro." },
   { photo: "time-3", pan: ["85%", "15%"], kicker: "Como funciona", title: "Lista direto no app", text: "Nos rachas do fim de semana, quem está na lista paga o Pix pelo site, e a vaga é confirmada na hora." },
   { photo: "time-4", pan: ["15%", "85%"], kicker: "Dia de jogo", title: "Times equilibrados", text: "O app ajuda a montar os times, guarda os placares e registra o destaque do dia. No Índice VPA, cada racha conta." },
