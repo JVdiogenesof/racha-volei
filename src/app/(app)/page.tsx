@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
 import { HomeShortcuts } from "@/components/HomeShortcuts";
+import { canSeeStore } from "@/lib/store";
 import { BirthdaysCard } from "@/components/BirthdaysCard";
 import { HomeNews, type NewsItem } from "@/components/HomeNews";
 import { CopaHomeCard } from "@/components/CopaHomeCard";
@@ -353,7 +354,7 @@ export default async function HomePage() {
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
 
-      {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} />}
+      {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} showStore={canSeeStore(profile)} />}
 
       {myPendingOffer && (
         <SpotOfferBanner

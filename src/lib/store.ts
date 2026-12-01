@@ -7,6 +7,17 @@ import type { CosmeticKind } from "./cosmetics";
 
 export const STORE_NAME = "Loja VPA";
 
+// Por enquanto a loja está fechada: só JV e Vidal veem. Para abrir para todos,
+// mudar aqui e a função public.store_open_for no banco.
+const STORE_VIEWER_IDS = new Set([
+  "ea6c4b3a-a774-4ccd-a705-c14220193812", // JV
+  "8048d01b-6fca-4b92-afb4-22677d392d47", // Vidal
+]);
+
+export function canSeeStore(profile: { id: string }): boolean {
+  return STORE_VIEWER_IDS.has(profile.id);
+}
+
 export type StoreItem = { id: string; kind: CosmeticKind; refId: string; name: string; price: number; owned: boolean };
 
 /** Chaves "loja:<tipo>:<id>" dos itens que a pessoa já comprou. */

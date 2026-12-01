@@ -34,7 +34,7 @@ const PAGE_TITLES: { prefix: string; title: string; eyebrow: string }[] = [
   { prefix: "/avisos", title: "Avisos", eyebrow: "Central VPA" },
   { prefix: "/historico", title: "Histórico", eyebrow: "Memórias VPA" },
   { prefix: "/evolucao", title: "Minha evolução", eyebrow: "Seu desempenho" },
-  { prefix: "/perfil/moedas", title: "Loja VPA", eyebrow: "Suas moedas" },
+  { prefix: "/perfil/moedas", title: "Moedas VPA", eyebrow: "Suas moedas" },
   { prefix: "/perfil", title: "Meu perfil", eyebrow: "Identidade VPA" },
   { prefix: "/admin", title: "Administração", eyebrow: "Painel do organizador" },
 ];
@@ -63,6 +63,7 @@ export function HeaderTopBar({
   isVisitor = false,
   attendanceStatus,
   coins = null,
+  showStore = false,
   signOutAction,
   navigation,
   bell,
@@ -80,6 +81,8 @@ export function HeaderTopBar({
   attendanceStatus: string | null;
   /** Saldo de Moedas VPA; null esconde (visitante ou falha na leitura). */
   coins?: number | null;
+  /** A loja ainda está fechada para a maioria: sem ela, a tela é só das moedas. */
+  showStore?: boolean;
   signOutAction?: () => Promise<void>;
   /** Menu principal em telas grandes. */
   navigation: ReactNode;
@@ -89,7 +92,8 @@ export function HeaderTopBar({
   const compact = useCompactHeader();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const heading = pageHeading(pathname);
+  const baseHeading = pageHeading(pathname);
+  const heading = showStore && pathname.startsWith("/perfil/moedas") ? { ...baseHeading, title: "Loja VPA" } : baseHeading;
   const firstName = fullName.trim().split(/\s+/)[0] || "Atleta";
   const isHome = pathname === "/";
   const eventStatus = attendanceStatus ? STATUS_STYLE[attendanceStatus as keyof typeof STATUS_STYLE] : null;
@@ -167,7 +171,7 @@ export function HeaderTopBar({
             <MenuLink href="/perfil" icon={UserRound} label="Meu perfil" />
             <MenuLink href="/perfil#cartao-vpa" icon={CircleUserRound} label="Meu cartão VPA" />
             <MenuLink href="/evolucao" icon={TrendingUp} label="Minha evolução" />
-            {coins !== null && <MenuLink href="/perfil/moedas" icon={Coins} label="Loja VPA" />}
+            {coins !== null && <MenuLink href="/perfil/moedas" icon={Coins} label={showStore ? "Loja VPA" : "Moedas VPA"} />}
             <MenuLink href="/avisos" icon={Bell} label="Avisos e notificações" />
             <button
               type="button"

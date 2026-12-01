@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ProfileCustomizer } from "@/components/ProfileCustomizer";
 import { getBadgeCatalog, getEarnedBadges, getProfileExtras } from "@/lib/profileCosmetics";
 import { loadUnlockedLevelIds } from "@/lib/profileUnlocks";
+import { canSeeStore } from "@/lib/store";
 
 export default async function PersonalizarPage({ searchParams }: { searchParams: Promise<{ testar?: string }> }) {
   // Vindo da Loja VPA: já abre com o item na prévia.
@@ -45,6 +46,7 @@ export default async function PersonalizarPage({ searchParams }: { searchParams:
         unlockedLevelIds={unlockedLevelIds}
         featuredBadges={featuredBadges}
         preview={preview}
+        showStore={canSeeStore(profile)}
       />
     </div>
   );

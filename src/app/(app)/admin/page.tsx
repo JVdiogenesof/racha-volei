@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
 import { todayStringInFortaleza } from "@/lib/today";
+import { canSeeStore } from "@/lib/store";
 
 function formatDay(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -56,7 +57,7 @@ export default async function AdminPainelPage() {
     { href: "/admin/financas", icon: WalletCards, title: "Finanças", detail: "Caixa e saldos", area: "admin" },
     { href: "/admin/jogadores", icon: UserCog, title: "Pessoas", detail: "Notas, presenças e faltas", area: "admin" },
     { href: "/admin/medalhas", icon: Medal, title: "Medalhas", detail: "Entregar troféus de torneios e eventos", area: "admin" },
-    { href: "/admin/moedas", icon: Coins, title: "Moedas e Loja", detail: "Preços, saldos e ajustes", area: "admin" },
+    { href: "/admin/moedas", icon: Coins, title: canSeeStore(organizer) ? "Moedas e Loja" : "Moedas VPA", detail: canSeeStore(organizer) ? "Preços, saldos e ajustes" : "Saldos e ajustes", area: "admin" },
     { href: "/admin/pesquisa", icon: Scale, title: "Pesquisa dos times", detail: "Quem já respondeu", area: "admin" },
     { href: "/admin/resumo", icon: BarChart3, title: "Resumo mensal", detail: "Artes prontas pra postar", area: "arts" },
   ];

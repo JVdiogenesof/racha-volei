@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { COIN_PATH, countHeldFreeRachas, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import { activateBoost, cancelBoost, redeemFreeRacha } from "@/app/(app)/perfil/moedas/actions";
 import { CoinRachaPanel } from "./CoinRachaPanel";
+import { canSeeStore } from "@/lib/store";
 
 /** Na tela do racha: entrar com racha grátis e ativar o bônus de ranking. */
 export async function CoinRachaOptions({
@@ -52,7 +53,7 @@ export async function CoinRachaOptions({
         cancelBoostAction={cancelBoost}
       />
       <Link href={COIN_PATH} className="block text-right text-[11px] font-semibold text-amber-200/80 hover:underline">
-        Abrir a Loja VPA
+        {canSeeStore({ id: profileId }) ? "Abrir a Loja VPA" : "Ver minhas moedas"}
       </Link>
     </div>
   );

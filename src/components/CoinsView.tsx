@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, ChevronDown, Crown, Gift, GlassWater, HardHat, Medal, Scale, Shirt, Star, TrendingUp, type LucideIcon } from "lucide-react";
+import { CalendarCheck, ChevronDown, Crown, Gift, Medal, Scale, Star, TrendingUp, type LucideIcon } from "lucide-react";
 import { COIN_KIND_LABEL, freeRachaState, type CoinEntry, type CoinSettings } from "@/lib/coins";
 import { ConfirmActionButton } from "./ConfirmActionButton";
 import { StoreShelf } from "./StoreShelf";
@@ -45,9 +45,10 @@ export function CoinsView({
   activateAction,
   cancelBoostAction,
 }: {
-  /** Só para a administração: atalho para mudar os preços. */
+  /** Só para quem vê a loja e é da administração: atalho para mudar os preços. */
   pricesHref?: string | null;
-  store: { items: StoreItem[]; fullName: string; avatarUrl: string | null; buyAction: Action };
+  /** null enquanto a loja está fechada para a pessoa: a tela fica só das moedas. */
+  store: { items: StoreItem[]; fullName: string; avatarUrl: string | null; buyAction: Action } | null;
   balance: number;
   settings: CoinSettings;
   rachas: CoinRacha[];
@@ -75,10 +76,10 @@ export function CoinsView({
     <div className="mx-auto max-w-2xl space-y-5">
       <section className="liga-card flex items-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[#4b1d9e] via-[#2a0f6b] to-[#12062f] p-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[26px] font-black uppercase leading-none tracking-tight text-white [text-shadow:0_0_14px_rgb(216_180_254/0.9)]">Loja VPA</h1>
+          <h1 className="text-[26px] font-black uppercase leading-none tracking-tight text-white [text-shadow:0_0_14px_rgb(216_180_254/0.9)]">{store ? "Loja VPA" : "Moedas VPA"}</h1>
           <p className="mt-3 text-[11px] font-black uppercase tracking-[0.2em] text-amber-200">Seu saldo</p>
           <p className="text-4xl font-black leading-none tabular-nums text-white">{balance}</p>
-          <p className="mt-0.5 text-xs font-semibold text-white/65">Moedas VPA</p>
+          {store && <p className="mt-0.5 text-xs font-semibold text-white/65">Moedas VPA</p>}
         </div>
         <CoinImage size={112} className="h-24 w-24 shrink-0 drop-shadow-[0_8px_24px_rgba(246,211,106,0.35)] sm:h-28 sm:w-28" />
       </section>
@@ -89,16 +90,18 @@ export function CoinsView({
         </Link>
       )}
 
-      <section className="space-y-2.5">
-        <div>
-          <h2 className="text-base font-bold text-white">Visual exclusivo</h2>
-          <p className="text-xs text-white/50">Só tem na loja. Comprou, é seu para sempre.</p>
-        </div>
-        <StoreShelf items={store.items} balance={balance} fullName={store.fullName} avatarUrl={store.avatarUrl} buyAction={store.buyAction} />
-      </section>
+      {store && (
+        <section className="space-y-2.5">
+          <div>
+            <h2 className="text-base font-bold text-white">Visual exclusivo</h2>
+            <p className="text-xs text-white/50">Só tem na loja. Comprou, é seu para sempre.</p>
+          </div>
+          <StoreShelf items={store.items} balance={balance} fullName={store.fullName} avatarUrl={store.avatarUrl} buyAction={store.buyAction} />
+        </section>
+      )}
 
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-white">Vantagens</h2>
+        <h2 className="text-base font-bold text-white">{store ? "Vantagens" : "Recompensas"}</h2>
 
         <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="flex items-start gap-3">
@@ -189,21 +192,6 @@ export function CoinsView({
             <p className="mt-3 text-xs text-white/45">Quando o próximo racha do ranking for criado, o bônus pode ser ativado aqui.</p>
           )}
         </article>
-      </section>
-
-      <section className="rounded-2xl border border-dashed border-purple-300/35 bg-purple-500/[0.07] p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-white">Produtos da marca</h2>
-          <span className="liga-neon rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">Em breve</span>
-        </div>
-        <ul className="mt-3 grid grid-cols-3 gap-2">
-          {([[GlassWater, "Garrafas"], [Shirt, "Camisas"], [HardHat, "Bonés"]] as const).map(([Icon, label]) => (
-            <li key={label} className="rounded-xl bg-black/25 px-2 py-3 text-center">
-              <Icon className="mx-auto h-6 w-6 text-purple-200/80" strokeWidth={1.75} />
-              <p className="mt-1 text-[11px] font-bold text-white/70">{label}</p>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <details className="group rounded-2xl border border-white/10 p-4">

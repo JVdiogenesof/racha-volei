@@ -7,8 +7,8 @@ const icon = "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-
 const label = "block text-[10px] font-black uppercase leading-none tracking-[0.1em]";
 const value = "mt-1 flex items-center gap-1 text-lg font-black leading-none tabular-nums";
 
-/** Em cima do próximo racha, encostados à direita: o Índice VPA e a Loja VPA. */
-export function HomeShortcuts({ position, coins }: { position: number | null; coins: number | null }) {
+/** Em cima do próximo racha, encostados à direita: o Índice VPA e, para quem a vê, a Loja VPA. */
+export function HomeShortcuts({ position, coins, showStore }: { position: number | null; coins: number | null; showStore: boolean }) {
   return (
     <div className="flex justify-end gap-2">
       <Link href="/ranking" aria-label={position !== null ? `Sua posição no Índice VPA: ${position}º` : "Ver Índice VPA"} className={`${card} border border-white/15 bg-white/[0.07] hover:bg-white/10`}>
@@ -19,7 +19,7 @@ export function HomeShortcuts({ position, coins }: { position: number | null; co
         </span>
       </Link>
 
-      <Link href={COIN_PATH} aria-label={coins !== null ? `Loja VPA: você tem ${coins} moedas` : "Abrir a Loja VPA"} className={`${card} liga-card bg-gradient-to-br from-[#6d28d9] to-[#2e0a66]`}>
+      {showStore && <Link href={COIN_PATH} aria-label={coins !== null ? `Loja VPA: você tem ${coins} moedas` : "Abrir a Loja VPA"} className={`${card} liga-card bg-gradient-to-br from-[#6d28d9] to-[#2e0a66]`}>
         <span className={`${icon} liga-neon`}><ShoppingBag className="h-5 w-5" strokeWidth={2.4} aria-hidden /></span>
         <span>
           <span className={`${label} text-fuchsia-100 [text-shadow:0_0_8px_#d946ef]`}>Loja</span>
@@ -29,7 +29,7 @@ export function HomeShortcuts({ position, coins }: { position: number | null; co
             {coins ?? "—"}
           </span>
         </span>
-      </Link>
+      </Link>}
     </div>
   );
 }

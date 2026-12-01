@@ -7,6 +7,7 @@ import type { AppChromeData } from "@/lib/appChromeData";
 import { createClient } from "@/lib/supabase/server";
 import { getHeaderLook } from "@/lib/profileCosmetics";
 import { getCoinBalance } from "@/lib/coins";
+import { canSeeStore } from "@/lib/store";
 
 type NavProfile = {
   id: string;
@@ -59,6 +60,7 @@ export async function NavBar({
             isVisitor={profile.status !== "approved"}
             attendanceStatus={attendanceStatus}
             coins={coins}
+            showStore={canSeeStore(profile)}
             signOutAction={signOut}
             navigation={<DesktopNav badgeByHref={badgeByHref} isOrganizer={profile.is_organizer} />}
             bell={profile.status === "approved" ? <NotificationBell items={notifications} /> : null}

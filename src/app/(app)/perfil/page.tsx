@@ -7,6 +7,7 @@ import { SKILL_CATEGORIES, SKILL_LABELS, finalScoresForPlayer, overallScore } fr
 import { getPlayerRankingPositions } from "@/lib/playerCard";
 import { loadProfileOverview } from "@/lib/profileOverview";
 import { COIN_PATH, getCoinBalance } from "@/lib/coins";
+import { canSeeStore } from "@/lib/store";
 import { ScoreBar } from "@/components/ScoreBar";
 import { SharePlayerCard } from "@/components/SharePlayerCard";
 import { UnlockCelebration } from "@/components/UnlockCelebration";
@@ -42,8 +43,8 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           href: COIN_PATH,
           // eslint-disable-next-line @next/next/no-img-element
           icon: <img src="/moeda-vpa-icone.png" alt="" width={26} height={26} />,
-          title: "Loja VPA",
-          detail: "Itens, vantagens e suas moedas",
+          title: canSeeStore(profile) ? "Loja VPA" : "Moedas VPA",
+          detail: canSeeStore(profile) ? "Itens, vantagens e suas moedas" : "Saldo, recompensas e extrato",
           value: coins === null ? undefined : String(coins),
         }]
       : []),

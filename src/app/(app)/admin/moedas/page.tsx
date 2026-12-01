@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
 import { COIN_KIND_LABEL, getCoinSettings, type CoinEntry } from "@/lib/coins";
 import { StorePricesForm } from "@/components/StorePricesForm";
+import { canSeeStore } from "@/lib/store";
 import { ActionForm } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { CoinImage } from "@/components/CoinsView";
@@ -51,7 +52,7 @@ export default async function AdminMoedasPage() {
         </div>
       </header>
 
-      <StorePricesForm freeRacha={settings.free_racha_cost} boost={settings.boost_cost} items={storeRows ?? []} action={setStorePrices} />
+      {canSeeStore(organizer) && <StorePricesForm freeRacha={settings.free_racha_cost} boost={settings.boost_cost} items={storeRows ?? []} action={setStorePrices} />}
 
       <section className="rounded-2xl border border-white/10 p-4">
         <h2 className="text-base font-bold text-white">Ajustar saldo</h2>

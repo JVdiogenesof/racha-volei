@@ -28,6 +28,7 @@ export function ProfileCustomizer({
   unlockedLevelIds,
   featuredBadges,
   preview = null,
+  showStore,
 }: {
   fullName: string;
   avatarUrl: string | null;
@@ -36,13 +37,18 @@ export function ProfileCustomizer({
   current: Draft;
   unlockedLevelIds: string[];
   featuredBadges: Badge[];
+  showStore: boolean;
   /** Item para já abrir na prévia (sem salvar). */
   preview?: { kind: keyof Draft; id: string } | null;
 }) {
   const unlocked = useMemo(() => new Set(unlockedLevelIds), [unlockedLevelIds]);
+  const visible = (item: Item) => showStore || !item.unlock || !isStoreUnlock(item.unlock) || unlocked.has(item.unlock);
+  const frames = (AVATAR_FRAMES as readonly Item[]).filter(visible);
+  const banners = (PROFILE_BANNERS as readonly Item[]).filter(visible);
+  const effects = PROFILE_EFFECTS.filter(visible);
   const [saved, setSaved] = useState<Draft>(current);
   const [draft, setDraft] = useState<Draft>(() => {
-    const valid = preview && { frame: isAvatarFrameId, banner: isBannerId, effect: isEffectId }[preview.kind](preview.id);
+    const valid = preview && [...frames, ...banners, ...effects].some((item) => item.id === preview.id) && { frame: isAvatarFrameId, banner: isBannerId, effect: isEffectId }[preview.kind](preview.id);
     return valid ? { ...current, [preview.kind]: preview.id } : current;
   });
   const [section, setSection] = useState<"frame" | "banner" | "effect">(preview?.kind ?? "frame");
@@ -96,15 +102,15 @@ export function ProfileCustomizer({
           badges={featuredBadges}
           showEmptyBadgeSlots
         />
-        <p className="mt-2 text-xs text-white/45">Toque em qualquer opção pra testar. Itens com cadeado vêm de conquistas ou da Loja VPA.</p>
+        <p className="mt-2 text-xs text-white/45">Toque em qualquer opção pra testar. Itens com cadeado vêm de conquistas{showStore ? " ou da Loja VPA" : ""}.</p>
       </div>
 
       <div role="tablist" aria-label="O que personalizar" className="sticky top-2 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#140c33]/95 p-1 shadow-lg shadow-black/30">
         {(
           [
-            ["frame", "Molduras", Frame, AVATAR_FRAMES.length],
-            ["banner", "Banners", ImageIcon, PROFILE_BANNERS.length],
-            ["effect", "Efeitos", Sparkles, PROFILE_EFFECTS.length],
+            ["frame", "Molduras", Frame, frames.length],
+            ["banner", "Banners", ImageIcon, banners.length],
+            ["effect", "Efeitos", Sparkles, effects.length],
           ] as const
         ).map(([id, label, Icon, total]) => (
           <button
@@ -124,7 +130,7 @@ export function ProfileCustomizer({
       {section === "frame" && <Section title="Moldura da foto" hint="Aparece no ranking, nas listas e na busca de jogadores.">
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           <FrameTile id={null} name="Sem moldura" active={draft.frame === null} equipped={saved.frame === null} locked={false} lockText="" onPick={() => setDraft((p) => ({ ...p, frame: null }))} avatarUrl={avatarUrl} fullName={fullName} />
-          {AVATAR_FRAMES.map((item: Item) => (
+          {frames.map((item) => (
             <FrameTile key={item.id} id={item.id} name={item.name} active={draft.frame === item.id} equipped={saved.frame === item.id} locked={!isUnlocked(item, unlocked)} lockText={item.unlock ? unlockLabel(item.unlock) : ""} onPick={() => pick("frame", item.id)} avatarUrl={avatarUrl} fullName={fullName} />
           ))}
         </div>
@@ -132,7 +138,7 @@ export function ProfileCustomizer({
 
       {section === "banner" && <Section title="Banner" hint="A capa do seu cartão de perfil.">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {PROFILE_BANNERS.map((item: Item) => {
+          {banners.map((item) => {
             const locked = !isUnlocked(item, unlocked);
             const active = draft.banner === item.id;
             return (
@@ -153,7 +159,7 @@ export function ProfileCustomizer({
 
       {section === "effect" && <Section title="Efeito do cartão" hint="Animação que roda por cima do seu cartão quando alguém abre seu perfil.">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          {PROFILE_EFFECTS.map((item) => {
+          {effects.map((item) => {
             const locked = !isUnlocked(item, unlocked);
             const active = draft.effect === item.id;
             return (

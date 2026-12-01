@@ -3,19 +3,20 @@ import { organizerCan, requireProfile } from "@/lib/auth";
 import { COIN_ENTRY_COLUMNS, countHeldFreeRachas, getActiveBoosts, getCoinBalance, getCoinSettings, type CoinEntry } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { CoinsView, type CoinRacha } from "@/components/CoinsView";
-import { getStoreItems } from "@/lib/store";
+import { canSeeStore, getStoreItems } from "@/lib/store";
 import { activateBoost, buyFreeRacha, buyStoreItem, cancelBoost, redeemFreeRacha, returnFreeRacha } from "./actions";
 
 const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" }).replace(".", "");
 
-/** Loja VPA: saldo, itens de visual, vantagens e extrato. */
+/** Moedas VPA: saldo, recompensas e extrato; para quem vê a loja, também os itens de visual. */
 export default async function MoedasPage() {
   const profile = await requireProfile();
   if (profile.status !== "approved") {
-    return <p className="rounded-2xl border border-white/10 p-6 text-center text-sm text-white/60">A Loja VPA é para membros aprovados.</p>;
+    return <p className="rounded-2xl border border-white/10 p-6 text-center text-sm text-white/60">As Moedas VPA são para membros aprovados.</p>;
   }
   const supabase = await createClient();
+  const storeVisible = canSeeStore(profile);
 
   const [settings, balance, boosts, { data: entryRows }, { data: openEvents }, { data: nextRows }, held, storeItems] = await Promise.all([
     getCoinSettings(supabase),
@@ -34,7 +35,7 @@ export default async function MoedasPage() {
       .limit(6),
     supabase.rpc("coin_next_ranking_event"),
     countHeldFreeRachas(supabase, profile.id),
-    getStoreItems(supabase, profile.id),
+    storeVisible ? getStoreItems(supabase, profile.id) : Promise.resolve([]),
   ]);
 
   const entries = (entryRows ?? []) as CoinEntry[];
@@ -72,8 +73,8 @@ export default async function MoedasPage() {
 
   return (
     <CoinsView
-      pricesHref={profile.is_organizer && organizerCan(profile, "admin") ? "/admin/moedas" : null}
-      store={{ items: storeItems, fullName: profile.full_name, avatarUrl: profile.avatar_url, buyAction: buyStoreItem }}
+      pricesHref={storeVisible && profile.is_organizer && organizerCan(profile, "admin") ? "/admin/moedas" : null}
+      store={storeVisible ? { items: storeItems, fullName: profile.full_name, avatarUrl: profile.avatar_url, buyAction: buyStoreItem } : null}
       balance={balance ?? 0}
       settings={settings}
       rachas={rachas}
