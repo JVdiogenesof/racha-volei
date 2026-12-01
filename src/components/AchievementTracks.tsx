@@ -6,6 +6,8 @@ import { CheckCircle2, Gift, Lock, TrendingUp, X } from "lucide-react";
 import {
   CATEGORY_LABEL,
   TIER_LABEL,
+  TIER_ORDER,
+  TIER_WEIGHT,
   TIER_XP,
   getNearestGoals,
   getVpaLevel,
@@ -70,7 +72,7 @@ export function AchievementTracks({ tracks, classics = [] }: { tracks: Achieveme
         </div>
         <div className="relative mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-white/10 pt-2.5 text-[10px] font-bold uppercase tracking-wide text-white/45">
           <span>{reachedLevels}/{totalLevels} níveis</span>
-          {(["bronze", "silver", "gold", "legend"] as const).map((tier) => (
+          {TIER_ORDER.map((tier) => (
             <span key={tier} className={TIER_STYLE[tier].text}>{TIER_LABEL[tier]} +{TIER_XP[tier]} XP</span>
           ))}
         </div>
@@ -114,7 +116,7 @@ export function AchievementTracks({ tracks, classics = [] }: { tracks: Achieveme
           const single = track.levels.length === 1;
           return (
             <button key={track.id} type="button" onClick={() => setSelected(track.id)} aria-label={`Ver conquista ${track.title}`} className={`achievement-card relative overflow-hidden rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:border-white/30 ${style ? `${style.card} shadow-lg ${style.glow}` : "border-white/8 bg-white/[0.025]"}`}>
-              {track.tier === "legend" && <span className="achievement-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent" />}
+              {track.tier && TIER_WEIGHT[track.tier] >= TIER_WEIGHT.platinum && <span className="achievement-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent" />}
               <div className="relative flex items-start gap-3">
                 <AchievementEmblem glyph={track.glyph} tone={track.tier ?? "locked"} size={52} />
                 <div className="min-w-0 flex-1">
@@ -127,7 +129,7 @@ export function AchievementTracks({ tracks, classics = [] }: { tracks: Achieveme
               </div>
 
               {!single && (
-                <div className="relative mt-3 flex items-center gap-1.5">
+                <div className="relative mt-3 flex items-center gap-1">
                   {track.levels.map((item) => (
                     <span key={item.id} title={TIER_LABEL[item.tier]} className={`flex h-5 flex-1 items-center justify-center rounded-full text-[9px] font-black uppercase ${item.unlocked ? TIER_STYLE[item.tier].pip : "bg-white/8 text-white/25"}`}>
                       {TIER_LABEL[item.tier].slice(0, 3)}

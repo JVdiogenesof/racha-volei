@@ -2,7 +2,7 @@ import type { GlyphId } from "@/components/AchievementEmblem";
 
 /**
  * Conquistas: cada TRILHA (presença, vitórias, destaque, sequência, torneios,
- * medalhas...) tem 4 níveis -- Bronze, Prata, Ouro e Lendário -- e alguns
+ * medalhas...) tem 7 níveis -- Bronze, Prata, Ouro, Platina, Diamante, Rubi e Lendário -- e alguns
  * níveis destravam cosméticos (moldura, banner ou efeito de perfil). Cada nível
  * também dá XP, que sobe o "Nível VPA" da pessoa. Tudo é calculado na hora a
  * partir das estatísticas: não há tabela de conquistas pra manter.
@@ -27,6 +27,16 @@ export type AchievementStats = {
   teammates?: number;
   /** Fins de semana com sábado e domingo jogados. */
   fullWeekends?: number;
+  /** Maior sequência de partidas vencidas. */
+  winStreak?: number;
+  /** Vitórias por 1 ou 2 pontos. */
+  closeWins?: number;
+  /** Vitórias por 10 pontos ou mais. */
+  blowoutWins?: number;
+  saturdays?: number;
+  sundays?: number;
+  /** Meses diferentes com pelo menos um racha. */
+  months?: number;
 };
 
 type PlayMaps = {
@@ -35,6 +45,12 @@ type PlayMaps = {
   perfectDays: Map<string, number>;
   teammates: Map<string, number>;
   fullWeekends: Map<string, number>;
+  winStreak: Map<string, number>;
+  closeWins: Map<string, number>;
+  blowoutWins: Map<string, number>;
+  saturdays: Map<string, number>;
+  sundays: Map<string, number>;
+  months: Map<string, number>;
 };
 
 /** Os números extras de uma pessoa, a partir do getRankingCounts. */
@@ -45,17 +61,29 @@ export function playStatsFor(counts: PlayMaps, profileId: string) {
     perfectDays: counts.perfectDays.get(profileId) ?? 0,
     teammates: counts.teammates.get(profileId) ?? 0,
     fullWeekends: counts.fullWeekends.get(profileId) ?? 0,
+    winStreak: counts.winStreak.get(profileId) ?? 0,
+    closeWins: counts.closeWins.get(profileId) ?? 0,
+    blowoutWins: counts.blowoutWins.get(profileId) ?? 0,
+    saturdays: counts.saturdays.get(profileId) ?? 0,
+    sundays: counts.sundays.get(profileId) ?? 0,
+    months: counts.months.get(profileId) ?? 0,
   } satisfies Partial<AchievementStats>;
 }
 
-export type AchievementTier = "bronze" | "silver" | "gold" | "legend";
+export type AchievementTier = "bronze" | "silver" | "gold" | "platinum" | "diamond" | "ruby" | "legend";
 export type AchievementCategory = "frequencia" | "vitorias" | "destaque" | "torneios" | "resenha" | "especiais";
 
-export const TIER_ORDER: AchievementTier[] = ["bronze", "silver", "gold", "legend"];
-export const TIER_LABEL: Record<AchievementTier, string> = { bronze: "Bronze", silver: "Prata", gold: "Ouro", legend: "Lendário" };
-export const TIER_WEIGHT: Record<AchievementTier, number> = { bronze: 1, silver: 2, gold: 3, legend: 4 };
+export const TIER_ORDER: AchievementTier[] = ["bronze", "silver", "gold", "platinum", "diamond", "ruby", "legend"];
+export const TIER_LABEL: Record<AchievementTier, string> = { bronze: "Bronze", silver: "Prata", gold: "Ouro", platinum: "Platina", diamond: "Diamante", ruby: "Rubi", legend: "Lendário" };
+export const TIER_WEIGHT: Record<AchievementTier, number> = { bronze: 1, silver: 2, gold: 3, platinum: 4, diamond: 5, ruby: 6, legend: 7 };
 /** XP que cada nível alcançado soma ao Nível VPA. */
-export const TIER_XP: Record<AchievementTier, number> = { bronze: 10, silver: 20, gold: 35, legend: 60 };
+export const TIER_XP: Record<AchievementTier, number> = { bronze: 10, silver: 20, gold: 35, platinum: 60, diamond: 80, ruby: 110, legend: 150 };
+/**
+ * Final do id gravado de cada nível (ex.: "presenca-gold"). A Platina era o
+ * antigo Lendário e guarda o id "-legend": assim ninguém perde cosmético nem
+ * vê a mesma comemoração de novo. O Lendário de agora usa "-mythic".
+ */
+const TIER_KEY: Record<AchievementTier, string> = { bronze: "bronze", silver: "silver", gold: "gold", platinum: "legend", diamond: "diamond", ruby: "ruby", legend: "mythic" };
 
 export const CATEGORY_LABEL: Record<AchievementCategory, string> = {
   frequencia: "Frequência",
@@ -76,8 +104,8 @@ type TrackDefinition = {
   description: string;
   glyph: GlyphId;
   unit: string;
-  /** Metas dos 4 níveis, na ordem Bronze → Lendário. */
-  targets: [number, number, number, number];
+  /** Metas dos 7 níveis, na ordem Bronze → Lendário. */
+  targets: [number, number, number, number, number, number, number];
   rewards: Partial<Record<AchievementTier, Reward[]>>;
   value: (stats: AchievementStats) => number;
 };
@@ -86,83 +114,125 @@ const TRACKS: TrackDefinition[] = [
   {
     id: "presenca", category: "frequencia", title: "Presença", glyph: "calendar", unit: "rachas",
     description: "Quantos rachas você já jogou no VPA.",
-    targets: [1, 5, 10, 20],
+    targets: [1, 5, 10, 20, 35, 60, 100],
     rewards: {
       bronze: [{ kind: "banner", id: "cidade" }, { kind: "effect", id: "chuva" }],
       silver: [{ kind: "banner", id: "neon" }, { kind: "effect", id: "estrelas" }],
       gold: [{ kind: "banner", id: "tropical" }, { kind: "effect", id: "neon" }],
-      legend: [{ kind: "frame", id: "aura" }],
+      platinum: [{ kind: "frame", id: "aura" }],
     },
     value: (s) => s.attendance,
   },
   {
     id: "sequencia", category: "frequencia", title: "Sequência", glyph: "flame", unit: "rachas seguidos",
     description: "Rachas seguidos sem faltar.",
-    targets: [3, 5, 8, 10],
+    targets: [3, 5, 8, 10, 15, 20, 30],
     rewards: {
       bronze: [{ kind: "banner", id: "noite" }],
       silver: [{ kind: "effect", id: "brasas" }, { kind: "frame", id: "grafite" }],
       gold: [{ kind: "banner", id: "fornalha" }],
-      legend: [{ kind: "frame", id: "neon" }],
+      platinum: [{ kind: "frame", id: "neon" }],
     },
     value: (s) => s.streak,
   },
   {
     id: "rodagem", category: "frequencia", title: "Rodagem", glyph: "ball", unit: "partidas",
     description: "Partidas jogadas nos rachas, ganhando ou perdendo.",
-    targets: [10, 25, 50, 100],
+    targets: [10, 25, 50, 100, 175, 300, 500],
     rewards: {},
     value: (s) => s.matches ?? 0,
   },
   {
     id: "fimdesemana", category: "frequencia", title: "Fim de Semana Completo", glyph: "weekend", unit: "fins de semana",
     description: "Jogou o racha de sábado e o de domingo do mesmo fim de semana.",
-    targets: [1, 2, 4, 8],
+    targets: [1, 2, 4, 8, 12, 20, 30],
     rewards: {},
     value: (s) => s.fullWeekends ?? 0,
   },
   {
+    id: "domingos", category: "frequencia", title: "Domingo é Sagrado", glyph: "sun", unit: "domingos",
+    description: "Rachas de domingo que você jogou.",
+    targets: [2, 5, 10, 18, 30, 50, 80],
+    rewards: {},
+    value: (s) => s.sundays ?? 0,
+  },
+  {
+    id: "sabados", category: "frequencia", title: "Sábado de Quadra", glyph: "party", unit: "sábados",
+    description: "Rachas de sábado que você jogou.",
+    targets: [1, 3, 6, 12, 20, 35, 60],
+    rewards: {},
+    value: (s) => s.saturdays ?? 0,
+  },
+  {
+    id: "tempodecasa", category: "frequencia", title: "Tempo de Casa", glyph: "clock", unit: "meses",
+    description: "Meses diferentes em que você jogou pelo menos um racha.",
+    targets: [1, 3, 6, 9, 12, 18, 24],
+    rewards: {},
+    value: (s) => s.months ?? 0,
+  },
+  {
     id: "vitorias", category: "vitorias", title: "Vitórias", glyph: "bolt", unit: "vitórias",
     description: "Partidas vencidas nos rachas.",
-    targets: [1, 5, 15, 30],
+    targets: [1, 5, 15, 30, 60, 100, 175],
     rewards: {
       bronze: [{ kind: "effect", id: "raios" }, { kind: "frame", id: "trovao" }, { kind: "banner", id: "ginasio" }],
       silver: [{ kind: "banner", id: "trovoada" }, { kind: "frame", id: "cortada" }],
       gold: [{ kind: "effect", id: "dourado" }],
-      legend: [{ kind: "frame", id: "coroa" }],
+      platinum: [{ kind: "frame", id: "coroa" }],
     },
     value: (s) => s.wins,
   },
   {
     id: "invicto", category: "vitorias", title: "Dia Invicto", glyph: "shield", unit: "rachas invictos",
     description: "Rachas em que você venceu todas as partidas que jogou (pelo menos 2).",
-    targets: [1, 2, 4, 7],
+    targets: [1, 2, 4, 7, 12, 18, 25],
     rewards: {},
     value: (s) => s.perfectDays ?? 0,
   },
   {
     id: "pontos", category: "vitorias", title: "Pontuador", glyph: "target", unit: "pontos",
     description: "Pontos marcados pelos times em que você jogou (dos jogos com placar lançado).",
-    targets: [50, 150, 400, 1000],
+    targets: [50, 150, 400, 1000, 2000, 3500, 6000],
     rewards: {},
     value: (s) => s.points ?? 0,
   },
   {
+    id: "embalado", category: "vitorias", title: "Embalado", glyph: "rocket", unit: "vitórias seguidas",
+    description: "Sua maior sequência de partidas vencidas.",
+    targets: [2, 3, 5, 7, 10, 13, 18],
+    rewards: {},
+    value: (s) => s.winStreak ?? 0,
+  },
+  {
+    id: "sanguefrio", category: "vitorias", title: "Sangue Frio", glyph: "snow", unit: "vitórias no detalhe",
+    description: "Partidas vencidas por 1 ou 2 pontos de diferença.",
+    targets: [1, 3, 6, 12, 20, 32, 50],
+    rewards: {},
+    value: (s) => s.closeWins ?? 0,
+  },
+  {
+    id: "atropelo", category: "vitorias", title: "Rolo Compressor", glyph: "spike", unit: "atropelos",
+    description: "Partidas vencidas com 10 pontos de diferença ou mais.",
+    targets: [1, 2, 4, 8, 14, 22, 35],
+    rewards: {},
+    value: (s) => s.blowoutWins ?? 0,
+  },
+  {
     id: "destaque", category: "destaque", title: "Destaque", glyph: "trophy", unit: "destaques",
     description: "Vezes eleito Jogador Destaque do racha.",
-    targets: [1, 3, 5, 10],
+    targets: [1, 3, 5, 10, 15, 25, 40],
     rewards: {
       bronze: [{ kind: "banner", id: "arena" }],
       silver: [{ kind: "effect", id: "ondas" }, { kind: "frame", id: "magica" }, { kind: "banner", id: "aurora" }],
       gold: [{ kind: "banner", id: "galaxia" }],
-      legend: [{ kind: "banner", id: "lendario" }],
+      platinum: [{ kind: "banner", id: "lendario" }],
     },
     value: (s) => s.mvp,
   },
   {
     id: "torneios", category: "torneios", title: "Torneios", glyph: "medal", unit: "medalhas de torneio",
     description: "Medalhas de torneios e campeonatos do VPA.",
-    targets: [1, 2, 4, 6],
+    targets: [1, 2, 4, 6, 8, 10, 12],
     rewards: {
       bronze: [{ kind: "banner", id: "podio" }],
       silver: [{ kind: "effect", id: "confete" }],
@@ -173,14 +243,14 @@ const TRACKS: TrackDefinition[] = [
   {
     id: "parceiros", category: "resenha", title: "Enturmado", glyph: "users", unit: "parceiros de time",
     description: "Pessoas diferentes com quem você já jogou no mesmo time.",
-    targets: [15, 30, 50, 70],
+    targets: [15, 30, 50, 70, 90, 110, 130],
     rewards: {},
     value: (s) => s.teammates ?? 0,
   },
   {
     id: "colecao", category: "especiais", title: "Colecionador", glyph: "rosette", unit: "medalhas",
     description: "Medalhas de eventos e momentos especiais.",
-    targets: [1, 3, 6, 10],
+    targets: [1, 3, 6, 10, 15, 20, 25],
     rewards: {
       bronze: [{ kind: "effect", id: "fogos" }],
       silver: [{ kind: "banner", id: "logo-neon" }],
@@ -191,7 +261,7 @@ const TRACKS: TrackDefinition[] = [
   {
     id: "maestro", category: "especiais", title: "Maestro da rede", glyph: "setter", unit: "",
     description: "Joga como levantador(a) do grupo.",
-    targets: [1, 1, 1, 1],
+    targets: [1, 1, 1, 1, 1, 1, 1],
     rewards: {},
     value: (s) => (s.isSetter ? 1 : 0),
   },
@@ -225,11 +295,11 @@ export type AchievementTrack = {
 export function getAchievementTracks(stats: AchievementStats): AchievementTrack[] {
   return TRACKS.map((def) => {
     const current = Math.max(0, def.value(stats));
-    // Trilha de nível único (Maestro): só o Lendário conta, sem 4 degraus iguais.
-    const single = def.targets[0] === def.targets[3];
-    const levels: AchievementLevel[] = (single ? (["legend"] as AchievementTier[]) : TIER_ORDER).map((tier) => {
+    // Trilha de nível único (Maestro): vale só a Platina, sem 7 degraus iguais.
+    const single = def.targets[0] === def.targets[6];
+    const levels: AchievementLevel[] = (single ? (["platinum"] as AchievementTier[]) : TIER_ORDER).map((tier) => {
       const target = def.targets[TIER_ORDER.indexOf(tier)];
-      return { id: `${def.id}-${tier}`, tier, target, unlocked: current >= target, rewards: def.rewards[tier] ?? [] };
+      return { id: `${def.id}-${TIER_KEY[tier]}`, tier, target, unlocked: current >= target, rewards: def.rewards[tier] ?? [] };
     });
     const reached = levels.filter((level) => level.unlocked);
     const next = levels.find((level) => !level.unlocked) ?? null;
@@ -275,11 +345,15 @@ const LEVELS: { at: number; title: string }[] = [
   { at: 650, title: "Ídolo" },
   { at: 850, title: "Lenda" },
   { at: 1100, title: "Hall da Fama" },
+  { at: 1500, title: "Imortal" },
+  { at: 2000, title: "Titã da Quadra" },
+  { at: 2700, title: "Mito VPA" },
+  { at: 3600, title: "Eterno" },
 ];
 
 export type VpaLevel = { level: number; title: string; xp: number; floor: number; nextAt: number | null; nextTitle: string | null; percent: number };
 
-/** Soma o XP dos níveis alcançados e devolve o Nível VPA (1 a 12) com o título. */
+/** Soma o XP dos níveis alcançados e devolve o Nível VPA (1 a 16) com o título. */
 export function getVpaLevel(tracks: AchievementTrack[]): VpaLevel {
   const xp = tracks.reduce((sum, track) => sum + track.levels.filter((level) => level.unlocked).reduce((acc, level) => acc + TIER_XP[level.tier], 0), 0);
   let index = 0;
@@ -357,18 +431,18 @@ const CLASSICS: ClassicDefinition[] = [
   { id: "estreia", title: "Estreia no VPA", description: "Participou do primeiro racha.", glyph: "ball", target: 1, tier: "bronze", value: (s) => s.attendance },
   { id: "presenca-5", title: "Presença garantida", description: "Participou de 5 rachas.", glyph: "calendar", target: 5, tier: "silver", value: (s) => s.attendance },
   { id: "veterano", title: "Veterano da resenha", description: "Participou de 10 rachas.", glyph: "rosette", target: 10, tier: "gold", value: (s) => s.attendance },
-  { id: "lenda", title: "Lenda do VPA", description: "Participou de 25 rachas.", glyph: "star", target: 25, tier: "legend", value: (s) => s.attendance },
+  { id: "lenda", title: "Lenda do VPA", description: "Participou de 25 rachas.", glyph: "star", target: 25, tier: "platinum", value: (s) => s.attendance },
   { id: "primeira-vitoria", title: "Primeira vitória", description: "Conquistou a primeira vitória.", glyph: "bolt", target: 1, tier: "bronze", value: (s) => s.wins },
   { id: "vencedor-5", title: "Sequência vencedora", description: "Chegou a 5 vitórias.", glyph: "rise", target: 5, tier: "silver", value: (s) => s.wins },
   { id: "vencedor-15", title: "Máquina de vitórias", description: "Chegou a 15 vitórias.", glyph: "bolt", target: 15, tier: "gold", value: (s) => s.wins },
-  { id: "vencedor-30", title: "Dono do jogo", description: "Chegou a 30 vitórias.", glyph: "crown", target: 30, tier: "legend", value: (s) => s.wins },
+  { id: "vencedor-30", title: "Dono do jogo", description: "Chegou a 30 vitórias.", glyph: "crown", target: 30, tier: "platinum", value: (s) => s.wins },
   { id: "primeiro-mvp", title: "Brilhou na noite", description: "Foi escolhido Jogador Destaque.", glyph: "trophy", target: 1, tier: "bronze", value: (s) => s.mvp },
   { id: "mvp-3", title: "Craque da galera", description: "Foi destaque 3 vezes.", glyph: "gem", target: 3, tier: "gold", value: (s) => s.mvp },
-  { id: "mvp-10", title: "Inesquecível", description: "Foi destaque 10 vezes.", glyph: "star", target: 10, tier: "legend", value: (s) => s.mvp },
+  { id: "mvp-10", title: "Inesquecível", description: "Foi destaque 10 vezes.", glyph: "star", target: 10, tier: "platinum", value: (s) => s.mvp },
   { id: "streak-3", title: "Fogo aceso", description: "Participou de 3 rachas seguidos.", glyph: "flame", target: 3, tier: "bronze", value: (s) => s.streak },
   { id: "streak-5", title: "Sempre presente", description: "Participou de 5 rachas seguidos.", glyph: "calendar", target: 5, tier: "silver", value: (s) => s.streak },
-  { id: "streak-10", title: "Maratonista", description: "Participou de 10 rachas seguidos.", glyph: "rocket", target: 10, tier: "legend", value: (s) => s.streak },
-  { id: "levantador", title: "Maestro da rede", description: "Joga como levantador do grupo.", glyph: "setter", target: 1, tier: "legend", value: (s) => (s.isSetter ? 1 : 0) },
+  { id: "streak-10", title: "Maratonista", description: "Participou de 10 rachas seguidos.", glyph: "rocket", target: 10, tier: "platinum", value: (s) => s.streak },
+  { id: "levantador", title: "Maestro da rede", description: "Joga como levantador do grupo.", glyph: "setter", target: 1, tier: "platinum", value: (s) => (s.isSetter ? 1 : 0) },
 ];
 
 export function getClassicAchievements(stats: AchievementStats): Achievement[] {

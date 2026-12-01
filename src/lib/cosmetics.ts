@@ -91,7 +91,8 @@ const NAMES: Record<string, string> = {
   colecao: "Colecionador",
   maestro: "Maestro",
 };
-const TIERS: Record<string, string> = { bronze: "Bronze", silver: "Prata", gold: "Ouro", legend: "Lendário" };
+// "-legend" é o id antigo, que hoje é a Platina (ver lib/achievements.ts).
+const TIERS: Record<string, string> = { bronze: "Bronze", silver: "Prata", gold: "Ouro", legend: "Platina", diamond: "Diamante", ruby: "Rubi", mythic: "Lendário" };
 
 /** "presenca-silver" → "Presença · Prata" (texto do cadeado). */
 export function unlockLabel(levelId: string) {

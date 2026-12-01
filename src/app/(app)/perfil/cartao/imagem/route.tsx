@@ -35,6 +35,9 @@ const TIER_HEX: Record<AchievementTier, { bg: string; fg: string }> = {
   bronze: { bg: "#fb923c", fg: "#431407" },
   silver: { bg: "#e2e8f0", fg: "#0f172a" },
   gold: { bg: "#fcd34d", fg: "#451a03" },
+  platinum: { bg: "#ccfbf1", fg: "#134e4a" },
+  diamond: { bg: "#67e8f9", fg: "#083344" },
+  ruby: { bg: "#e11d48", fg: "#fff1f2" },
   legend: { bg: "#e879f9", fg: "#3b0764" },
 };
 

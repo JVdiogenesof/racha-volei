@@ -96,7 +96,7 @@ export async function getRankingCounts(
       Promise.resolve({ data: communityEvents ?? [] }),
       supabase
         .from("match_wins")
-        .select("event_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score")
+        .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score, recorded_at")
         .in("event_id", communityEventIds.length ? communityEventIds : [impossibleEventId]),
       supabase.from("team_members").select("team_id, profile_id"),
       // Os ajustes ligados a um racha entram pelo próprio racha (já filtrado pelo
@@ -109,7 +109,7 @@ export async function getRankingCounts(
       // Placar dos jogos da Liga VPA (só entra nos pontos das conquistas).
       supabase
         .from("tournament_matches")
-        .select("event_id, team_a_id, team_b_id, score_a, score_b")
+        .select("id, event_id, team_a_id, team_b_id, score_a, score_b")
         .in("event_id", finishedEventIds.length ? finishedEventIds : [impossibleEventId]),
     ]);
 
@@ -253,13 +253,15 @@ export async function getRankingCounts(
 /**
  * Números extras das conquistas, tirados dos mesmos dados do ranking:
  * partidas jogadas, pontos marcados pelo seu time, rachas em que venceu todas,
- * companheiros de time diferentes e fins de semana com sábado e domingo.
+ * companheiros de time diferentes, fins de semana com sábado e domingo,
+ * sequência de vitórias, vitórias no detalhe e por larga diferença, sábados,
+ * domingos e meses jogados.
  */
 function getPlayStats(
   finishedEvents: { id: string; date: string }[],
   presentByEvent: Map<string, Set<string>>,
-  winRows: { event_id: string; team_id: string; loser_team_id: string | null; winning_profile_ids: string[] | null; losing_profile_ids: string[] | null; winner_score: number | null; loser_score: number | null }[],
-  tournamentRows: { event_id: string; team_a_id: string | null; team_b_id: string | null; score_a: number | null; score_b: number | null }[],
+  winRows: { event_id: string; match_id: string | null; recorded_at: string; team_id: string; loser_team_id: string | null; winning_profile_ids: string[] | null; losing_profile_ids: string[] | null; winner_score: number | null; loser_score: number | null }[],
+  tournamentRows: { id: string; event_id: string; team_a_id: string | null; team_b_id: string | null; score_a: number | null; score_b: number | null }[],
   profileIdsByTeam: Map<string, string[]>,
 ) {
   // Conta todo racha encerrado (inclusive os de 3 times, que ficam fora do ranking de partidas).
@@ -320,5 +322,48 @@ function getPlayStats(
     for (const id of presentByEvent.get(event.id) ?? []) if (both?.has(id)) bump(fullWeekends, id);
   }
 
-  return { matches, points, perfectDays, teammates, fullWeekends };
+  // Jogos em ordem de data, para a sequência de vitórias e a diferença de pontos.
+  const dateOf = new Map(finishedEvents.map((event) => [event.id, event.date]));
+  const gameById = new Map(tournamentRows.map((game) => [game.id, game]));
+  const ordered = winRows
+    .filter((match) => finishedIds.has(match.event_id) && match.loser_team_id)
+    .sort((a, b) => dateOf.get(a.event_id)!.localeCompare(dateOf.get(b.event_id)!) || a.recorded_at.localeCompare(b.recorded_at));
+  const winStreak = new Map<string, number>();
+  const running = new Map<string, number>();
+  const closeWins = new Map<string, number>();
+  const blowoutWins = new Map<string, number>();
+  for (const match of ordered) {
+    const winners = match.winning_profile_ids?.length ? match.winning_profile_ids : profileIdsByTeam.get(match.team_id) ?? [];
+    const losers = match.losing_profile_ids?.length ? match.losing_profile_ids : profileIdsByTeam.get(match.loser_team_id!) ?? [];
+    // Na Liga o placar vem do jogo do torneio.
+    const game = match.match_id ? gameById.get(match.match_id) : undefined;
+    const margin = match.winner_score !== null && match.loser_score !== null
+      ? match.winner_score - match.loser_score
+      : game && game.score_a !== null && game.score_b !== null ? Math.abs(game.score_a - game.score_b) : null;
+    for (const id of winners) {
+      const now = (running.get(id) ?? 0) + 1;
+      running.set(id, now);
+      if (now > (winStreak.get(id) ?? 0)) winStreak.set(id, now);
+      if (margin !== null && margin >= 1 && margin <= 2) bump(closeWins, id);
+      if (margin !== null && margin >= 10) bump(blowoutWins, id);
+    }
+    for (const id of losers) running.set(id, 0);
+  }
+
+  const saturdays = new Map<string, number>();
+  const sundays = new Map<string, number>();
+  const monthSets = new Map<string, Set<string>>();
+  for (const event of finishedEvents) {
+    const weekday = new Date(`${event.date}T12:00:00Z`).getUTCDay();
+    for (const id of presentByEvent.get(event.id) ?? []) {
+      if (weekday === 6) bump(saturdays, id);
+      if (weekday === 0) bump(sundays, id);
+      if (!monthSets.has(id)) monthSets.set(id, new Set());
+      monthSets.get(id)!.add(event.date.slice(0, 7));
+    }
+  }
+  const months = new Map<string, number>();
+  for (const [id, set] of monthSets) months.set(id, set.size);
+
+  return { matches, points, perfectDays, teammates, fullWeekends, winStreak, closeWins, blowoutWins, saturdays, sundays, months };
 }

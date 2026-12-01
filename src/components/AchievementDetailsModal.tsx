@@ -10,6 +10,9 @@ const TIER_LABELS: Record<Achievement["tier"], string> = {
   bronze: "Bronze",
   silver: "Prata",
   gold: "Ouro",
+  platinum: "Platina",
+  diamond: "Diamante",
+  ruby: "Rubi",
   legend: "Lendária",
 };
 

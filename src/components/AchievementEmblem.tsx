@@ -9,13 +9,16 @@ import type { ReactNode } from "react";
  */
 
 export type EmblemTone =
-  | "bronze" | "silver" | "gold" | "legend" | "locked"
+  | "bronze" | "silver" | "gold" | "platinum" | "diamond" | "ruby" | "legend" | "locked"
   | "purple" | "sky" | "emerald" | "rose" | "fuchsia";
 
 const TONES: Record<EmblemTone, { rim: string; dark: string; face: string; glyph: string }> = {
   bronze: { rim: "#eca46a", dark: "#8a4a1e", face: "#4e2610", glyph: "#ffe2c4" },
   silver: { rim: "#eef2f8", dark: "#7b8496", face: "#323946", glyph: "#ffffff" },
   gold: { rim: "#ffd86b", dark: "#a8700c", face: "#4f3205", glyph: "#fff1b8" },
+  platinum: { rim: "#e6fffb", dark: "#4d8f8a", face: "#14393a", glyph: "#f0fdfa" },
+  diamond: { rim: "#a5f3fc", dark: "#0e7490", face: "#06303f", glyph: "#ecfeff" },
+  ruby: { rim: "#ff6b85", dark: "#8f0f2c", face: "#3d030f", glyph: "#ffe4e9" },
   legend: { rim: "#f5b8ff", dark: "#7e22ce", face: "#2e0750", glyph: "#fde68a" },
   locked: { rim: "#4a4470", dark: "#2a2547", face: "#1a1634", glyph: "#7c769c" },
   purple: { rim: "#c9b8ff", dark: "#6d28d9", face: "#26104f", glyph: "#ede9fe" },
@@ -48,6 +51,18 @@ const GLYPHS = {
   gem: <path d="M3 9.2 6.2 4h11.6L21 9.2 12 20.5Zm0 0h18M12 20.5 8.6 9.2 10.2 4M12 20.5l3.4-11.3L13.8 4" />,
   rise: <><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   rocket: <><path d="M12 3c4 2.2 5.5 6.5 4.6 11.2h-9.2C6.5 9.5 8 5.2 12 3Z" /><circle cx="12" cy="9.5" r="1.8" /><path d="M7.4 14.2 5 18l3.4-.6M16.6 14.2 19 18l-3.4-.6M10.5 18.5 12 21l1.5-2.5" /></>,
+  sun: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 6.8V12l3.8 2.4" /></>,
+  snow: <path d="M12 2.8v18.4M4 7.4l16 9.2M20 7.4 4 16.6M9.4 4.4 12 6.6l2.6-2.2M9.4 19.6 12 17.4l2.6 2.2M4 11.2l3.2-1.2L6.6 6.6M20 12.8 16.8 14l.6 3.4M6.6 17.4 7.2 14 4 12.8M17.4 6.6 16.8 10l3.2 1.2" />,
+  spike: <><circle cx="16.5" cy="7" r="4" /><path d="M16.5 7c0-1.8 1-3 2.6-3.6M16.5 7c-1.6 1-3.1 1.1-3.9.5M11 11 4.5 17.5M13.5 13.5 9 21M8.5 9.5 3 12.5" /></>,
+  wall: <path d="M3.5 5h17v14h-17ZM3.5 9.7h17M3.5 14.3h17M12 5v4.7M7.8 9.7v4.6M16.2 9.7v4.6M12 14.3V19" />,
+  net: <><path d="M3 5v16M21 5v16M3 7h18M3 15h18M7.5 7v8M12 7v8M16.5 7v8M3 11h18" /></>,
+  handshake: <path d="M2.5 8.5 7 6l4.5 1.5L8 11a1.6 1.6 0 0 0 2.3 2.3l2.7-2.3 5 4.5a1.5 1.5 0 0 1-2 2.2l-1 1a1.5 1.5 0 0 1-2.2 0l-.8.8a1.5 1.5 0 0 1-2.2 0L5 15.5H2.5ZM11.5 7.5 16 6l5.5 2.5V15H18" />,
+  cake: <><path d="M4 21V13.5A2.5 2.5 0 0 1 6.5 11h11a2.5 2.5 0 0 1 2.5 2.5V21M3 21h18M4 16c1.4 0 1.4 1.4 2.7 1.4S8 16 9.3 16s1.4 1.4 2.7 1.4 1.4-1.4 2.7-1.4 1.3 1.4 2.6 1.4S18.6 16 20 16M12 11V7.5" /><path d="M12 3c1.3 1.5 1.3 3 0 3s-1.3-1.5 0-3Z" /></>,
+  tree: <path d="M12 2.8 6.8 10h2.4L5 16h5.5v5h3v-5H19l-4.200-6h2.4Z" />,
+  mask: <><path d="M3 6.5c3 1.2 6 1.2 9 0 3 1.2 6 1.2 9 0 .4 6-1.8 11-5.5 11-2 0-2.500-2-3.500-2s-1.500 2-3.500 2C4.800 17.500 2.600 12.500 3 6.500Z" /><path d="M6.8 11h2.8M14.4 11h2.8" /></>,
+  camera: <><path d="M3.5 8h4l1.8-2.8h5.4L16.5 8h4v11.5h-17Z" /><circle cx="12" cy="13.5" r="3.6" /></>,
+  megaphone: <path d="M3.5 10v4.5h3.500L17 19V5.500L7 10ZM7 14.500 8.500 21h3L10 15M20 9.500a4 4 0 0 1 0 5.500" />,
 } satisfies Record<string, ReactNode>;
 
 export type GlyphId = keyof typeof GLYPHS;
@@ -97,7 +112,9 @@ export function AchievementEmblem({
   shape?: "hex" | "medal";
 }) {
   const c = TONES[tone];
-  const shine = tone === "legend" || tone === "gold";
+  const shine = tone === "legend" || tone === "gold" || tone === "diamond" || tone === "ruby" || tone === "platinum";
+  // Acima do ouro, cada nível ganha um enfeite próprio no topo, além da cor.
+  const jewel = tone === "diamond" ? { fill: "#cffafe", edge: "#0891b2" } : tone === "ruby" ? { fill: "#fb4568", edge: "#7f0a22" } : null;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden focusable="false" style={{ display: "block", flexShrink: 0 }}>
       {shape === "hex" ? (
@@ -109,6 +126,7 @@ export function AchievementEmblem({
           <path d={HEX_IN} fill={c.face} />
           <path d="M32 9.5 51.4 20.7V30H12.6v-9.3Z" fill="#fff" opacity=".07" />
           {tone === "legend" && <path d={HEX} fill="none" stroke="#fde68a" strokeWidth="1.2" opacity=".85" />}
+          {(tone === "platinum" || tone === "diamond" || tone === "ruby") && <path d="M32 12.8 48.6 22.4v19.2L32 51.2 15.4 41.6V22.4Z" fill="none" stroke={c.rim} strokeWidth="1" opacity=".6" />}
           <Glyph id={glyph} color={c.glyph} />
         </>
       ) : (
@@ -127,6 +145,13 @@ export function AchievementEmblem({
           <Glyph id={glyph} color={c.glyph} scale={1.1} cy={28.6} />
         </>
       )}
+      {jewel && (
+        <>
+          <path d="M32 0.8 39 7.6 32 16 25 7.6Z" fill={jewel.fill} stroke={jewel.edge} strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M25 7.6h14M32 0.8 29 7.6 32 16 35 7.6Z" fill="none" stroke={jewel.edge} strokeWidth=".8" />
+        </>
+      )}
+      {tone === "legend" && <path d="M22.5 13 20 2.8l6.8 4.6L32 .8l5.2 6.6L44 2.8 41.5 13Z" fill="#fde68a" stroke="#a8700c" strokeWidth="1.3" strokeLinejoin="round" />}
       {shine && (
         <>
           <path d="M51 6.5c.4 2.3 1.2 3.1 3.5 3.5-2.3.4-3.1 1.2-3.5 3.5-.4-2.3-1.2-3.1-3.5-3.5 2.3-.4 3.1-1.2 3.5-3.5Z" fill="#fff" />
@@ -142,6 +167,7 @@ export function badgeTone(color: string): EmblemTone {
   if (color === "amber") return "gold";
   if (color === "slate") return "silver";
   if (color === "orange") return "bronze";
+  if (color === "platinum" || color === "diamond" || color === "ruby" || color === "legend") return color;
   if (color === "purple" || color === "sky" || color === "emerald" || color === "rose" || color === "fuchsia") return color;
   return "gold";
 }
