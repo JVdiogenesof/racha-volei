@@ -1323,25 +1323,6 @@ form[aria-busy="true"] button[type="submit"]::after {
   .copa-pop, .copa-beam, .copa-rise, .copa-confetti { animation: none; }
 }
 
-/* Botão da Loja VPA no menu de baixo: neon que respira, pra chamar atenção. */
-.loja-botao {
-  background: radial-gradient(circle at 32% 26%, #e879f9, #9333ea 46%, #5b14a8 100%);
-  border: 2.5px solid #f5d0fe;
-  box-shadow: 0 0 0 4px #1a0c42, 0 0 14px 5px rgb(217 70 239 / .85), 0 0 30px 10px rgb(147 51 234 / .5);
-  animation: loja-respira 2.2s ease-in-out infinite;
-}
-.loja-botao-ativo {
-  border-color: #fde68a;
-  box-shadow: 0 0 0 4px #1a0c42, 0 0 18px 7px rgb(250 204 21 / .6), 0 0 34px 12px rgb(217 70 239 / .65);
-}
-@keyframes loja-respira {
-  0%, 100% { scale: 1; filter: brightness(1); }
-  50% { scale: 1.07; filter: brightness(1.18); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loja-botao { animation: none; }
-}
-
 /* Liga VPA: roxo neon (selo, moldura dos cards e quadro dos confrontos). */
 .liga-neon {
   color: #fff;

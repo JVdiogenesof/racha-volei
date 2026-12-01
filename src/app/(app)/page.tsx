@@ -1,8 +1,8 @@
-import { Cake, CalendarDays, ChevronRight, Gauge, HandHeart, Megaphone, Scale, Sparkles, Trophy } from "lucide-react";
+import { Cake, CalendarDays, HandHeart, Megaphone, Scale, Sparkles, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
-import { NeonCard } from "@/components/NeonCard";
+import { HomeShortcuts } from "@/components/HomeShortcuts";
 import { BirthdaysCard } from "@/components/BirthdaysCard";
 import { HomeNews, type NewsItem } from "@/components/HomeNews";
 import { CopaHomeCard } from "@/components/CopaHomeCard";
@@ -20,7 +20,7 @@ import { getHomeStats } from "@/lib/homeInsights";
 import { birthdaysThisMonth } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
-import { boostedIndex, getActiveBoosts } from "@/lib/coins";
+import { boostedIndex, getActiveBoosts, getCoinBalance } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { hasPendingSurvey } from "@/lib/teamSurveyData";
@@ -302,6 +302,7 @@ export default async function HomePage() {
         .filter((item) => item.eligible && approvedIds.has(item.profileId))
         .sort((a, b) => boostedIndex(b.averageIndex, rankBoosts.get(b.profileId)) - boostedIndex(a.averageIndex, rankBoosts.get(a.profileId)) || b.totalWins - a.totalWins)
     : [];
+  const coins = profile.status === "approved" ? await getCoinBalance(supabase, profile.id).catch(() => null) : null;
   const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
   const myPosition = myRankIndex >= 0 ? myRankIndex + 1 : null;
 
@@ -352,16 +353,7 @@ export default async function HomePage() {
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
 
-      {profile.status === "approved" && (
-        <NeonCard href="/ranking" solid label={myPosition !== null ? `Sua posição no Índice VPA: ${myPosition}º` : "Ver Índice VPA"} innerClassName="flex items-center gap-3 px-3.5 py-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white">
-            <Gauge className="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1 text-sm font-bold text-white">Seu Índice VPA</span>
-          <strong className="text-xl font-black leading-none text-white">{myPosition !== null ? `${myPosition}º` : "—"}</strong>
-          <ChevronRight className="h-4 w-4 shrink-0 text-white/50" aria-hidden />
-        </NeonCard>
-      )}
+      {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} />}
 
       {myPendingOffer && (
         <SpotOfferBanner

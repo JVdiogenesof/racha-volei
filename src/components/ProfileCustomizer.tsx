@@ -174,7 +174,7 @@ export function ProfileCustomizer({
       </Section>}
 
       {(dirty || pending) && (
-        <div className="sticky bottom-[calc(7rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-300/30 bg-[#1b1040]/95 p-3 shadow-2xl shadow-black/50">
+        <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-300/30 bg-[#1b1040]/95 p-3 shadow-2xl shadow-black/50">
           <p className="min-w-0 text-xs text-white/70">
             {fromStore ? <>Item da loja na prévia. <Link href={COIN_PATH} className="font-bold text-amber-200 underline">Comprar na Loja VPA</Link></> : blocked ? "Tem item bloqueado na prévia: tire pra poder salvar." : "Você mudou o visual."}
           </p>

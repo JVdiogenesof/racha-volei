@@ -60,12 +60,12 @@ export async function NavBar({
             attendanceStatus={attendanceStatus}
             coins={coins}
             signOutAction={signOut}
-            navigation={<DesktopNav badgeByHref={badgeByHref} isOrganizer={profile.is_organizer} showStore={profile.status === "approved"} />}
+            navigation={<DesktopNav badgeByHref={badgeByHref} isOrganizer={profile.is_organizer} />}
             bell={profile.status === "approved" ? <NotificationBell items={notifications} /> : null}
           />
         }
       />
-      <BottomTabBar badgeByHref={badgeByHref} isOrganizer={profile.is_organizer} showStore={profile.status === "approved"} />
+      <BottomTabBar badgeByHref={badgeByHref} isOrganizer={profile.is_organizer} />
     </>
   );
 }
