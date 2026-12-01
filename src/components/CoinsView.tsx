@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, ChevronDown, Crown, Gift, Medal, Scale, Star, TrendingUp, type LucideIcon } from "lucide-react";
+import { CalendarCheck, ChevronDown, Crown, Gift, Medal, Scale, Sparkles, Star, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { COIN_KIND_LABEL, freeRachaState, type CoinEntry, type CoinSettings } from "@/lib/coins";
 import { ConfirmActionButton } from "./ConfirmActionButton";
 import { StoreShelf } from "./StoreShelf";
@@ -66,10 +66,12 @@ export function CoinsView({
   const missingBoost = Math.max(0, settings.boost_cost - balance);
   const monthFull = boost.usedThisMonth >= settings.boost_monthly_limit;
   const earn: [LucideIcon, string, number][] = [
-    [CalendarCheck, "Jogar um racha", settings.presence],
-    [Crown, "Ser campeão de um racha com torneio", settings.champion],
+    [CalendarCheck, "Participar de qualquer racha", settings.presence],
     [Star, "Ser MVP do racha", settings.mvp],
-    [Scale, "Responder a pesquisa dos times (uma vez)", settings.survey],
+    [Crown, "Ficar em 1º na Liga VPA", settings.champion],
+    [Sparkles, "Ficar em 1º num racha especial", settings.champion],
+    [Trophy, "Ganhar o pré-torneio", settings.pre_champion],
+    [Scale, "Responder pesquisa do site (uma vez cada)", settings.survey],
   ];
 
   return (
@@ -206,7 +208,7 @@ export function CoinsView({
           ))}
         </ul>
         <p className="mt-2 text-[11px] leading-relaxed text-white/45">
-          As moedas entram sozinhas quando o racha é encerrado. Não podem ser compradas, transferidas ou trocadas por dinheiro.
+          O prêmio de 1º lugar é um só por racha, mesmo que ele seja da Liga e especial. As moedas entram sozinhas quando o racha é encerrado. Não podem ser compradas, transferidas ou trocadas por dinheiro.
         </p>
       </details>
 
