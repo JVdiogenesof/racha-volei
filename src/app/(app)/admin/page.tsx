@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Medal, BarChart3, Bell, CalendarPlus, ChevronRight, Clock, MapPin, Phone, Shirt, Users, WalletCards, UserCog, Scale, Coins, type LucideIcon } from "lucide-react";
+import { Award, Medal, BarChart3, Bell, CalendarPlus, ChevronRight, Clock, MapPin, Phone, Shirt, Users, WalletCards, UserCog, Scale, Coins, Star, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
@@ -59,6 +59,7 @@ export default async function AdminPainelPage() {
     { href: "/admin/medalhas", icon: Medal, title: "Medalhas", detail: "Entregar troféus de torneios e eventos", area: "admin" },
     { href: "/admin/moedas", icon: Coins, title: canSeeStore(organizer) ? "Moedas e Loja" : "Moedas VPA", detail: canSeeStore(organizer) ? "Preços, saldos e ajustes" : "Saldos e ajustes", area: "admin" },
     { href: "/admin/pesquisa", icon: Scale, title: "Pesquisa dos times", detail: "Quem já respondeu", area: "admin" },
+    { href: "/admin/avaliacao", icon: Star, title: "Pesquisa de satisfação", detail: "Notas e comentários", area: "admin" },
     { href: "/admin/resumo", icon: BarChart3, title: "Resumo mensal", detail: "Artes prontas pra postar", area: "arts" },
   ];
   const shortcuts = allShortcuts.filter((item) => item.area === "lists" || (item.area === "arts" ? canArts : isFull));

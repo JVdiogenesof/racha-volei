@@ -39,7 +39,7 @@ export type CoinSettings = {
 
 export type CoinEntry = {
   id: string;
-  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost" | "store_item" | "punctual" | "mission_month" | "mission_weekend" | "profile_complete" | "referral" | "achievement";
+  kind: "presence" | "champion" | "mvp" | "survey" | "copa_champion" | "adjust" | "free_racha" | "rank_boost" | "store_item" | "punctual" | "mission_month" | "mission_weekend" | "profile_complete" | "referral" | "achievement" | "satisfaction";
   amount: number;
   event_id: string | null;
   note: string | null;
@@ -55,6 +55,7 @@ export const COIN_KIND_LABEL: Record<CoinEntry["kind"], string> = {
   champion: "Campeão do racha",
   mvp: "MVP do racha",
   survey: "Pesquisa dos times",
+  satisfaction: "Pesquisa de satisfação",
   copa_champion: "Campeão da Copa VPA",
   adjust: "Ajuste da administração",
   free_racha: "Racha grátis",

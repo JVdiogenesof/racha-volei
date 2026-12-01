@@ -1,4 +1,4 @@
-import { Cake, CalendarDays, HandHeart, Megaphone, Scale, Sparkles, Trophy } from "lucide-react";
+import { Cake, CalendarDays, HandHeart, Megaphone, Scale, Sparkles, Star, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
@@ -301,8 +301,9 @@ export default async function HomePage() {
   const approvedIds = new Set((birthdayProfiles ?? []).map((item) => item.id));
   const approved = profile.status === "approved";
   // Nenhum destes depende do outro.
-  const [surveyPending, rankBoosts, coins, missions, homeStats] = await Promise.all([
+  const [surveyPending, feedbackDone, rankBoosts, coins, missions, homeStats] = await Promise.all([
     approved ? hasPendingSurvey(supabase, profile) : Promise.resolve(false),
+    approved ? supabase.from("racha_feedback").select("profile_id", { head: true, count: "exact" }).eq("profile_id", profile.id).then(({ count }) => (count ?? 0) > 0, () => true) : Promise.resolve(true),
     seasonScores ? getActiveBoosts(supabase) : Promise.resolve(new Map<string, number>()),
     approved ? getCoinBalance(supabase, profile.id).catch(() => null) : Promise.resolve(null),
     // Se a leitura falhar, o Início só fica sem o mini card das missões.
@@ -326,6 +327,7 @@ export default async function HomePage() {
   const copaDay = copaSummary?.draw.finished ? await getCopaDayHome(supabase, copaSummary.cup, profile.id).catch(() => null) : null;
 
   const highlights: (NewsItem | null | false)[] = [
+    !feedbackDone && { key: "avaliacao", href: "/avaliacao", icon: <Star className="h-[18px] w-[18px] text-amber-300" />, title: "Pesquisa de satisfação", detail: "1 a 2 min · vale Moedas VPA" },
     surveyPending && { key: "survey", href: "/pesquisa", icon: <Scale className="h-[18px] w-[18px]" />, title: "Pesquisa dos times", detail: "Dê sua opinião" },
     {
       key: "aviso",
