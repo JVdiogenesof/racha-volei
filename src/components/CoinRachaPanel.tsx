@@ -27,7 +27,7 @@ export function CoinRachaPanel({
     <section aria-label="Moedas VPA neste racha" className="rounded-2xl border border-amber-300/35 bg-gradient-to-br from-[#3a2285]/80 to-[#160b3a] p-3">
       <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-amber-200">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/moeda-vpa-icone.png" alt="" width={24} height={24} className="h-6 w-6" />
+        <img src="/moeda-vpa-icone.webp" alt="" width={24} height={24} className="h-6 w-6" />
         Moedas VPA · saldo {balance}
       </p>
 

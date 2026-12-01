@@ -128,7 +128,6 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   const [sheet, setSheet] = useState(false);
   // O destaque anda já no toque, sem esperar a página nova carregar.
   const [pressed, setPressed] = useState<{ href: string; from: string } | null>(null);
-  const [ripple, setRipple] = useState<{ index: number; id: number } | null>(null);
   const navRef = useRef<HTMLElement>(null);
   useStickToViewportBottom(navRef);
   const extras = moreItems(isOrganizer, true);
@@ -151,22 +150,20 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   const pendingIndex = pendingHref ? MAIN.findIndex((item) => item.href === pendingHref) : -1;
   const activeIndex = sheet ? MAIN.length : pendingIndex >= 0 ? pendingIndex : routeIndex;
 
-  function press(index: number) {
-    setRipple((current) => ({ index, id: (current?.id ?? 0) + 1 }));
-    navigator.vibrate?.(8);
-  }
+  // Vibração curtinha onde o aparelho permite (o iPhone não deixa sites vibrarem).
+  const buzz = () => navigator.vibrate?.(8);
 
-  const tabClass = "relative z-10 flex min-w-0 touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-full py-1.5 outline-none transition-transform duration-100 ease-out [-webkit-tap-highlight-color:transparent] active:scale-90";
-  const iconClass = (active: boolean) => `relative flex items-center justify-center transition-[color,transform] duration-200 ${active ? "-translate-y-px scale-110 text-white" : "text-white/70"}`;
-  const labelClass = (active: boolean) => `text-[10px] font-bold leading-none transition-colors duration-200 ${active ? "text-white" : "text-white/60"}`;
-  const rippleFor = (index: number) =>
-    ripple?.index === index ? <span key={ripple.id} aria-hidden className="animate-tab-ripple pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30" /> : null;
+  // O toque tem um efeito só (.tab-press, no CSS): o conteúdo afunda de leve e volta.
+  const tabClass = "tab-item relative z-10 flex min-w-0 touch-manipulation select-none flex-col items-center justify-center rounded-full py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-white/70";
+  const pressClass = "tab-press flex flex-col items-center gap-0.5";
+  const iconClass = (active: boolean) => `relative flex items-center justify-center transition-colors duration-150 ${active ? "text-white" : "text-white/70"}`;
+  const labelClass = (active: boolean) => `text-[10px] font-bold leading-none transition-colors duration-150 ${active ? "text-white" : "text-white/60"}`;
 
   return (
     <div className="lg:hidden">
       {sheet && (
         <div className="fixed inset-0 z-[45] flex items-end bg-black/50 px-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] backdrop-blur-sm" role="presentation" onClick={(event) => event.target === event.currentTarget && setSheet(false)}>
-          <div role="dialog" aria-label="Mais opções" className="animate-payment-sheet-in w-full rounded-[2rem] border border-white/15 bg-[#17103a]/80 p-3 shadow-2xl shadow-black/50 backdrop-blur-2xl">
+          <div role="dialog" data-tap="clean" aria-label="Mais opções" className="animate-payment-sheet-in w-full rounded-[2rem] border border-white/15 bg-[#17103a]/80 p-3 shadow-2xl shadow-black/50 backdrop-blur-2xl">
             <div className="grid grid-cols-4 gap-1.5">
               {extras.map((item) => (
                 <Link
@@ -174,7 +171,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                   href={item.href}
                   onClick={() => setSheet(false)}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                  className={`relative flex min-h-[4.5rem] touch-manipulation flex-col items-center justify-center gap-1.5 rounded-3xl px-1 py-2.5 text-center transition-transform duration-100 [-webkit-tap-highlight-color:transparent] active:scale-90 ${isActive(pathname, item.href) ? "bg-purple-500/30" : "bg-white/[0.06]"}`}
+                  className={`tab-item relative flex min-h-[4.5rem] touch-manipulation flex-col items-center justify-center gap-1.5 rounded-3xl px-1 py-2.5 text-center active:bg-white/15 ${isActive(pathname, item.href) ? "bg-purple-500/30" : "bg-white/[0.06]"}`}
                 >
                   <item.icon className={`h-5 w-5 ${item.href === ADMIN.href ? "text-red-300" : "text-purple-100"}`} strokeWidth={2.2} />
                   <span className="text-[10px] font-bold leading-tight text-white/90">{item.label}</span>
@@ -185,7 +182,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
           </div>
         </div>
       )}
-      <nav ref={navRef} aria-label="Navegação principal" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] transform-gpu mx-auto max-w-md rounded-full border border-white/15 bg-[#0c0722]/45 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-lg">
+      <nav ref={navRef} data-tap="clean" aria-label="Navegação principal" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] transform-gpu mx-auto max-w-md rounded-full border border-white/15 bg-[#0c0722]/45 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-lg">
         <div className="relative grid grid-cols-5">
           {/* Destaque que desliza até a aba tocada */}
           <span
@@ -200,7 +197,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                 key={item.href}
                 href={item.href}
                 onPointerDown={() => {
-                  press(index);
+                  buzz();
                   setPressed({ href: item.href, from: pathname });
                 }}
                 onPointerCancel={() => setPressed(null)}
@@ -208,22 +205,24 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
                 className={tabClass}
               >
-                {rippleFor(index)}
-                <span className={iconClass(active)}>
-                  <item.icon className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                  {!active && <Badge count={badgeByHref[item.href] ?? 0} className="-right-2.5 -top-1.5" />}
+                <span className={pressClass}>
+                  <span className={iconClass(active)}>
+                    <item.icon className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                    {!active && <Badge count={badgeByHref[item.href] ?? 0} className="-right-2.5 -top-1.5" />}
+                  </span>
+                  <span className={labelClass(active)}>{item.label}</span>
                 </span>
-                <span className={labelClass(active)}>{item.label}</span>
               </Link>
             );
           })}
-          <button type="button" onPointerDown={() => press(MAIN.length)} onClick={() => setSheet((value) => !value)} aria-expanded={sheet} className={tabClass}>
-            {rippleFor(MAIN.length)}
-            <span className={iconClass(MAIN.length === activeIndex)}>
-              <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2.2} />
-              {!sheet && <Badge count={moreBadge} className="-right-2.5 -top-1.5" />}
+          <button type="button" onPointerDown={buzz} onClick={() => setSheet((value) => !value)} aria-expanded={sheet} className={tabClass}>
+            <span className={pressClass}>
+              <span className={iconClass(MAIN.length === activeIndex)}>
+                <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                {!sheet && <Badge count={moreBadge} className="-right-2.5 -top-1.5" />}
+              </span>
+              <span className={labelClass(MAIN.length === activeIndex)}>Mais</span>
             </span>
-            <span className={labelClass(MAIN.length === activeIndex)}>Mais</span>
           </button>
         </div>
       </nav>

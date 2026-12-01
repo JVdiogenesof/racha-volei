@@ -54,6 +54,28 @@ export default async function HomePage() {
   const supabase = await createClient();
   const community = await getActiveCommunity();
   const today = todayStringInFortaleza();
+  // Só dependem de quem está logado: começam já, sem esperar o grupo de baixo.
+  const personalData = Promise.all([
+    supabase
+      .from("spot_offers")
+      .select("event_id, expires_at, events(pix_payment_enabled, price_per_player)")
+      .eq("profile_id", profile.id)
+      .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle(),
+    supabase.from("payment_exempt_profiles").select("profile_id").eq("profile_id", profile.id).maybeSingle(),
+    (COPA_ENABLED ? getCopaHomeSummary(supabase, community, profile.id).catch(() => null) : Promise.resolve(null)),
+    // Campanha de doação aberta (aba Apoiar): aparece num card discreto na Início.
+    supabase
+      .from("donation_campaigns")
+      .select("id, title, goal_amount")
+      .eq("active", true)
+      .eq("is_general", false)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.rpc("donation_campaign_totals"),
+  ]);
   const [{ data: upcomingRachas }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }, seasonScores, absenceStreaks] =
     await Promise.all([
       supabase
@@ -93,27 +115,7 @@ export default async function HomePage() {
       profile.status === "approved" ? getAbsenceStreaks(supabase, community) : Promise.resolve(null),
     ]);
   const myAbsenceStreak = absenceStreaks?.get(profile.id) ?? 0;
-  const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }] = await Promise.all([
-    supabase
-      .from("spot_offers")
-      .select("event_id, expires_at, events(pix_payment_enabled, price_per_player)")
-      .eq("profile_id", profile.id)
-      .eq("status", "pending")
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle(),
-    supabase.from("payment_exempt_profiles").select("profile_id").eq("profile_id", profile.id).maybeSingle(),
-    (COPA_ENABLED ? getCopaHomeSummary(supabase, community, profile.id).catch(() => null) : Promise.resolve(null)),
-    // Campanha de doação aberta (aba Apoiar): aparece num card discreto na Início.
-    supabase
-      .from("donation_campaigns")
-      .select("id, title, goal_amount")
-      .eq("active", true)
-      .eq("is_general", false)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    supabase.rpc("donation_campaign_totals"),
-  ]);
+  const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }] = await personalData;
   const donationRaised = donationCampaign
     ? Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === donationCampaign.id)?.total ?? 0)
     : 0;
@@ -283,7 +285,6 @@ export default async function HomePage() {
   const avisoIsNew = ultimoAviso ? isRecent(ultimoAviso.created_at, 3) : false;
   const monthBirthdays = birthdaysThisMonth(birthdayProfiles ?? []);
   const todayBirthdays = monthBirthdays.filter((item) => item.isToday);
-  const surveyPending = profile.status === "approved" && (await hasPendingSurvey(supabase, profile));
   const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const birthdayItem: NewsItem | null = monthBirthdays.length
     ? {
@@ -298,25 +299,27 @@ export default async function HomePage() {
   // Mesma base do Ranking: entra quem é aprovado na comunidade e já atingiu
   // o mínimo de participações na janela viva do Índice VPA.
   const approvedIds = new Set((birthdayProfiles ?? []).map((item) => item.id));
-  const rankBoosts = seasonScores ? await getActiveBoosts(supabase) : new Map<string, number>();
+  const approved = profile.status === "approved";
+  // Nenhum destes depende do outro.
+  const [surveyPending, rankBoosts, coins, missions, homeStats] = await Promise.all([
+    approved ? hasPendingSurvey(supabase, profile) : Promise.resolve(false),
+    seasonScores ? getActiveBoosts(supabase) : Promise.resolve(new Map<string, number>()),
+    approved ? getCoinBalance(supabase, profile.id).catch(() => null) : Promise.resolve(null),
+    // Se a leitura falhar, o Início só fica sem o mini card das missões.
+    approved
+      ? getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null)
+      : Promise.resolve(null),
+    approved
+      ? getHomeStats(supabase, community, birthdayProfiles ?? [], seasonScores, profile.id, todayStringInFortaleza()).catch(() => null)
+      : Promise.resolve(null),
+  ]);
   const rankedSeason = seasonScores
     ? [...seasonScores.values()]
         .filter((item) => item.eligible && approvedIds.has(item.profileId))
         .sort((a, b) => boostedIndex(b.averageIndex, rankBoosts.get(b.profileId)) - boostedIndex(a.averageIndex, rankBoosts.get(a.profileId)) || b.totalWins - a.totalWins)
     : [];
-  const coins = profile.status === "approved" ? await getCoinBalance(supabase, profile.id).catch(() => null) : null;
   const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
   const myPosition = myRankIndex >= 0 ? myRankIndex + 1 : null;
-  // Se a leitura falhar, o Início só fica sem o mini card das missões.
-  const missions = profile.status === "approved"
-    ? await getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null)
-    : null;
-
-  const homeStats =
-    profile.status === "approved"
-      ? await getHomeStats(supabase, community, birthdayProfiles ?? [], seasonScores, profile.id, todayStringInFortaleza()).catch(() => null)
-      : null;
-
   const copaDrawLive = copaSummary ? copaDrawIsLive(copaSummary.draw) : false;
   const copaDrawPath = `${COPA_PATH}/sorteio`;
   // Sorteio concluído: a Copa vira o "racha" em destaque, no lugar do aviso pequeno.

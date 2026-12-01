@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "./community";
 import { getPresentProfileIdsByEvent } from "./presence";
@@ -32,7 +33,9 @@ type StreakPlayer = { id: string; created_at: string; absence_counts_from: strin
  * Mesma fonte usada pela remoção automática e pelos avisos na tela, pra que
  * o número que o jogador vê seja exatamente o que vale na hora de remover.
  */
-export async function getAbsenceStreaks(
+export const getAbsenceStreaks = cache(loadAbsenceStreaks);
+
+async function loadAbsenceStreaks(
   supabase: SupabaseClient,
   community: Community,
 ): Promise<Map<string, number>> {

@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
       { source: "/camisas/:path*", headers: cache },
       { source: "/:file(logo[^/]*\\.(?:png|jpg|webp))", headers: cache },
       { source: "/:file(vpa-[^/]*\\.(?:png|jpg|webp))", headers: cache },
+      { source: "/:file(moeda-[^/]*\\.(?:png|webp))", headers: cache },
       { source: "/:file(pwa-icon[^/]*\\.png)", headers: cache },
       { source: "/:file(apple-touch-icon[^/]*\\.png)", headers: cache },
       { source: "/login-vpa-art.jpg", headers: cache },
@@ -23,6 +24,9 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // Tela já aberta há menos de 20 segundos volta na hora, sem ir ao servidor.
+    // O que a própria pessoa muda atualiza na hora (revalidatePath limpa isso).
+    staleTimes: { dynamic: 20 },
     serverActions: {
       // Padrão do Next é 1MB, pequeno demais pra foto tirada direto do
       // celular — estourava com "Load failed" ao publicar aviso com imagem.

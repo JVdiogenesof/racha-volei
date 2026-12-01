@@ -15,7 +15,7 @@ import type { BannerId } from "@/lib/cosmetics";
 
 /** Logos (a branca serve em fundo escuro; a azul/branca, em fundo claro). Na imagem do cartão, vêm como data URL. */
 export type BannerLogos = { white: string; color: string };
-export const DEFAULT_LOGOS: BannerLogos = { white: "/vpa-nova-logo.png", color: "/logo-transparent-v2.png" };
+export const DEFAULT_LOGOS: BannerLogos = { white: "/vpa-nova-logo.webp", color: "/logo-transparent-v2.webp" };
 
 /** Pseudo-aleatório determinístico. */
 function rand(seed: number) {

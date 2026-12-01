@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllIn } from "@/lib/fetchAll";
 
@@ -9,10 +10,16 @@ import { fetchAllIn } from "@/lib/fetchAll";
  * racha nunca chega a contar, e ninguém conta presença num racha que ainda
  * nem aconteceu.
  */
-export async function getPresentProfileIdsByEvent(
+export function getPresentProfileIdsByEvent(
   supabase: SupabaseClient,
   finishedEventIds: string[],
 ): Promise<Map<string, Set<string>>> {
+  // Ranking, temporada e faltas pedem a mesma lista na mesma tela: vai ao banco uma vez.
+  return loadPresence(supabase, [...finishedEventIds].sort().join(","));
+}
+
+const loadPresence = cache(async (supabase: SupabaseClient, key: string): Promise<Map<string, Set<string>>> => {
+  const finishedEventIds = key ? key.split(",") : [];
   const present = new Map<string, Set<string>>();
   if (!finishedEventIds.length) return present;
 
@@ -58,4 +65,4 @@ export async function getPresentProfileIdsByEvent(
   }
 
   return present;
-}
+});

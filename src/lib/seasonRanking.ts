@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "./community";
 import { getPresentProfileIdsByEvent } from "./presence";
@@ -217,7 +218,10 @@ function positionsFor(scores: Map<string, ScoreDraft>) {
   return new Map(sorted.map((score, index) => [score.profileId, index + 1]));
 }
 
-export async function getSeasonRanking(
+// Reaproveitado dentro da mesma tela: quem recebe não pode alterar o resultado.
+export const getSeasonRanking = cache(loadSeasonRanking);
+
+async function loadSeasonRanking(
   supabase: SupabaseClient,
   community: Community = "court",
 ): Promise<Map<string, SeasonPlayerScore>> {

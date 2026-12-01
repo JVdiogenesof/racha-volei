@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPresentProfileIdsByEvent } from "./presence";
 import type { Community } from "./community";
@@ -64,7 +65,10 @@ export function computeIndexScore(
 
 export type RankingDateRange = { start: string; nextStart: string };
 
-export async function getRankingCounts(
+// O resultado é reaproveitado dentro da mesma tela: quem recebe não pode alterá-lo.
+export const getRankingCounts = cache(loadRankingCounts);
+
+async function loadRankingCounts(
   supabase: SupabaseClient,
   community: Community = "court",
   // Aceita uma chave de mês ("2026-11") pra filtrar um mês só, ou um range

@@ -81,7 +81,7 @@ export function StoreShelf({
                   {!item.owned && (
                     <p className="mt-1 flex items-center gap-1 text-sm font-black tabular-nums text-amber-200">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/moeda-vpa-icone.png" alt="" width={18} height={18} /> {item.price}
+                      <img src="/moeda-vpa-icone.webp" alt="" width={18} height={18} /> {item.price}
                       {missing > 0 && <span className="ml-1 text-[11px] font-semibold text-white/45">faltam {missing}</span>}
                     </p>
                   )}

@@ -47,7 +47,7 @@ export function HomeShortcuts({ position, coins, showStore, mission }: {
           <span className={`${label} text-fuchsia-100 [text-shadow:0_0_8px_#d946ef]`}>Loja</span>
           <span className={`${value} text-amber-200`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/moeda-vpa-icone.png" alt="" width={16} height={16} className="h-4 w-4" />
+            <img src="/moeda-vpa-icone.webp" alt="" width={16} height={16} className="h-4 w-4" />
             {coins ?? "—"}
           </span>
         </span>

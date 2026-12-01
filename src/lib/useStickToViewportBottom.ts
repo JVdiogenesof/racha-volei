@@ -37,7 +37,9 @@ function installedIOSScreenBottom() {
 export function useStickToViewportBottom(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    // O defeito é só do iPhone/iPad: nos outros, nada precisa medir a tela.
+    const isAppleTouch = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!element || !isAppleTouch) return;
     const viewport = window.visualViewport;
     let shift = 0;
     let base = 0;

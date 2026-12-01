@@ -198,14 +198,29 @@ a[href]:active svg,
   transform: scale(0.86);
 }
 
-@keyframes tap-confirm {
-  0% { box-shadow: 0 0 0 0 rgb(196 181 253 / 0.38); }
-  55% { box-shadow: 0 0 0 5px rgb(196 181 253 / 0.11); }
-  100% { box-shadow: 0 0 0 8px transparent; }
+/* Barra de baixo e "Mais": fora dos efeitos gerais acima, que se somavam no
+   mesmo ícone (encolhia três vezes, clareava e ainda soltava um anel). */
+[data-tap="clean"] .tab-item,
+[data-tap="clean"] .tab-item:active {
+  transform: none;
+  filter: none;
+  opacity: 1;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.tap-feedback-active {
-  animation: tap-confirm 0.34s ease-out;
+[data-tap="clean"] .tab-item svg,
+[data-tap="clean"] .tab-item:active svg {
+  transform: none;
+}
+
+/* Um efeito só: afunda rápido no toque e volta macio ao soltar. */
+.tab-press {
+  transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+[data-tap="clean"] .tab-item:active .tab-press {
+  transform: scale(0.92);
+  transition: transform 0.07s ease-out;
 }
 
 /* A ilha inferior mantém o item ativo elevado e iluminado para orientar a
@@ -338,15 +353,6 @@ a[href]:active svg,
 }
 
 /* Efeito de toque nas abas da barra de baixo. */
-@keyframes tab-ripple {
-  from { opacity: 0.9; transform: translate(-50%, -50%) scale(0.35); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
-}
-
-.animate-tab-ripple {
-  animation: tab-ripple 0.38s ease-out forwards;
-}
-
 @keyframes payment-sheet-in {
   from { opacity: 0; transform: translateY(28px); }
   to { opacity: 1; transform: translateY(0); }
@@ -370,7 +376,6 @@ a[href]:active svg,
 
 @media (prefers-reduced-motion: reduce) {
   .animate-payment-banner-in,
-  .animate-tab-ripple,
   .animate-payment-sheet-in {
     animation: none;
   }
@@ -515,7 +520,7 @@ form[aria-busy="true"] button[type="submit"]::after {
 }
 
 .animate-page-in {
-  animation: page-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: page-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Os blocos principais chegam em sequência sem atrasar a navegação. */
@@ -527,18 +532,13 @@ form[aria-busy="true"] button[type="submit"]::after {
 /* Só os primeiros blocos animam: animar a tela inteira (listas longas) pesa no
    celular e não aparece na primeira dobra. */
 .page-stagger > * > *:nth-child(-n + 6) {
-  animation: card-stagger-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: 0.12s;
+  animation: card-stagger-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.page-stagger > * > :nth-child(1) { animation-delay: 0.02s; }
-.page-stagger > * > :nth-child(2) { animation-delay: 0.055s; }
-.page-stagger > * > :nth-child(3) { animation-delay: 0.09s; }
-.page-stagger > * > :nth-child(4) { animation-delay: 0.125s; }
-.page-stagger > * > :nth-child(5) { animation-delay: 0.16s; }
-.page-stagger > * > :nth-child(6) { animation-delay: 0.195s; }
-.page-stagger > * > :nth-child(7) { animation-delay: 0.23s; }
-.page-stagger > * > :nth-child(n+8) { animation-delay: 0.265s; }
+.page-stagger > * > :nth-child(2) { animation-delay: 0.02s; }
+.page-stagger > * > :nth-child(3) { animation-delay: 0.04s; }
+.page-stagger > * > :nth-child(4) { animation-delay: 0.06s; }
+.page-stagger > * > :nth-child(n+5) { animation-delay: 0.08s; }
 
 /* Esqueletos já ocupam o espaço final dos cards e recebem apenas um brilho
    leve, mantendo a sensação rápida que o app já tinha. */
@@ -569,7 +569,7 @@ form[aria-busy="true"] button[type="submit"]::after {
     animation: none;
   }
 
-  .tap-feedback-active,
+  .tab-press,
   .nav-island-badge,
   .podium-avatar .avatar-photo,
   .empty-state-icon,
@@ -1134,7 +1134,7 @@ form[aria-busy="true"] button[type="submit"]::after {
 .pfx-logo i {
   left: var(--x); bottom: -30px;
   width: calc(var(--s) * 26px); height: calc(var(--s) * 22px);
-  background: url("/vpa-nova-logo.png") center / contain no-repeat;
+  background: url("/vpa-nova-logo.webp") center / contain no-repeat;
   opacity: 0;
   animation: pfx-bubble var(--d) ease-in infinite; animation-delay: var(--delay);
 }
@@ -1225,7 +1225,7 @@ form[aria-busy="true"] button[type="submit"]::after {
 .pfx-loja-moedas i {
   left: var(--x); top: -28px;
   width: calc(10px + var(--s) * 12px); height: calc(10px + var(--s) * 12px);
-  background: url("/moeda-vpa-icone.png") center / contain no-repeat;
+  background: url("/moeda-vpa-icone.webp") center / contain no-repeat;
   filter: drop-shadow(0 0 5px rgb(251 191 36 / .75));
   animation: pfx-coin var(--d) linear infinite; animation-delay: var(--delay);
 }

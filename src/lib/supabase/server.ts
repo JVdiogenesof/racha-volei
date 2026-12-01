@@ -1,7 +1,12 @@
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-export async function createClient() {
+/**
+ * Um cliente por tela (cache do React, só durante a montagem). Com o mesmo
+ * cliente, as leituras pesadas abaixo são feitas uma vez e reaproveitadas.
+ */
+export const createClient = cache(async () => {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -25,4 +30,4 @@ export async function createClient() {
       },
     },
   );
-}
+});

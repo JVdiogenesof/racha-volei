@@ -31,7 +31,7 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-xl px-4
 
 export function CoinImage({ size, className = "" }: { size: number; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={size <= 48 ? "/moeda-vpa-icone.png" : "/moeda-vpa.png"} alt="" width={size} height={size} className={className} />;
+  return <img src={size <= 48 ? "/moeda-vpa-icone.webp" : "/moeda-vpa.webp"} alt="" width={size} height={size} className={className} />;
 }
 
 export function CoinsView({

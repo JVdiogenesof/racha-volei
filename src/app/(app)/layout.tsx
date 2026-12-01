@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { NavBar } from "@/components/NavBar";
+import { NavBar, NavBarFallback } from "@/components/NavBar";
 import { Footer } from "@/components/Footer";
 import { BackButton } from "@/components/BackButton";
 import { PageTransition } from "@/components/PageTransition";
@@ -44,7 +44,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {profile.status === "approved" && <Suspense fallback={null}><BadgeCelebrationGate profileId={profile.id} /></Suspense>}
       {profile.status === "approved" && <ProfileNewsPrompt name={profile.full_name} avatarUrl={profile.avatar_url} />}
       {profile.status === "approved" && <Suspense fallback={null}><TeamSurveyGate viewer={profile} /></Suspense>}
-      <NavBar profile={profile} chromeData={chromeData} />
+      <Suspense fallback={<NavBarFallback isOrganizer={profile.is_organizer} />}>
+        <NavBar profile={profile} chromeData={chromeData} />
+      </Suspense>
       {isVisitor && <VisitorModeBanner invited={profile.status === "guest"} />}
       <main className="mx-auto min-w-0 w-full max-w-5xl flex-1 px-4 py-6 pb-40 sm:py-8 sm:pb-40 xl:max-w-7xl xl:px-6 2xl:max-w-[90rem]">
         {profile.status !== "visitor" && <PaymentNotices profileId={profile.id} community={community} />}

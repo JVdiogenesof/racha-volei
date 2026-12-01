@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Badge, EarnedBadge } from "./badges";
 import type { AchievementStats } from "./achievements";
@@ -12,7 +13,9 @@ export type ProfileExtras = {
 const EMPTY_EXTRAS: ProfileExtras = { profile_banner: null, profile_effect: null, featured_badges: [], seen_unlocks: [] };
 
 /** Catálogo completo de medalhas (poucas linhas). Falha silenciosa: tela segue sem medalhas. */
-export async function getBadgeCatalog(supabase: SupabaseClient): Promise<Badge[]> {
+export const getBadgeCatalog = cache(loadBadgeCatalog);
+
+async function loadBadgeCatalog(supabase: SupabaseClient): Promise<Badge[]> {
   const { data } = await supabase.from("badges").select("id, title, description, emoji, kind, color, sort_order").order("sort_order").order("title");
   return (data ?? []) as Badge[];
 }

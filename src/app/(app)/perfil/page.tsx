@@ -44,7 +44,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       ? [{
           href: COIN_PATH,
           // eslint-disable-next-line @next/next/no-img-element
-          icon: <img src="/moeda-vpa-icone.png" alt="" width={26} height={26} />,
+          icon: <img src="/moeda-vpa-icone.webp" alt="" width={26} height={26} />,
           title: canSeeStore(profile) ? "Loja VPA" : "Moedas VPA",
           detail: canSeeStore(profile) ? "Itens, vantagens e suas moedas" : "Saldo, recompensas e extrato",
           value: coins === null ? undefined : String(coins),

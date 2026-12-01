@@ -1,3 +1,4 @@
+import { cache } from "react";
 /**
  * Moeda VPA. As regras que criam, gastam e devolvem moedas ficam no banco
  * (supabase/migrations/20261129230000_moeda_vpa.sql); aqui só se lê e se mostra.
@@ -95,7 +96,9 @@ export async function getCoinBalance(supabase: SupabaseClient, profileId: string
   return error ? null : Number(data ?? 0);
 }
 
-export async function getCoinSettings(supabase: SupabaseClient) {
+export const getCoinSettings = cache(loadCoinSettings);
+
+async function loadCoinSettings(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("coin_settings")
     .select("presence, champion, pre_champion, special_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit, missions_start, month_goal, month_reward, weekend_reward, punctual_reward, profile_reward, referral_reward, referral_goal, ach_gold, ach_platinum, ach_diamond, ach_ruby, ach_legend")

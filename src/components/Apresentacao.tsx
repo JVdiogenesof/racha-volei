@@ -113,7 +113,7 @@ export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; o
         </div>
         <div className="mt-2.5 flex items-center justify-between">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/vpa-nova-logo.png" alt="Vôlei Por Amor" className="h-10 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]" />
+          <img src="/vpa-nova-logo.webp" alt="Vôlei Por Amor" className="h-10 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]" />
           <div className="flex items-center gap-2">
             {held && <Pause aria-label="Pausado" className="h-4 w-4 text-white/80" />}
             <button type="button" onClick={onFinish} className="pointer-events-auto min-h-10 rounded-full border border-white/25 bg-black/35 px-4 text-xs font-bold text-white backdrop-blur">Pular</button>

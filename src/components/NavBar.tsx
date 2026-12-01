@@ -21,6 +21,16 @@ type NavProfile = {
   communities: string[] | null;
 };
 
+/** Enquanto o cabeçalho carrega: o mesmo espaço no topo e a barra de baixo já utilizável. */
+export function NavBarFallback({ isOrganizer }: { isOrganizer: boolean }) {
+  return (
+    <>
+      <CompactAppHeader topBar={<div aria-hidden className="h-16 lg:h-[4.75rem]" />} />
+      <BottomTabBar badgeByHref={{}} isOrganizer={isOrganizer} />
+    </>
+  );
+}
+
 export async function NavBar({
   profile,
   chromeData,

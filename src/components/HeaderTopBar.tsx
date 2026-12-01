@@ -206,7 +206,7 @@ export function HeaderTopBar({
           className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-amber-300/35 bg-black/30 py-1 pl-1 pr-3 transition hover:bg-black/45 active:scale-[0.97]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/moeda-vpa-icone.png" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+          <img src="/moeda-vpa-icone.webp" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
           <span className="text-sm font-black tabular-nums text-amber-200">{coins}</span>
         </Link>
       )}
