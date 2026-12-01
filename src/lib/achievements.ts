@@ -77,7 +77,7 @@ export const TIER_ORDER: AchievementTier[] = ["bronze", "silver", "gold", "plati
 export const TIER_LABEL: Record<AchievementTier, string> = { bronze: "Bronze", silver: "Prata", gold: "Ouro", platinum: "Platina", diamond: "Diamante", ruby: "Rubi", legend: "Lendário" };
 export const TIER_WEIGHT: Record<AchievementTier, number> = { bronze: 1, silver: 2, gold: 3, platinum: 4, diamond: 5, ruby: 6, legend: 7 };
 /** XP que cada nível alcançado soma ao Nível VPA. */
-export const TIER_XP: Record<AchievementTier, number> = { bronze: 10, silver: 20, gold: 35, platinum: 60, diamond: 80, ruby: 110, legend: 150 };
+export const TIER_XP: Record<AchievementTier, number> = { bronze: 15, silver: 25, gold: 45, platinum: 75, diamond: 100, ruby: 140, legend: 190 };
 /**
  * Final do id gravado de cada nível (ex.: "presenca-gold"). A Platina era o
  * antigo Lendário e guarda o id "-legend": assim ninguém perde cosmético nem
