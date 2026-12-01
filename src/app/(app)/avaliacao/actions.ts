@@ -20,9 +20,13 @@ export async function saveRachaFeedback(formData: FormData) {
   const comment = String(formData.get("comment") ?? "").trim();
   if (comment.length > FEEDBACK_MAX_COMMENT) throw userError(`O comentário pode ter até ${FEEDBACK_MAX_COMMENT} caracteres.`);
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("racha_feedback")
-    .upsert({ profile_id: profile.id, ...scores, comment: comment || null, updated_at: new Date().toISOString() }, { onConflict: "profile_id" });
+  const values = { ...scores, comment: comment || null, updated_at: new Date().toISOString() };
+  // Insere na primeira vez e atualiza depois (o upsert pediria permissão para trocar o dono da linha).
+  const { data: existing, error: readError } = await supabase.from("racha_feedback").select("profile_id").eq("profile_id", profile.id).maybeSingle();
+  if (readError) throw userError("Não foi possível salvar suas respostas. Tente de novo.");
+  const { error } = existing
+    ? await supabase.from("racha_feedback").update(values).eq("profile_id", profile.id)
+    : await supabase.from("racha_feedback").insert({ profile_id: profile.id, ...values });
   if (error) throw userError("Não foi possível salvar suas respostas. Tente de novo.");
   revalidatePath("/", "layout");
   return "Respostas enviadas. Obrigado!";
