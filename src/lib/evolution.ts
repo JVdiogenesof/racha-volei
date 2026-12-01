@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "./community";
 import { getPresentProfileIdsByEvent } from "./presence";
 import { countsTowardMatchRanking } from "./matchRankingEligibility";
+import { fetchAllIn } from "@/lib/fetchAll";
 
 export type EvolutionStatus = "confirmed" | "interested" | "declined" | "participated";
 
@@ -73,7 +74,6 @@ type ResultStats = {
 type ConnectionCounter = { confrontations: number; eventIds: Set<string> };
 
 const EMPTY_RESULT = (): ResultStats => ({ wins: 0, performanceWins: 0, losses: 0, matches: 0, pointsFor: 0, pointsAgainst: 0 });
-const IMPOSSIBLE_ID = "00000000-0000-0000-0000-000000000000";
 
 function addConnection(map: Map<string, ConnectionCounter>, profileId: string, eventId: string) {
   const current = map.get(profileId) ?? { confrontations: 0, eventIds: new Set<string>() };
@@ -125,16 +125,15 @@ export async function getPersonalEvolution(
 
   const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, finishedEventIds),
-    supabase
-      .from("match_wins")
-      .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score")
-      .in("event_id", eventIds.length ? eventIds : [IMPOSSIBLE_ID]),
-    supabase
-      .from("tournament_matches")
-      .select("id, score_a, score_b")
-      .in("event_id", eventIds.length ? eventIds : [IMPOSSIBLE_ID])
-      .not("score_a", "is", null)
-      .not("score_b", "is", null),
+    fetchAllIn(eventIds, (ids, from, to) =>
+      supabase
+        .from("match_wins")
+        .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score")
+        .in("event_id", ids)
+        .order("id")
+        .range(from, to)),
+    fetchAllIn(eventIds, (ids, from, to) =>
+      supabase.from("tournament_matches").select("id, score_a, score_b").in("event_id", ids).not("score_a", "is", null).not("score_b", "is", null).order("id").range(from, to)),
   ]);
   if (matchError) throw new Error(matchError.message);
   if (scoreError) throw new Error(scoreError.message);
@@ -150,9 +149,7 @@ export async function getPersonalEvolution(
       ),
     ),
   ];
-  const { data: memberRows, error: memberError } = allTeamIds.length
-    ? await supabase.from("team_members").select("team_id, profile_id").in("team_id", allTeamIds)
-    : { data: [], error: null };
+  const { data: memberRows, error: memberError } = await fetchAllIn(allTeamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
   if (memberError) throw new Error(memberError.message);
 
   const profileIdsByTeam = new Map<string, string[]>();

@@ -3,6 +3,7 @@ import type { Community } from "./community";
 import { getPresentProfileIdsByEvent } from "./presence";
 import { INDEX_BASE_PERCENTAGE, INDEX_CONFIDENCE_MATCHES } from "./rankings";
 import { countsTowardIndexResults, usesNewRankingRules } from "./matchRankingEligibility";
+import { fetchAllIn } from "@/lib/fetchAll";
 
 // A temporada continua sendo usada como referência do torneio oficial. O
 // Índice em si é uma janela viva: os oito últimos rachas deixam a tabela
@@ -244,10 +245,13 @@ export async function getSeasonRanking(
   // Consultas independentes entre si (só dependem dos ids dos rachas): rodam juntas.
   const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }, { data: adjustmentRows, error: adjustmentError }, { data: careerRows, error: careerError }] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, eventIds),
-    supabase
-      .from("match_wins")
-      .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score")
-      .in("event_id", eventIds),
+    fetchAllIn(eventIds, (ids, from, to) =>
+      supabase
+        .from("match_wins")
+        .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score")
+        .in("event_id", ids)
+        .order("id")
+        .range(from, to)),
     supabase
       .from("tournament_matches")
       .select("id, score_a, score_b")
@@ -268,9 +272,7 @@ export async function getSeasonRanking(
   if (careerError) throw new Error(careerError.message);
 
   const teamIds = [...new Set((matchRows ?? []).flatMap((match) => [match.team_id, match.loser_team_id].filter((id): id is string => Boolean(id))))];
-  const { data: memberRows, error: membersError } = teamIds.length
-    ? await supabase.from("team_members").select("team_id, profile_id").in("team_id", teamIds)
-    : { data: [], error: null };
+  const { data: memberRows, error: membersError } = await fetchAllIn(teamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
   if (membersError) throw new Error(membersError.message);
 
   const profileIdsByTeam = new Map<string, string[]>();

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "@/lib/community";
 import { getPresentProfileIdsByEvent } from "@/lib/presence";
 import { countsTowardMatchRanking } from "@/lib/matchRankingEligibility";
+import { fetchAllIn } from "@/lib/fetchAll";
 
 export const MONTHLY_REPORT_REQUIRED_EVENTS = 4;
 
@@ -113,10 +114,8 @@ export async function getMonthlyReport(
 
   const [presentByEvent, { data: matchRows, error: matchError }, { data: setterOverrideRows, error: setterOverrideError }] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, finishedEventIds),
-    supabase
-      .from("match_wins")
-      .select("event_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids")
-      .in("event_id", finishedEventIds),
+    fetchAllIn(finishedEventIds, (ids, from, to) =>
+      supabase.from("match_wins").select("event_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids").in("event_id", ids).order("id").range(from, to)),
     supabase
       .from("event_setter_overrides")
       .select("event_id, profile_id, is_setter")
@@ -130,9 +129,7 @@ export async function getMonthlyReport(
       (matchRows ?? []).flatMap((row) => [row.team_id, row.loser_team_id].filter((id): id is string => Boolean(id))),
     ),
   ];
-  const { data: memberRows, error: memberError } = allTeamIds.length
-    ? await supabase.from("team_members").select("team_id, profile_id").in("team_id", allTeamIds)
-    : { data: [], error: null };
+  const { data: memberRows, error: memberError } = await fetchAllIn(allTeamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
   if (memberError) throw new Error(memberError.message);
 
   const profileIdsByTeam = new Map<string, string[]>();

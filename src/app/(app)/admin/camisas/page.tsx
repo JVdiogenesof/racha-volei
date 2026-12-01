@@ -17,6 +17,7 @@ import { EditShirtOrderButton } from "@/components/EditShirtOrderButton";
 import { ActionForm } from "@/components/ActionForm";
 import { addManualShirtFinanceTransaction, deleteShirtOrder, setShirtOrderPaid, updateShirtOrder, setShirtOrderStatus, voidManualShirtFinanceTransaction } from "./actions";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
+import { fetchAll } from "@/lib/fetchAll";
 
 type OrderRow = {
   fulfillment_status: ShirtOrderStatus;
@@ -56,9 +57,9 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
     supabase.from("shirt_orders")
       .select("id, profile_id, community, model, fit, shirt_name, shirt_number, size, quantity, paid, half_paid, fulfillment_status, profiles!shirt_orders_profile_id_fkey(full_name, phone, avatar_url)")
       .eq("community", community).order("created_at"),
-    view === "finance" ? supabase.from("shirt_finance_transactions")
+    view === "finance" ? fetchAll((from, to) => supabase.from("shirt_finance_transactions")
       .select("id, description, amount, transaction_date, profile_id, payment_stage, transaction_type, voided_at, profiles!shirt_finance_transactions_profile_id_fkey(full_name)")
-      .eq("community", community).order("transaction_date", { ascending: false }).order("created_at", { ascending: false })
+      .eq("community", community).order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to))
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (ordersResult.error) throw new Error(ordersResult.error.message);

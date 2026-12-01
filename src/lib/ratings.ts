@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SKILL_CATEGORIES, type RatingsByCategory, type SkillCategory } from "@/lib/scoring";
+import { fetchAll, fetchAllIn } from "@/lib/fetchAll";
 
 // Linha única (singleton) de configuração de pesos.
 export const RATING_WEIGHTS_ID = "00000000-0000-0000-0000-000000000001";
@@ -36,8 +37,8 @@ function groupByProfile(
 
 export async function getAllRatings(supabase: SupabaseClient) {
   const [selfRes, organizerRes] = await Promise.all([
-    supabase.from("self_ratings").select("profile_id, category, value"),
-    supabase.from("organizer_ratings").select("profile_id, category, value"),
+    fetchAll((from, to) => supabase.from("self_ratings").select("profile_id, category, value").order("id").range(from, to)),
+    fetchAll((from, to) => supabase.from("organizer_ratings").select("profile_id, category, value").order("id").range(from, to)),
   ]);
 
   return {
@@ -57,8 +58,8 @@ export async function getRatingsFor(supabase: SupabaseClient, profileIds: string
   }
 
   const [selfRes, organizerRes] = await Promise.all([
-    supabase.from("self_ratings").select("profile_id, category, value").in("profile_id", profileIds),
-    supabase.from("organizer_ratings").select("profile_id, category, value").in("profile_id", profileIds),
+    fetchAllIn(profileIds, (ids, from, to) => supabase.from("self_ratings").select("profile_id, category, value").in("profile_id", ids).order("id").range(from, to)),
+    fetchAllIn(profileIds, (ids, from, to) => supabase.from("organizer_ratings").select("profile_id, category, value").in("profile_id", ids).order("id").range(from, to)),
   ]);
 
   return {

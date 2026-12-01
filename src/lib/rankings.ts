@@ -3,6 +3,7 @@ import { getPresentProfileIdsByEvent } from "./presence";
 import type { Community } from "./community";
 import { monthRange } from "./monthlyReport";
 import { countsTowardIndexResults, countsTowardMatchRanking } from "./matchRankingEligibility";
+import { fetchAll, fetchAllIn } from "@/lib/fetchAll";
 
 export type RankingMetric = "attendance" | "mvp" | "wins";
 
@@ -88,29 +89,32 @@ export async function getRankingCounts(
   const finishedEvents = (communityEvents ?? []).filter((event) => event.status === "finished");
   const finishedEventIds = (finishedEvents ?? []).map((e) => e.id);
   const communityEventIds = (communityEvents ?? []).map((event) => event.id);
-  const impossibleEventId = "00000000-0000-0000-0000-000000000000";
 
   const [presentByEvent, { data: mvpEvents }, { data: winRows }, { data: memberRows }, { data: adjustmentRows }, { data: tournamentRows }] =
     await Promise.all([
       getPresentProfileIdsByEvent(supabase, finishedEventIds),
       Promise.resolve({ data: communityEvents ?? [] }),
-      supabase
-        .from("match_wins")
-        .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score, recorded_at")
-        .in("event_id", communityEventIds.length ? communityEventIds : [impossibleEventId]),
-      supabase.from("team_members").select("team_id, profile_id"),
+      fetchAllIn(communityEventIds, (ids, from, to) =>
+        supabase
+          .from("match_wins")
+          .select("event_id, match_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids, winner_score, loser_score, recorded_at")
+          .in("event_id", ids)
+          .order("id")
+          .range(from, to)),
+      fetchAll((from, to) => supabase.from("team_members").select("team_id, profile_id").order("id").range(from, to)),
       // Os ajustes ligados a um racha entram pelo próprio racha (já filtrado pelo
       // período); os sem racha só entram quando lançados dentro do período,
       // senão uma correção lifetime distorceria a liderança histórica.
-      supabase
-        .from("ranking_adjustments")
-        .select("profile_id, metric, delta, event_id, created_at")
-        .eq("community", community),
+      fetchAll((from, to) =>
+        supabase
+          .from("ranking_adjustments")
+          .select("profile_id, metric, delta, event_id, created_at")
+          .eq("community", community)
+          .order("id")
+          .range(from, to)),
       // Placar dos jogos da Liga VPA (só entra nos pontos das conquistas).
-      supabase
-        .from("tournament_matches")
-        .select("id, event_id, team_a_id, team_b_id, score_a, score_b")
-        .in("event_id", finishedEventIds.length ? finishedEventIds : [impossibleEventId]),
+      fetchAllIn(finishedEventIds, (ids, from, to) =>
+        supabase.from("tournament_matches").select("id, event_id, team_a_id, team_b_id, score_a, score_b").in("event_id", ids).order("id").range(from, to)),
     ]);
 
   // Só conta presença de racha já encerrado, e só quem de fato ficou

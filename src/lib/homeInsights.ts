@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "@/lib/community";
 import { getRankingCounts } from "@/lib/rankings";
 import type { SeasonPlayerScore } from "@/lib/seasonRanking";
+import { fetchAllIn } from "@/lib/fetchAll";
 
 export type InsightPerson = { id: string; name: string; avatarUrl: string | null };
 
@@ -68,14 +69,10 @@ export async function getHomeStats(
   const eventIds = (finishedEvents ?? []).map((event) => event.id);
 
   type MatchRow = { winning_profile_ids: string[] | null; losing_profile_ids: string[] | null; loser_team_id: string | null };
-  const matchRows: MatchRow[] = eventIds.length
-    ? (
-        await supabase
-          .from("match_wins")
-          .select("winning_profile_ids, losing_profile_ids, loser_team_id")
-          .in("event_id", eventIds)
-      ).data ?? []
-    : [];
+  const matchRows: MatchRow[] = (
+    await fetchAllIn(eventIds, (ids, from, to) =>
+      supabase.from("match_wins").select("winning_profile_ids, losing_profile_ids, loser_team_id").in("event_id", ids).order("id").range(from, to))
+  ).data ?? [];
 
   // Quem se enfrentou / jogou junto: só partidas com os dois lados registrados.
   const rivals = new Map<string, number>();

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPresentProfileIdsByEvent } from "./presence";
 import type { Community } from "./community";
 import { countsTowardIndexResults } from "./matchRankingEligibility";
+import { fetchAllIn } from "@/lib/fetchAll";
 
 export type AdjustMetric = "attendance" | "mvp" | "wins" | "losses";
 
@@ -44,10 +45,8 @@ export async function getProfileRankingSheet(
   const [presentByEvent, { data: matchRows, error: matchError }, { data: adjustmentRows, error: adjustmentError }] =
     await Promise.all([
       getPresentProfileIdsByEvent(supabase, eventIds),
-      supabase
-        .from("match_wins")
-        .select("event_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids")
-        .in("event_id", eventIds),
+      fetchAllIn(eventIds, (ids, from, to) =>
+        supabase.from("match_wins").select("event_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids").in("event_id", ids).order("id").range(from, to)),
       supabase
         .from("ranking_adjustments")
         .select("event_id, metric, delta")
@@ -59,9 +58,7 @@ export async function getProfileRankingSheet(
   if (adjustmentError) throw new Error(adjustmentError.message);
 
   const teamIds = [...new Set((matchRows ?? []).flatMap((match) => [match.team_id, match.loser_team_id].filter((id): id is string => Boolean(id))))];
-  const { data: memberRows, error: memberError } = teamIds.length
-    ? await supabase.from("team_members").select("team_id, profile_id").in("team_id", teamIds)
-    : { data: [], error: null };
+  const { data: memberRows, error: memberError } = await fetchAllIn(teamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
   if (memberError) throw new Error(memberError.message);
   const membersByTeam = new Map<string, string[]>();
   for (const member of memberRows ?? []) {

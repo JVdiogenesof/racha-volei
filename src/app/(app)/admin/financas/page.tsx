@@ -10,6 +10,7 @@ import { AnimatedMetric } from "@/components/AnimatedMetric";
 import { FormField } from "@/components/FormField";
 import { FormSelect } from "@/components/FormSelect";
 import { addFinanceReminder, addFinanceTransaction, addPlayerBalance, applyPlayerBalance, deletePlayerBalance, reversePlayerBalance, toggleFinanceReminder, voidFinanceTransaction } from "./actions";
+import { fetchAll } from "@/lib/fetchAll";
 
 type ProfileRow = { id: string; full_name: string; avatar_url: string | null; status: string };
 type EventRow = { id: string; date: string; location: string | null; price_per_player: string | number | null };
@@ -40,8 +41,9 @@ export default async function AdminFinancasPage({ searchParams }: { searchParams
   const selectedMonth = requestedMonth && /^\d{4}-\d{2}$/.test(requestedMonth) ? requestedMonth : currentMonth;
   const [profilesResult, balancesResult, transactionsResult, remindersResult, eventsResult] = await Promise.all([
     supabase.from("profiles").select("id, full_name, avatar_url, status").contains("communities", [community]).order("full_name"),
-    supabase.from("player_balance_entries").select("id, profile_id, entry_type, amount, category, cash_effect, description, notes, event_id, created_at, reversed_at").eq("community", community).order("created_at", { ascending: false }),
-    supabase.from("finance_transactions").select("id, transaction_type, category, description, amount, transaction_date, profile_id, event_id, payment_id, balance_entry_id, notes, voided_at").eq("community", community).order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(1000),
+    // O saldo é a soma de tudo: nada pode ficar de fora.
+    fetchAll((from, to) => supabase.from("player_balance_entries").select("id, profile_id, entry_type, amount, category, cash_effect, description, notes, event_id, created_at, reversed_at").eq("community", community).order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAll((from, to) => supabase.from("finance_transactions").select("id, transaction_type, category, description, amount, transaction_date, profile_id, event_id, payment_id, balance_entry_id, notes, voided_at").eq("community", community).order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to)),
     supabase.from("finance_reminders").select("id, title, notes, due_date, completed, created_at").eq("community", community).order("completed").order("due_date", { ascending: true, nullsFirst: false }).limit(60),
     supabase.from("events").select("id, date, location, price_per_player").eq("community", community).neq("status", "cancelled").order("date", { ascending: false }).limit(120),
   ]);

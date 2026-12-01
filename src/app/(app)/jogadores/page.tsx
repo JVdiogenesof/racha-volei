@@ -10,6 +10,7 @@ import { PlayerSearch } from "@/components/PlayerSearch";
 import { badgeStatsFrom, getBadgeCatalog } from "@/lib/profileCosmetics";
 import type { EarnedBadge } from "@/lib/badges";
 import { getActiveCommunity } from "@/lib/community";
+import { fetchAll } from "@/lib/fetchAll";
 
 export default async function JogadoresPage({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
   const { perfil } = await searchParams;
@@ -29,7 +30,7 @@ export default async function JogadoresPage({ searchParams }: { searchParams: Pr
     getRatingWeights(supabase),
     getRankingCounts(supabase, community),
     getBadgeCatalog(supabase),
-    supabase.from("profile_badges").select("profile_id, badge_id, note, awarded_at").order("awarded_at", { ascending: false }),
+    fetchAll((from, to) => supabase.from("profile_badges").select("profile_id, badge_id, note, awarded_at").order("awarded_at", { ascending: false }).order("id").range(from, to)),
   ]);
 
   const badgeById = new Map(badgeCatalog.map((badge) => [badge.id, badge]));

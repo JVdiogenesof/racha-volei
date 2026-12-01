@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllIn } from "@/lib/fetchAll";
 
 /**
  * Presença de verdade, pra ranking/histórico: só conta quem estava
@@ -21,16 +22,10 @@ export async function getPresentProfileIdsByEvent(
   };
 
   const [{ data: attendanceRows }, { data: generations }] = await Promise.all([
-    supabase
-      .from("attendance")
-      .select("event_id, profile_id")
-      .eq("status", "confirmed")
-      .in("event_id", finishedEventIds),
-    supabase
-      .from("team_generations")
-      .select("id, event_id")
-      .in("event_id", finishedEventIds)
-      .order("generated_at", { ascending: false }),
+    fetchAllIn(finishedEventIds, (ids, from, to) =>
+      supabase.from("attendance").select("event_id, profile_id").eq("status", "confirmed").in("event_id", ids).order("id").range(from, to)),
+    fetchAllIn(finishedEventIds, (ids, from, to) =>
+      supabase.from("team_generations").select("id, event_id").in("event_id", ids).order("generated_at", { ascending: false }).order("id").range(from, to)),
   ]);
 
   for (const a of attendanceRows ?? []) addPresent(a.event_id, a.profile_id);
@@ -44,7 +39,8 @@ export async function getPresentProfileIdsByEvent(
   const genIds = [...latestGenIdByEvent.values()];
   if (!genIds.length) return present;
 
-  const { data: teamRows } = await supabase.from("teams").select("id, generation_id").in("generation_id", genIds);
+  const { data: teamRows } = await fetchAllIn(genIds, (ids, from, to) =>
+    supabase.from("teams").select("id, generation_id").in("generation_id", ids).order("id").range(from, to));
   const eventIdByGenId = new Map((generations ?? []).map((g) => [g.id, g.event_id]));
   const eventIdByTeamId = new Map(
     (teamRows ?? [])
@@ -54,7 +50,8 @@ export async function getPresentProfileIdsByEvent(
   const teamIds = [...eventIdByTeamId.keys()];
   if (!teamIds.length) return present;
 
-  const { data: memberRows } = await supabase.from("team_members").select("team_id, profile_id").in("team_id", teamIds);
+  const { data: memberRows } = await fetchAllIn(teamIds, (ids, from, to) =>
+    supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
   for (const m of memberRows ?? []) {
     const eventId = eventIdByTeamId.get(m.team_id);
     if (eventId) addPresent(eventId, m.profile_id);
