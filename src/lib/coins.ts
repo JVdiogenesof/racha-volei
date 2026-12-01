@@ -11,6 +11,7 @@ export type CoinSettings = {
   champion: number;
   /** Ganhar o pré-torneio vale mais que os outros primeiros lugares. */
   pre_champion: number;
+  special_champion: number;
   mvp: number;
   survey: number;
   free_racha_cost: number;
@@ -75,7 +76,7 @@ export async function getCoinBalance(supabase: SupabaseClient, profileId: string
 export async function getCoinSettings(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("coin_settings")
-    .select("presence, champion, pre_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit")
+    .select("presence, champion, pre_champion, special_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit")
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data as CoinSettings;
