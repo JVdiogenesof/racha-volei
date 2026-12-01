@@ -18,6 +18,10 @@ import { ViewportRecovery } from "@/components/ViewportRecovery";
 import { RulesAcceptance } from "@/components/RulesAcceptance";
 import { RULES_VERSION } from "@/lib/rulesVersion";
 import { TeamSurveyGate } from "@/components/TeamSurveyGate";
+import { ApresentacaoAoEntrar } from "@/components/ApresentacaoAoEntrar";
+
+// Quem vê a apresentação de boas-vindas ao entrar, para conferir como ficou (JV).
+const PREVIA_APRESENTACAO_PARA = "ea6c4b3a-a774-4ccd-a705-c14220193812";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const profile = await requireProfile();
@@ -34,6 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <div key={community} aria-hidden="true" className={`community-aura community-aura-${community}`} />
       <NavigationFeedback />
       <ViewportRecovery />
+      {profile.id === PREVIA_APRESENTACAO_PARA && <ApresentacaoAoEntrar />}
       <PwaInstallPrompt />
       {(profile.status === "approved" || profile.is_organizer) && <PushPermissionPrompt />}
       {profile.status === "approved" && <Suspense fallback={null}><BadgeCelebrationGate profileId={profile.id} /></Suspense>}
