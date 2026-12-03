@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarCheck, CheckCircle2, Gauge, Info, Star, Swords, Target, type LucideIcon } from "lucide-react";
 import { Leaderboard, type RankingEntry } from "./Leaderboard";
 import { AnimatedMetric } from "./AnimatedMetric";
+import { RankingExport } from "./RankingExport";
 import { ROLLING_INDEX_EVENT_COUNT } from "@/lib/seasonRanking";
 import { getTournamentZone } from "@/lib/tournamentQualification";
 
@@ -167,6 +168,8 @@ export function RankingTabs({
           );
         })}
       </div>
+
+      <RankingExport key={active} title={activeConfig.label} eyebrow={eyebrow} unit={activeConfig.unit} ranking={rankings[active]} />
 
       <Leaderboard
         title={activeConfig.label}
