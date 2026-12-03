@@ -280,8 +280,8 @@ export default async function ConfirmarPresencaPage({
     setterSpotsLeft > 0 && newcomerSpotsLeft > 0
       ? "As vagas que restam são reservadas para levantadores e para novatos."
       : newcomerSpotsLeft > 0
-        ? `${newcomerSpotsLeft === 1 ? "A vaga que resta é reservada" : "As vagas que restam são reservadas"} para novatos.`
-        : `${setterSpotsLeft === 1 ? "A vaga que resta é reservada" : "As vagas que restam são reservadas"} para levantadores.`;
+        ? "As vagas que restam são reservadas para novatos."
+        : "As vagas que restam são reservadas para levantadores.";
   const setterSlotsFull = amSetter && !batchActive && setterConfirmedCount >= setterCapacity;
   // A fila só vale com a lista cheia: a oferta segura a única vaga que abriu até
   // o prazo vencer ou a pessoa recusar. Com 2 ou mais vagas livres, qualquer um entra.
@@ -479,6 +479,7 @@ export default async function ConfirmarPresencaPage({
                   registrationOpensAt={event.registration_opens_at}
                   confirmedCount={confirmados.length}
                   setterCount={setterConfirmedCount}
+                  showNumbers={profile.is_organizer}
                 />
               </>
             )}

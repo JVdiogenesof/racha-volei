@@ -50,8 +50,13 @@ export function ConfirmedCounter({
   const totalSlotsRemaining = visibleMax != null ? Math.max(0, visibleMax - count - reserved) : null;
   const setterCapacity = maxPlayers != null ? setterSpotsFor(maxPlayers) : null;
   const isFull = totalSlotsRemaining === 0;
-  const shouldShowAvailability =
-    totalSlotsRemaining !== null && (showFullCapacity || totalSlotsRemaining <= 10);
+  // Participantes só veem "Ainda tem vaga" ou "Lista completa"; os números são dos organizadores.
+  const shouldShowAvailability = totalSlotsRemaining !== null;
+  const availabilityText = isFull
+    ? (batchActive && !showFullCapacity ? "Lote 1 completo" : "Lista completa")
+    : showFullCapacity
+      ? `${totalSlotsRemaining} vaga${totalSlotsRemaining === 1 ? "" : "s"} livre${totalSlotsRemaining === 1 ? "" : "s"}`
+      : "Ainda tem vaga";
   const pct = visibleMax ? Math.min(100, Math.round(((count + reserved) / visibleMax) * 100)) : null;
 
   if (compact) {
@@ -63,11 +68,11 @@ export function ConfirmedCounter({
             Lista confirmada
           </span>
           <span className="flex items-center gap-2">
-            {shouldShowAvailability && <span className={`font-semibold ${isFull ? "text-red-300" : "text-green-300"}`}>{isFull ? (batchActive && !showFullCapacity ? "Lote 1 completo" : "Lista completa") : `${totalSlotsRemaining} vaga${totalSlotsRemaining === 1 ? "" : "s"} livre${totalSlotsRemaining === 1 ? "" : "s"}`}</span>}
+            {shouldShowAvailability && <span className={`font-semibold ${isFull ? "text-red-300" : "text-green-300"}`}>{availabilityText}</span>}
             <b className="tabular-nums text-white">{count}{showFullCapacity && maxPlayers != null ? ` / ${maxPlayers}` : ""}</b>
           </span>
         </div>
-        {setterCapacity !== null && (
+        {showFullCapacity && setterCapacity !== null && (
           <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-medium text-cyan-200/85">
             <Volleyball className="h-3 w-3" strokeWidth={2.25} />
             Levantadores: {setterCount}/{setterCapacity}
@@ -75,10 +80,10 @@ export function ConfirmedCounter({
         )}
         {reserved > 0 && (
           <p className="mb-1.5 text-[11px] leading-snug text-amber-200/85">
-            {reserved} {reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"} agora. Se o Pix não sair em 5 minutos, volta para a lista.
+            {showFullCapacity ? `${reserved} ${reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"}` : "Há vagas sendo pagas"} agora. Se o Pix não sair em 5 minutos, volta para a lista.
           </p>
         )}
-        {pct !== null && <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="img" aria-label={showFullCapacity || shouldShowAvailability ? `${count} de ${visibleMax} vagas preenchidas` : "Andamento da lista"}><div className={`h-full rounded-full transition-all ${isFull ? "bg-red-400" : "bg-gradient-to-r from-violet-400 to-purple-300"}`} style={{ width: `${pct}%` }} /></div>}
+        {showFullCapacity && pct !== null && <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="img" aria-label={showFullCapacity || shouldShowAvailability ? `${count} de ${visibleMax} vagas preenchidas` : "Andamento da lista"}><div className={`h-full rounded-full transition-all ${isFull ? "bg-red-400" : "bg-gradient-to-r from-violet-400 to-purple-300"}`} style={{ width: `${pct}%` }} /></div>}
       </div>
     );
   }
@@ -97,25 +102,23 @@ export function ConfirmedCounter({
               isFull ? "bg-red-500/15 text-red-300" : "bg-green-500/15 text-green-300"
             }`}
           >
-            {isFull
-              ? (batchActive && !showFullCapacity ? "Lote 1 completo" : "Lista completa")
-              : `${totalSlotsRemaining} vaga${totalSlotsRemaining === 1 ? "" : "s"} livre${totalSlotsRemaining === 1 ? "" : "s"}`}
+            {availabilityText}
           </span>
         )}
       </div>
       {reserved > 0 && (
         <p className="mt-1 text-xs text-amber-200/80">
-          {reserved} {reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"} agora. Se o Pix não sair em 5 minutos, ela volta para a lista.
+          {showFullCapacity ? `${reserved} ${reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"}` : "Há vagas sendo pagas"} agora. Se o Pix não sair em 5 minutos, ela volta para a lista.
         </p>
       )}
-      {setterCapacity !== null && (
+      {showFullCapacity && setterCapacity !== null && (
         <p className="mt-2 flex items-center gap-1.5 text-xs text-cyan-200/85">
           <Volleyball className="h-3.5 w-3.5" strokeWidth={2.25} />
           Levantadores: <strong>{setterCount}/{setterCapacity}</strong>
           <span className="text-white/40">· vagas protegidas automaticamente</span>
         </p>
       )}
-      {pct !== null && (
+      {showFullCapacity && pct !== null && (
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
           <div
             className={`h-full rounded-full transition-all ${isFull ? "bg-red-400" : "bg-brand-purple"}`}

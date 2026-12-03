@@ -24,6 +24,8 @@ type Props = {
   compact?: boolean;
   /** Uma linha só: em que lote está e quando abre o próximo. */
   brief?: boolean;
+  /** Só organizadores veem quantidades de vagas; os demais veem apenas o andamento dos lotes. */
+  showNumbers?: boolean;
 };
 
 /**
@@ -40,6 +42,7 @@ export function BatchStatus({
   setterCount: initialSetterCount = 0,
   compact = false,
   brief = false,
+  showNumbers = false,
 }: Props) {
   const live = useLiveSpots(eventId ?? null);
   const maxPlayers = live?.capacity ?? initialMaxPlayers;
@@ -106,21 +109,24 @@ export function BatchStatus({
           ? "Lote 1 · só levantadores"
           : "Lote 1 encerrado"
         : "Lote 1 aberto";
-  const lote2 = `Lote 2 (${secondSpots} ${secondSpots === 1 ? "vaga" : "vagas"}) abre ${formatBatchOpening(secondBatchOpensAt)}.`;
-  const setterNote =
-    hold > 0
+  const lote2 = `Lote 2${showNumbers ? ` (${secondSpots} ${secondSpots === 1 ? "vaga" : "vagas"})` : ""} abre ${formatBatchOpening(secondBatchOpensAt)}.`;
+  const setterNote = !showNumbers
+    ? ""
+    : hold > 0
       ? ` Ainda ${hold === 1 ? "resta 1 vaga" : `restam ${hold} vagas`} de levantador neste lote.`
       : ` As ${setterLimit} vagas de levantador deste lote já foram preenchidas.`;
   const detail =
     notOpen && registrationOpensAt
-      ? `Lote 1 (${firstSpots} vagas, ${setterLimit} delas para levantadores) abre ${formatBatchOpening(registrationOpensAt)}. ${lote2}`
+      ? `Lote 1${showNumbers ? ` (${firstSpots} vagas, ${setterLimit} delas para levantadores)` : ""} abre ${formatBatchOpening(registrationOpensAt)}. ${lote2}`
       : secondOpen
         ? "Todas as vagas restantes estão liberadas. Quando completar, a lista vira uma só."
         : firstFull
           ? hold > 0
             ? `${lote2}${setterNote}`
-            : `Próximo: Lote 2 — ${secondSpots} ${secondSpots === 1 ? "vaga" : "vagas"}, abre ${formatBatchOpening(secondBatchOpensAt)}.`
-          : `${firstSpots} vagas neste lote, ${setterLimit} guardadas para levantadores (${Math.min(setterCount, setterLimit)}/${setterLimit} preenchidas). ${lote2}`;
+            : `Próximo: Lote 2${showNumbers ? ` — ${secondSpots} ${secondSpots === 1 ? "vaga" : "vagas"},` : ","} abre ${formatBatchOpening(secondBatchOpensAt)}.`
+          : showNumbers
+            ? `${firstSpots} vagas neste lote, ${setterLimit} guardadas para levantadores (${Math.min(setterCount, setterLimit)}/${setterLimit} preenchidas). ${lote2}`
+            : `${lote2}`;
 
   if (brief) {
     return (

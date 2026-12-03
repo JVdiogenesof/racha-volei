@@ -174,7 +174,7 @@ export function HomeRachaCard({
                 compact
                 showFullCapacity={isOrganizer}
               />
-              <BatchStatus brief eventId={event.id} maxPlayers={event.max_players} firstBatchSpots={event.first_batch_spots} secondBatchOpensAt={event.second_batch_opens_at} registrationOpensAt={event.registration_opens_at} confirmedCount={confirmedCount} setterCount={setterConfirmedCount} />
+              <BatchStatus brief eventId={event.id} maxPlayers={event.max_players} firstBatchSpots={event.first_batch_spots} secondBatchOpensAt={event.second_batch_opens_at} registrationOpensAt={event.registration_opens_at} confirmedCount={confirmedCount} setterCount={setterConfirmedCount} showNumbers={isOrganizer} />
               <p className="flex items-start gap-2 text-sm font-bold leading-snug text-white">
                 <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${myLine.dot}`} />
                 {myLine.text}
