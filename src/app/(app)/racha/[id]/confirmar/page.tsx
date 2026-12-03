@@ -1,5 +1,6 @@
 import { CoinRachaOptions } from "@/components/CoinRachaOptions";
 import Link from "next/link";
+import { Fragment } from "react";
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { notFound } from "next/navigation";
@@ -378,6 +379,18 @@ export default async function ConfirmarPresencaPage({
   const confirmadosOrdenados = ratingsData && canSeePlayerNotes(profile)
     ? [...confirmados].sort((a, b) => (overallFor(b.profile_id) ?? 0) - (overallFor(a.profile_id) ?? 0))
     : confirmados;
+
+  // Antes de o Lote 2 abrir, a organização vê a lista dividida: primeiro quem usa
+  // o Lote 1, depois os garantidos do Lote 2 (que ainda não gastam o Lote 1).
+  const lote2ProfileIds = new Set((lockedRows ?? []).filter((row) => row.batch === 2).map((row) => row.profile_id));
+  const splitConfirmedByBatch = profile.is_organizer && hasBatches && !lote2Open && confirmados.some((a) => lote2ProfileIds.has(a.profile_id));
+  const confirmadosPorLote = splitConfirmedByBatch
+    ? [
+        ...confirmadosOrdenados.filter((a) => !lote2ProfileIds.has(a.profile_id)),
+        ...confirmadosOrdenados.filter((a) => lote2ProfileIds.has(a.profile_id)),
+      ]
+    : confirmadosOrdenados;
+  const lote1ListCount = confirmadosPorLote.filter((a) => !lote2ProfileIds.has(a.profile_id)).length;
 
   const shareText = [
     `🏐 Lista de presença do racha de ${dateLabel} — confirmados (${confirmados.length}):`,
@@ -1020,7 +1033,7 @@ export default async function ConfirmarPresencaPage({
             )}
           </div>
           <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
-            {confirmadosOrdenados.map((a, index) => {
+            {confirmadosPorLote.map((a, index) => {
               const p = a.profiles as unknown as { full_name: string; avatar_url: string | null; avatar_frame: string | null; is_setter: boolean; status: string } | null;
               const overall = overallFor(a.profile_id);
               const hasPaid = paidProfileIds.has(a.profile_id);
@@ -1036,8 +1049,20 @@ export default async function ConfirmarPresencaPage({
               const isGuest = p?.status === "guest";
               const hasProvisionalGuestRating = isGuest && ratingDetails.provisional;
               return (
+                <Fragment key={a.profile_id}>
+                {splitConfirmedByBatch && index === 0 && (
+                  <li className="flex items-center gap-2 pt-1 sm:col-span-2">
+                    <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-black text-white/80">Lote 1 · {lote1ListCount}</span>
+                    <span className="text-[11px] text-white/40">entram nas vagas do Lote 1</span>
+                  </li>
+                )}
+                {splitConfirmedByBatch && index === lote1ListCount && (
+                  <li className="flex items-center gap-2 pt-3 sm:col-span-2">
+                    <span className="rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-black text-cyan-100">Lote 2 · {confirmadosPorLote.length - lote1ListCount}</span>
+                    <span className="text-[11px] text-white/40">garantidos para o Lote 2, não gastam o Lote 1</span>
+                  </li>
+                )}
                 <li
-                  key={a.profile_id}
                   className={`relative min-w-0 rounded-xl border px-2.5 py-2 ${a.profile_id === profile.id ? "border-purple-300/60 bg-purple-400/15" : "border-white/10 bg-white/[0.025]"}`}
                 >
                   <div className={`flex min-w-0 items-start gap-2.5 ${profile.is_organizer ? "pr-10" : ""}`}>
@@ -1055,6 +1080,9 @@ export default async function ConfirmarPresencaPage({
                           </span>
                         )}
                         {isSetter && <SetterBadge />}
+                        {splitConfirmedByBatch && lote2ProfileIds.has(a.profile_id) && (
+                          <span className="inline-flex rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-black text-cyan-100">LOTE 2</span>
+                        )}
                         {profile.is_organizer && (hasPaid ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
                             <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -1217,6 +1245,7 @@ export default async function ConfirmarPresencaPage({
                     </details>
                   )}
                 </li>
+                </Fragment>
               );
             })}
             {!confirmados.length && <li className="text-sm text-white/60">Ninguém confirmado ainda.</li>}
