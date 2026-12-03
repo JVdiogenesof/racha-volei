@@ -75,6 +75,22 @@ export function publicCapacityNow(
   return total;
 }
 
+/**
+ * Vagas garantidas pela organização no Lote 2 já estão confirmadas, mas não
+ * gastam o Lote 1: o limite que o público enxerga sobe na mesma quantidade.
+ * Espelha event_public_capacity no banco. Sem lotes, devolve o racha como veio.
+ */
+export function withLote2Held<T extends { first_batch_spots: number | null; max_players?: number | null }>(event: T, held: number): T {
+  if (!held || event.first_batch_spots == null) return event;
+  const cap = event.max_players ?? Number.POSITIVE_INFINITY;
+  return { ...event, first_batch_spots: Math.min(event.first_batch_spots + held, cap) };
+}
+
+/** O Lote 2 já abriu (ou o racha não tem lotes)? */
+export function isSecondBatchOpen(secondBatchOpensAt: string | null, now = Date.now()) {
+  return !secondBatchOpensAt || new Date(secondBatchOpensAt).getTime() <= now;
+}
+
 /** Lê os campos de lote do formulário. Tudo vazio = sem lotes. */
 export function spotBatchesFromForm(formData: FormData, maxPlayers: number, registrationOpensAt: string | null, eventDate: string) {
   const spotsRaw = String(formData.get("firstBatchSpots") ?? "").trim();

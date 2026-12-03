@@ -28,11 +28,12 @@ import { RachaListTabs } from "@/components/RachaListTabs";
 import { RachaHowToJoin, joinMode, type JoinStatus } from "@/components/RachaHowToJoin";
 import { PIX_KEY } from "@/lib/payment";
 import { isListFullFor, setterSpotsFor } from "@/lib/rachaSpots";
-import { acceptSpotOffer, cancelPixAttendance, completePixRefund, declineSpotOffer, demoteToInterested, grantPreTournamentException, joinAsExempt, lockGuaranteedSpot, organizerResolvePixAttendance, organizerTransferPixSpot, promoteToConfirmed, releaseGuaranteedSpot, removeAttendance, revokePreTournamentException, setAttendance, setEventSetterRole, setOfficialListOpen, setPaymentStatus } from "./actions";
+import { acceptSpotOffer, cancelPixAttendance, completePixRefund, declineSpotOffer, demoteToInterested, grantPreTournamentException, joinAsExempt, lockGuaranteedSpot, setGuaranteedSpotBatch, organizerResolvePixAttendance, organizerTransferPixSpot, promoteToConfirmed, releaseGuaranteedSpot, removeAttendance, revokePreTournamentException, setAttendance, setEventSetterRole, setOfficialListOpen, setPaymentStatus } from "./actions";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { inviteToEvent, endGuestAccess } from "@/app/(app)/admin/reserva/actions";
 import { getActiveCommunity } from "@/lib/community";
-import { batchBlockReason, formatBatchOpening, isRegistrationOpen, lote1SetterHold, lote1SetterLimit, publicCapacityNow } from "@/lib/registrationSchedule";
+import { batchBlockReason, formatBatchOpening, isRegistrationOpen, isSecondBatchOpen, lote1SetterHold, lote1SetterLimit, publicCapacityNow, withLote2Held } from "@/lib/registrationSchedule";
+import { getLote2HeldByEvent } from "@/lib/lote2Held";
 import { BatchStatus } from "@/components/BatchStatus";
 import { RegistrationCountdown } from "@/components/RegistrationCountdown";
 import { reconcileWithinBudget } from "@/lib/mercadoPagoSettle";
@@ -110,7 +111,7 @@ export default async function ConfirmarPresencaPage({
         ? supabase.from("payments").select("profile_id, paid, payment_source").eq("event_id", id)
         : Promise.resolve({ data: null }),
       supabase.from("event_setter_overrides").select("profile_id, is_setter").eq("event_id", id),
-      supabase.from("event_locked_players").select("profile_id, note, profiles(full_name, avatar_url)").eq("event_id", id).order("locked_at", { ascending: true }),
+      supabase.from("event_locked_players").select("profile_id, note, batch, profiles(full_name, avatar_url)").eq("event_id", id).order("locked_at", { ascending: true }),
       profile.is_organizer
         ? supabase.from("pre_tournament_eligibility_exceptions").select("profile_id, reason, profiles(full_name)").eq("event_id", id)
         : Promise.resolve({ data: null }),
@@ -119,7 +120,7 @@ export default async function ConfirmarPresencaPage({
         : Promise.resolve({ data: null }),
     ]);
 
-  const [{ data: pendingSpotOffer }, { data: hasActiveSpotOffer }] = await Promise.all([
+  const [{ data: pendingSpotOffer }, { data: hasActiveSpotOffer }, lote2HeldByEvent] = await Promise.all([
     supabase
       .from("spot_offers")
       .select("profile_id, expires_at, profiles(full_name)")
@@ -132,6 +133,7 @@ export default async function ConfirmarPresencaPage({
     // interessado saber que a vaga está reservada pra outra pessoa agora,
     // sem revelar pra quem.
     supabase.rpc("has_active_spot_offer", { p_event_id: id }),
+    getLote2HeldByEvent(supabase, [id]),
   ]);
   const myPendingOffer = pendingSpotOffer?.profile_id === profile.id ? pendingSpotOffer : null;
 
@@ -248,10 +250,12 @@ export default async function ConfirmarPresencaPage({
   );
   // A marcação manual de levantador neste racha vale mais que o perfil.
   const amSetter = (setterOverrideRows ?? []).find((row) => row.profile_id === profile.id)?.is_setter ?? Boolean(profile.is_setter);
-  const publicCapacity = publicCapacityNow(event);
+  // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1.
+  const batchEvent = withLote2Held(event, lote2HeldByEvent.get(id) ?? 0);
+  const publicCapacity = publicCapacityNow(batchEvent);
   const batchActive = publicCapacity < eventCapacity;
   // Levantador com vaga de levantador sobrando não é barrado pelo lote.
-  const batchBlock = batchActive ? batchBlockReason({ ...event, max_players: eventCapacity }, confirmados.length, setterConfirmedCount, amSetter) : null;
+  const batchBlock = batchActive ? batchBlockReason({ ...batchEvent, max_players: eventCapacity }, confirmados.length, setterConfirmedCount, amSetter) : null;
   const batchFull = batchBlock !== null;
   const batchSettersFull = batchBlock === "setters_full";
   const lote1Hold = batchActive ? lote1SetterHold(eventCapacity, setterConfirmedCount) : 0;
@@ -296,6 +300,11 @@ export default async function ConfirmarPresencaPage({
   const setterOverrides = await withConfirmedSetterSpots(supabase, id, new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])));
   const lockedProfileIds = new Set((lockedRows ?? []).map((row) => row.profile_id));
   const qualificationExceptionIds = new Set((qualificationExceptions ?? []).map((row) => row.profile_id));
+  // Escolher o lote só faz sentido em racha com lotes que ainda não passou para o Lote 2.
+  const hasBatches = event.first_batch_spots != null && event.second_batch_opens_at != null;
+  const lote2Open = hasBatches && isSecondBatchOpen(event.second_batch_opens_at);
+  const lockedInLote2 = (lockedRows ?? []).filter((row) => row.batch === 2).length;
+  const lockedInLote1 = (lockedRows ?? []).length - lockedInLote2;
   const guaranteedOptions = (approvedProfiles ?? [])
     .filter((person) => !confirmedIds.has(person.id) && !lockedProfileIds.has(person.id))
     .map((person) => ({ id: person.id, fullName: person.full_name }));
@@ -441,7 +450,7 @@ export default async function ConfirmarPresencaPage({
                 <ConfirmedCounter
                   eventId={id}
                   maxPlayers={eventCapacity}
-                  firstBatchSpots={event.first_batch_spots}
+                  firstBatchSpots={batchEvent.first_batch_spots}
                   secondBatchOpensAt={event.second_batch_opens_at}
                   initialConfirmedCount={confirmados.length}
                   initialSetterCount={setterConfirmedCount}
@@ -452,7 +461,7 @@ export default async function ConfirmarPresencaPage({
                   brief
                   eventId={id}
                   maxPlayers={eventCapacity}
-                  firstBatchSpots={event.first_batch_spots}
+                  firstBatchSpots={batchEvent.first_batch_spots}
                   secondBatchOpensAt={event.second_batch_opens_at}
                   registrationOpensAt={event.registration_opens_at}
                   confirmedCount={confirmados.length}
@@ -875,10 +884,16 @@ export default async function ConfirmarPresencaPage({
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold text-emerald-100">Vagas garantidas</h3>
-                    <p className="mt-0.5 text-xs leading-relaxed text-emerald-100/60">Escolha as pessoas antes de abrir a lista. Elas já entram como confirmadas e só precisam concluir o Pix depois.</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-emerald-100/60">Escolha as pessoas antes de abrir a lista. Elas já entram como confirmadas e só precisam concluir o Pix depois.{hasBatches && !lote2Open ? " As do Lote 2 não gastam as vagas do Lote 1." : ""}</p>
                   </div>
                   <span className="shrink-0 rounded-full border border-emerald-200/20 bg-emerald-300/10 px-2 py-1 text-xs font-bold text-emerald-100">{(lockedRows ?? []).length}/{eventCapacity}</span>
                 </div>
+                {hasBatches && (lockedRows ?? []).length > 0 && (
+                  <p className="mt-2 text-xs font-semibold text-emerald-100/80">
+                    {lockedInLote1} no Lote 1 · {lockedInLote2} no Lote 2
+                    {!lote2Open && event.first_batch_spots != null ? ` · público tem ${Math.max(0, event.first_batch_spots - lockedInLote1)} no Lote 1` : ""}
+                  </p>
+                )}
                 {guaranteedOptions.length > 0 && (
                   <ActionForm action={lockGuaranteedSpot} successMessage="Vaga garantida. A pessoa poderá pagar pelo próprio app.">
                     <input type="hidden" name="eventId" value={id} />
@@ -887,6 +902,12 @@ export default async function ConfirmarPresencaPage({
                         <option value="" disabled>Escolher pessoa</option>
                         {guaranteedOptions.map((person) => <option key={person.id} value={person.id}>{person.fullName}</option>)}
                       </select>
+                      {hasBatches && !lote2Open && (
+                        <select name="batch" defaultValue="1" aria-label="Lote da vaga garantida" className="min-h-10 rounded-lg border border-white/15 bg-brand-navy px-3 text-sm text-white">
+                          <option value="1">Lote 1</option>
+                          <option value="2">Lote 2</option>
+                        </select>
+                      )}
                       <input name="note" placeholder="Observação opcional" className="min-h-10 min-w-0 flex-1 rounded-lg border border-white/15 bg-brand-navy px-3 text-sm text-white placeholder:text-white/35" />
                       <button className="min-h-10 rounded-lg bg-emerald-500 px-3 text-sm font-bold text-white hover:bg-emerald-400">Garantir vaga</button>
                     </div>
@@ -898,7 +919,16 @@ export default async function ConfirmarPresencaPage({
                       const person = row.profiles as unknown as { full_name: string; avatar_url: string | null } | null;
                       return <li key={row.profile_id} className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/10 px-2.5 py-2">
                         <Avatar src={person?.avatar_url ?? null} name={person?.full_name ?? "Jogador"} size="sm" />
-                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-white">{person?.full_name ?? "Jogador"}</p>{row.note && <p className="truncate text-xs text-white/45">{row.note}</p>}</div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-white">{person?.full_name ?? "Jogador"}{hasBatches && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${row.batch === 2 ? "bg-cyan-400/15 text-cyan-100" : "bg-white/10 text-white/60"}`}>Lote {row.batch === 2 ? 2 : 1}</span>}</p>
+                          {row.note && <p className="truncate text-xs text-white/45">{row.note}</p>}
+                        </div>
+                        {hasBatches && !lote2Open && (
+                          <ActionForm action={setGuaranteedSpotBatch} successMessage={row.batch === 2 ? "Vaga movida para o Lote 1." : "Vaga movida para o Lote 2."}>
+                            <input type="hidden" name="eventId" value={id} /><input type="hidden" name="profileId" value={row.profile_id} /><input type="hidden" name="batch" value={row.batch === 2 ? "1" : "2"} />
+                            <button className="min-h-9 rounded-lg border border-cyan-200/25 px-2.5 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/10">{row.batch === 2 ? "Mover p/ Lote 1" : "Mover p/ Lote 2"}</button>
+                          </ActionForm>
+                        )}
                         <ActionForm action={releaseGuaranteedSpot} successMessage="Vaga garantida liberada.">
                           <input type="hidden" name="eventId" value={id} /><input type="hidden" name="profileId" value={row.profile_id} />
                           <button className="min-h-9 rounded-lg border border-white/15 px-2.5 text-xs font-semibold text-white/70 hover:bg-white/10">Liberar</button>

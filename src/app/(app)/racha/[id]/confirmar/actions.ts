@@ -150,17 +150,38 @@ export async function lockGuaranteedSpot(formData: FormData) {
   const eventId = String(formData.get("eventId"));
   const profileId = String(formData.get("profileId"));
   const note = String(formData.get("note") ?? "");
+  const batch = String(formData.get("batch") ?? "1") === "2" ? 2 : 1;
   if (!profileId) throw userError("Escolha uma pessoa para garantir a vaga.");
 
   const { error } = await supabase.rpc("lock_event_participant", {
     p_event_id: eventId,
     p_profile_id: profileId,
     p_note: note || null,
+    p_batch: batch,
   });
   if (error) throw userError(error.message);
 
   revalidatePath(`/racha/${eventId}/confirmar`);
   revalidatePath(`/racha/${eventId}`);
+}
+
+export async function setGuaranteedSpotBatch(formData: FormData) {
+  await requireOrganizer();
+  const supabase = await createClient();
+  const eventId = String(formData.get("eventId"));
+  const profileId = String(formData.get("profileId"));
+  const batch = String(formData.get("batch")) === "2" ? 2 : 1;
+
+  const { error } = await supabase.rpc("set_locked_participant_batch", {
+    p_event_id: eventId,
+    p_profile_id: profileId,
+    p_batch: batch,
+  });
+  if (error) throw userError(error.message);
+
+  revalidatePath(`/racha/${eventId}/confirmar`);
+  revalidatePath(`/racha/${eventId}`);
+  revalidatePath("/");
 }
 
 export async function releaseGuaranteedSpot(formData: FormData) {

@@ -15,7 +15,8 @@ import { CopaDayHomeCard } from "@/components/CopaDayHomeCard";
 import { getCopaDayHome } from "@/lib/copaDay";
 import { OrganizerPanel } from "@/components/OrganizerPanel";
 import { setAttendance } from "./racha/[id]/confirmar/actions";
-import { isBlockedByBatch } from "@/lib/registrationSchedule";
+import { isBlockedByBatch, withLote2Held } from "@/lib/registrationSchedule";
+import { getLote2HeldByEvent } from "@/lib/lote2Held";
 import { isListFullFor } from "@/lib/rachaSpots";
 import { HomeStatsCard } from "@/components/HomeStatsCard";
 import { getHomeStats } from "@/lib/homeInsights";
@@ -76,7 +77,7 @@ export default async function HomePage() {
       .maybeSingle(),
     supabase.rpc("donation_campaign_totals"),
   ]);
-  const [{ data: upcomingRachas }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }, seasonScores, absenceStreaks] =
+  const [{ data: upcomingRachasRaw }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }, seasonScores, absenceStreaks] =
     await Promise.all([
       supabase
         .from("events")
@@ -114,6 +115,9 @@ export default async function HomePage() {
       // Faltas seguidas, pro aviso de quem está perto do limite do regulamento.
       profile.status === "approved" ? getAbsenceStreaks(supabase, community) : Promise.resolve(null),
     ]);
+  // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1: o limite visível sobe.
+  const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).map((event) => event.id));
+  const upcomingRachas = (upcomingRachasRaw ?? []).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
   const myAbsenceStreak = absenceStreaks?.get(profile.id) ?? 0;
   const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }] = await personalData;
   const donationRaised = donationCampaign
