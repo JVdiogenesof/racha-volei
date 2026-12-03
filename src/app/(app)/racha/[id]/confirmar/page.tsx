@@ -112,7 +112,7 @@ export default async function ConfirmarPresencaPage({
         ? supabase.from("payments").select("profile_id, paid, payment_source").eq("event_id", id)
         : Promise.resolve({ data: null }),
       supabase.from("event_setter_overrides").select("profile_id, is_setter").eq("event_id", id),
-      supabase.from("event_locked_players").select("profile_id, note, batch, profiles(full_name, avatar_url)").eq("event_id", id).order("locked_at", { ascending: true }),
+      supabase.from("event_locked_players").select("profile_id, note, batch, profiles!event_locked_players_profile_id_fkey(full_name, avatar_url)").eq("event_id", id).order("locked_at", { ascending: true }),
       profile.is_organizer
         ? supabase.from("pre_tournament_eligibility_exceptions").select("profile_id, reason, profiles(full_name)").eq("event_id", id)
         : Promise.resolve({ data: null }),
