@@ -1,19 +1,14 @@
-import { ImageResponse } from "next/og";
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
-import { ArtWatermark } from "@/components/ArtWatermark";
 import { createClient } from "@/lib/supabase/server";
-import { embedAvatarUrls } from "@/lib/serverImageData";
-import { VPA_INSTAGRAM_HANDLE } from "@/lib/brand";
+import { embedAvatarUrls, imageUrlToDataUrl } from "@/lib/serverImageData";
+import { loadArtAssets, loadArtFonts } from "@/lib/art/kit";
+import { renderTeamArt } from "@/lib/art/racha";
 import { teamBrandFor } from "@/lib/teamLogos";
 
 export const dynamic = "force-dynamic";
 
 // Arte individual de um time: ?modo=escalacao (antes do racha) ou ?modo=resultado.
 // Somente leitura: nada aqui grava dados nem mexe em ranking.
-function initials(name: string) {
-  return name.split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
-}
-
 type Line = { opponent: string; won: boolean | null; score: string | null; stage: string | null };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string; teamId: string }> }) {
@@ -79,80 +74,28 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   }
 
   const brand = teamBrandFor(team.name);
-  const accent = brand?.accent ?? "#c4b5fd";
-  const panel = brand?.panel ?? "#1b222a";
-  const glow = brand?.glow ?? "rgba(124,58,237,.35)";
-  const dateLabel = new Date(`${event.date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
-  const logoUrl = brand ? new URL(brand.logo, request.url).toString() : null;
-  const watermarkUrl = new URL("/logo-vpa-oficial.jpg", request.url).toString();
-  const teamName = team.name || `Time ${team.team_number}`;
-  const shown = players.slice(0, 12);
-  const compact = mode === "resultado" && lines.length > 3;
-
-  return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", padding: "170px 64px 120px", color: "white", backgroundImage: `radial-gradient(circle at 50% 18%, ${glow}, transparent 48%), linear-gradient(170deg, #1a1033 0%, #0d0e24 100%)`, fontFamily: "sans-serif" }}>
-      <ArtWatermark src={watermarkUrl} />
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <span style={{ color: accent, fontSize: "22px", fontWeight: 900, letterSpacing: "6px" }}>{mode === "resultado" ? (placementLabel ?? "RESULTADO DO RACHA") : "ESCALAÇÃO DO RACHA"}</span>
-        <span style={{ marginTop: "8px", color: "rgba(255,255,255,.7)", fontSize: "24px", textTransform: "capitalize" }}>{dateLabel}</span>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "center", marginTop: "22px" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", borderRadius: "44px", background: panel, border: `3px solid ${accent}` }}>
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" width={compact ? 560 : 700} style={{ objectFit: "contain" }} />
-          ) : (
-            <span style={{ padding: "90px 70px", fontSize: "84px", fontWeight: 900 }}>{teamName.toUpperCase()}</span>
-          )}
-        </div>
-      </div>
-
-      {mode === "resultado" ? (
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: "26px" }}>
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline" }}>
-            <span style={{ fontSize: "96px", fontWeight: 900, color: "#86efac" }}>{wins}V</span>
-            <span style={{ margin: "0 22px", fontSize: "56px", color: "rgba(255,255,255,.35)" }}>·</span>
-            <span style={{ fontSize: "96px", fontWeight: 900, color: "#fca5a5" }}>{losses}D</span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "14px" }}>
-            {lines.slice(0, 8).map((line, index) => (
-              <div key={index} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 24px", borderRadius: "20px", background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.1)", fontSize: "26px", fontWeight: 800 }}>
-                <span style={{ display: "flex" }}>{line.stage ? `${line.stage} · ` : ""}vs {line.opponent}</span>
-                <span style={{ display: "flex", color: line.won === null ? "#e2e8f0" : line.won ? "#86efac" : "#fca5a5" }}>{line.score ? `${line.score} · ` : ""}{line.won === null ? "EMPATE" : line.won ? "VITÓRIA" : "DERROTA"}</span>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px", marginTop: "auto", paddingBottom: "18px" }}>
-            {players.slice(0, 12).map((player) => (
-              <span key={player.id} style={{ display: "flex", padding: "8px 16px", borderRadius: "999px", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.12)", fontSize: "22px", fontWeight: 800 }}>{player.fullName.split(" ").slice(0, 2).join(" ")}</span>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: "28px" }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-            {shown.map((player) => (
-              <div key={player.id} style={{ width: "48.8%", display: "flex", alignItems: "center", padding: "12px 18px 12px 12px", borderRadius: "999px", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.12)" }}>
-                {player.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={player.avatarUrl} alt="" width={64} height={64} style={{ borderRadius: "999px", objectFit: "cover" }} />
-                ) : (
-                  <span style={{ width: "64px", height: "64px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "999px", background: accent, color: "#0d0e24", fontSize: "18px", fontWeight: 900 }}>{initials(player.fullName)}</span>
-                )}
-                <span style={{ marginLeft: "12px", maxWidth: "310px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "29px", fontWeight: 800 }}>{player.fullName}</span>
-                {player.isSetter && <span style={{ display: "flex", marginLeft: "auto", fontSize: "22px" }}>🏐</span>}
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "flex", justifyContent: "center", marginTop: "auto", paddingTop: "16px", paddingBottom: "14px", color: "rgba(255,255,255,.55)", fontSize: "22px", fontWeight: 800, letterSpacing: "2px" }}>{event.location ?? ""}{event.time ? ` · ${event.time.slice(0, 5)}` : ""}</div>
-        </div>
-      )}
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "20px", borderTop: "1px solid rgba(255,255,255,.14)", color: "rgba(255,255,255,.62)", fontSize: "18px", fontWeight: 700 }}>
-        <span>{mode === "resultado" ? "OBRIGADO POR JOGAR!" : "BORA PRO RACHA!"}</span><span>{VPA_INSTAGRAM_HANDLE}</span>
-      </div>
-    </div>,
-    { width: 1080, height: 1920, headers: { "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="time-${mode}-${event.date}.png"` } },
-  );
+  const [assets, fonts, teamLogo] = await Promise.all([
+    loadArtAssets(request.url),
+    loadArtFonts(request.url),
+    brand ? imageUrlToDataUrl(new URL(brand.logo, request.url).toString()) : Promise.resolve(null),
+  ]);
+  return renderTeamArt({
+    data: {
+      mode,
+      date: event.date,
+      time: event.time,
+      location: event.location,
+      teamName: team.name || `Time ${team.team_number}`,
+      placement: placementLabel,
+      wins,
+      losses,
+      lines,
+      players,
+      teamLogo,
+      accent: brand?.accent ?? "#c4b5fd",
+    },
+    assets,
+    fonts,
+    filename: `time-${mode}-${event.date}.png`,
+  });
 }

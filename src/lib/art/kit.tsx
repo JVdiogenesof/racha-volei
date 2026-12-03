@@ -84,3 +84,40 @@ export const artTitle = (size: number, extra: Record<string, string | number> = 
   textShadow: `0 ${Math.round(size * 0.06)}px 0 ${ART.shadow}`,
   ...extra,
 });
+
+/** Cabeçalho comum: escudo à esquerda e, à direita, uma pílula branca com data/hora (e uma linha pequena opcional). */
+export function ArtHeader({ logo, pill, caption }: { logo: string; pill: string; caption?: string | null }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={logo} alt="" width={118} height={118} style={{ objectFit: "contain" }} />
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+        <span style={{ padding: "12px 26px", borderRadius: 999, background: "#fff", color: ART.ink, fontSize: 28, fontWeight: 900, letterSpacing: 3 }}>{pill}</span>
+        {caption && <span style={{ marginTop: 10, fontSize: 24, fontWeight: 700, color: "#ede9fe" }}>{caption}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Rodapé comum: chamada, faixa de patrocinadores e o Instagram. */
+export function ArtFooter({ sponsors, cta, handle }: { sponsors: string; cta: string; handle: string }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <span style={{ fontSize: 28, fontWeight: 900, letterSpacing: 6 }}>{cta}</span>
+      {sponsors && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={sponsors} alt="" width={ART.width - 96} height={72} style={{ marginTop: 22, objectFit: "contain" }} />
+      )}
+      <span style={{ marginTop: 14, fontSize: 24, fontWeight: 700, color: "rgba(255,255,255,.8)" }}>{handle}</span>
+    </div>
+  );
+}
+
+/** Data por extenso em maiúsculas, para as pílulas: "DOMINGO · 06/12 · 10H". */
+export function artDatePill(date: string, time: string | null) {
+  const day = new Date(`${date}T12:00:00`);
+  const weekday = day.toLocaleDateString("pt-BR", { weekday: "long" }).toUpperCase();
+  const short = day.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const hour = time ? `${time.slice(0, 2)}H${time.slice(3, 5) !== "00" ? time.slice(3, 5) : ""}` : null;
+  return `${weekday} · ${short}${hour ? ` · ${hour}` : ""}`;
+}
