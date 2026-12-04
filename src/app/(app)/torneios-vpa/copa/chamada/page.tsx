@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { ArrowLeft, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { getActiveCommunity } from "@/lib/community";
@@ -55,15 +55,7 @@ export default async function CopaChamadaPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/torneios-vpa/copa" className="inline-flex items-center gap-1 text-xs font-semibold text-purple-300 hover:underline">
-        <ArrowLeft className="h-3.5 w-3.5" /> Copa VPA
-      </Link>
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-black text-white">
-          <ClipboardCheck className="h-6 w-6 text-emerald-300" /> Chamada
-        </h1>
-        <p className="mt-1 text-xs text-white/50">{cup.name} · quem já chegou na quadra</p>
-      </header>
+      <PageHeader eyebrow={cup.name} title="Chamada" description="Quem já chegou na quadra." icon={<ClipboardCheck className="h-5 w-5" />} backHref="/torneios-vpa/copa" backLabel="Copa VPA" />
 
       {players.length ? (
         <CopaChamada

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { notFound, redirect } from "next/navigation";
 import { Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -54,20 +55,14 @@ export default async function MvpPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">{new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR")}</p>
-        <h1 className="mt-0.5 flex items-center gap-2 text-2xl font-black text-white">
-          <Trophy className="h-6 w-6 text-purple-300" strokeWidth={2} />
-          Jogadores Destaque
-        </h1>
-        <p className="mt-1 text-xs text-white/55">
-          {!eventFinished
-            ? "Libera depois que o organizador terminar o evento."
-            : profile.is_organizer
-              ? "Escolha até dois melhores jogadores desse racha."
-              : "Os Jogadores Destaque são escolhidos pelos organizadores depois do racha."}
-        </p>
-      </header>
+      <PageHeader
+        eyebrow={new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR")}
+        title="Jogadores Destaque"
+        description={!eventFinished ? "Libera depois que o organizador terminar o evento." : profile.is_organizer ? "Escolha até dois melhores jogadores desse racha." : "Os Jogadores Destaque são escolhidos pelos organizadores depois do racha."}
+        icon={<Trophy className="h-5 w-5" />}
+        backHref={`/racha/${id}/confirmar`}
+        backLabel="Voltar para o racha"
+      />
 
       {!eventFinished ? (
         <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-white/60">

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { getPresentProfileIdsByEvent } from "@/lib/presence";
@@ -30,12 +30,7 @@ export default async function ChamadaPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
-      <Link href={`/racha/${id}/confirmar`} className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Voltar para o racha</Link>
-      <header>
-        <h1 className="text-2xl font-black text-white">Chamada</h1>
-        <p className="mt-1 text-sm text-white/60 first-letter:uppercase">{day}</p>
-        <p className="mt-1 text-sm text-white/60">Toque em quem chegou no horário. Cada um ganha {settings.punctual_reward} moedas quando o racha é encerrado.</p>
-      </header>
+      <PageHeader eyebrow={day} title="Chamada" description={`Toque em quem chegou no horário. Cada um ganha ${settings.punctual_reward} moedas quando o racha é encerrado.`} icon={<ClipboardCheck className="h-5 w-5" />} backHref={`/racha/${id}/confirmar`} backLabel="Voltar para o racha" />
       {event.date < settings.missions_start ? (
         <p className="rounded-2xl border border-white/10 p-4 text-sm text-white/55">A chamada vale para rachas a partir de {settings.missions_start.split("-").reverse().join("/")}.</p>
       ) : (
