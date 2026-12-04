@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { Award, BarChart3, CalendarCheck, CalendarDays, Crown, LockKeyhole, Percent, Swords, Trophy, Users2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -29,8 +30,7 @@ export default async function AdminResumoPage({ searchParams }: { searchParams: 
     <div className="min-w-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><BarChart3 className="h-6 w-6 text-purple-300" /> Análise mensal · {COMMUNITY_INFO[community].shortLabel}</h1>
-          <p className="mt-1 text-sm text-white/60">Todos os rankings do mês, dados individuais e artes prontas para publicar.</p>
+          <PageHeader eyebrow={`Administração · ${COMMUNITY_INFO[community].shortLabel}`} title="Análise mensal" description="Todos os rankings do mês, dados individuais e artes prontas para publicar." icon={<BarChart3 className="h-5 w-5" />} />
         </div>
         <form className="flex items-end gap-2" action="/admin/resumo">
           <FormSelect id="month" label="Mês" icon={CalendarDays} name="month" defaultValue={report.monthKey} className="capitalize font-semibold">

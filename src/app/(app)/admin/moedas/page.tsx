@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
@@ -44,13 +45,7 @@ export default async function AdminMoedasPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-3">
-        <CoinImage size={48} className="h-12 w-12" />
-        <div>
-          <h1 className="text-2xl font-black text-white">Moedas VPA</h1>
-          <p className="text-sm text-white/60">{total} moedas na mão da galera</p>
-        </div>
-      </header>
+      <PageHeader eyebrow="Administração" title="Moedas VPA" description={`${total} moedas na mão da galera`} icon={<CoinImage size={28} className="h-7 w-7" />} />
 
       {canSeeStore(organizer) && <StorePricesForm freeRacha={settings.free_racha_cost} boost={settings.boost_cost} items={storeRows ?? []} action={setStorePrices} />}
 

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";
 import { getSurveySettings } from "@/lib/teamSurveyData";
+import { PageHeader } from "@/components/PageHeader";
+import { Scale } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { ConfirmActionButton } from "@/components/ConfirmActionButton";
 import { setSurveyMode } from "./actions";
@@ -41,10 +43,7 @@ export default async function AdminPesquisaPage() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-black text-white">Pesquisa dos times</h1>
-        <p className="mt-0.5 text-sm text-white/60">{status}</p>
-      </header>
+      <PageHeader eyebrow="Administração" title="Pesquisa dos times" description={status} icon={<Scale className="h-5 w-5" />} />
 
       <section className="grid grid-cols-3 gap-2 text-center">
         {[

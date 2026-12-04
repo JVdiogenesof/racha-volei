@@ -2,6 +2,8 @@ import { requireOrganizer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveCommunity } from "@/lib/community";
 import { getBadgeCatalog } from "@/lib/profileCosmetics";
+import { PageHeader } from "@/components/PageHeader";
+import { Medal } from "lucide-react";
 import { BadgeAdmin } from "@/components/BadgeAdmin";
 
 export default async function AdminMedalhasPage() {
@@ -29,10 +31,7 @@ export default async function AdminMedalhasPage() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-xl font-bold text-white">Medalhas e troféus</h1>
-        <p className="mt-1 text-sm text-white/55">Entregue medalhas de torneios e eventos. Quem ganha vê na vitrine do perfil e pode destacar até 3 no cartão.</p>
-      </header>
+      <PageHeader eyebrow="Administração" title="Medalhas e troféus" description="Entregue medalhas de torneios e eventos. Quem ganha vê na vitrine do perfil e pode destacar até 3 no cartão." icon={<Medal className="h-5 w-5" />} />
       <BadgeAdmin
         catalog={catalog}
         players={(players ?? []).map((p) => ({ id: p.id as string, name: p.full_name as string }))}
