@@ -106,7 +106,7 @@ export function LoginBackdrop() {
             fill
             priority
             sizes="(min-aspect-ratio: 9/16) 60svh, 100vw"
-            className="scale-[1.08] object-cover object-center -translate-y-[11%] translate-x-[1.4%]"
+            className="scale-[1.08] object-cover object-center -translate-y-[15%] translate-x-[1.4%]"
           />
           <div className="login-sheen absolute inset-0" />
         </div>
