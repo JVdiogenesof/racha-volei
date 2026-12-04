@@ -15,8 +15,9 @@ export function ApresentacaoCadastro() {
 
   useEffect(() => {
     try {
+      // Quem acabou de ver a apresentação da plataforma no login não vê outra em seguida.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- só o aparelho sabe se já foi vista
-      if (window.localStorage.getItem(SEEN_KEY)) setOpen(false);
+      if (window.localStorage.getItem(SEEN_KEY) || window.localStorage.getItem("vpa-plataforma-vista")) setOpen(false);
     } catch {}
   }, []);
 

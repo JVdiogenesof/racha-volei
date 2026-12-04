@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { LoginBackdrop } from "@/components/LoginBackdrop";
 import { ApresentacaoLogin } from "@/components/ApresentacaoLogin";
+import { SponsorStrip } from "@/components/SponsorStrip";
 
 export const viewport: Viewport = {
   themeColor: "#351080",
@@ -39,6 +40,8 @@ export default function LoginPage() {
               </Link>
             </p>
           </section>
+
+          <SponsorStrip className="mt-6" />
         </section>
       </div>
     </main>
