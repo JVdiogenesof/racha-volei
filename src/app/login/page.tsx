@@ -2,6 +2,7 @@ import type { Viewport } from "next";
 import Link from "next/link";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { LoginBackdrop } from "@/components/LoginBackdrop";
+import { ApresentacaoLogin } from "@/components/ApresentacaoLogin";
 
 export const viewport: Viewport = {
   themeColor: "#351080",
@@ -28,6 +29,7 @@ export default function LoginPage() {
         </div>
 
         <section className="flex flex-1 flex-col justify-end pt-10 sm:pt-14">
+          <ApresentacaoLogin />
           <section className="mx-auto w-full max-w-md rounded-[1.75rem] border border-white/25 bg-[#160536]/70 p-3 shadow-[0_18px_52px_rgba(7,1,27,0.45)] backdrop-blur-xl sm:p-4">
             <GoogleLoginButton />
             <p className="px-3 pb-1 pt-3 text-center text-[10px] leading-relaxed text-white/65">

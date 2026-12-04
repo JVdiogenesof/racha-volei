@@ -1,31 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Apresentacao } from "./Apresentacao";
+import { ApresentacaoPlataforma } from "./ApresentacaoPlataforma";
 
-// Dia em que todos veem a apresentação ao entrar (horário de Fortaleza).
-const DIA = "2026-12-01";
-const SEEN_KEY = "vpa-apresentacao-ao-entrar-" + DIA;
-
-const hojeEmFortaleza = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
+// Mesma chave da tela de login: quem já viu lá não vê de novo aqui.
+const SEEN_KEY = "vpa-plataforma-vista";
 
 /**
- * Mostra a apresentação logo na entrada do app, uma única vez em cada aparelho,
- * para todo mundo que entrar no dia combinado (inclusive quem já é membro).
+ * Para quem já está logado: a apresentação da plataforma abre na entrada do
+ * app uma única vez em cada aparelho.
  */
 export function ApresentacaoAoEntrar() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- só o aparelho sabe se já foi vista
-      if (hojeEmFortaleza() === DIA && !window.localStorage.getItem(SEEN_KEY)) setOpen(true);
-    } catch {}
+    let seen = false;
+    try { seen = Boolean(window.localStorage.getItem(SEEN_KEY)); } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- só o aparelho sabe se já foi vista
+    if (!seen) setOpen(true);
   }, []);
 
   if (!open) return null;
   return (
-    <Apresentacao
+    <ApresentacaoPlataforma
       finishLabel="Entrar no app"
       onFinish={() => {
         try { window.localStorage.setItem(SEEN_KEY, "1"); } catch {}
