@@ -18,7 +18,6 @@ import { ViewportRecovery } from "@/components/ViewportRecovery";
 import { RulesAcceptance } from "@/components/RulesAcceptance";
 import { RULES_VERSION } from "@/lib/rulesVersion";
 import { TeamSurveyGate } from "@/components/TeamSurveyGate";
-import { ApresentacaoAoEntrar } from "@/components/ApresentacaoAoEntrar";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const profile = await requireProfile();
@@ -35,7 +34,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <div key={community} aria-hidden="true" className={`community-aura community-aura-${community}`} />
       <NavigationFeedback />
       <ViewportRecovery />
-      <ApresentacaoAoEntrar />
       <PwaInstallPrompt />
       {(profile.status === "approved" || profile.is_organizer) && <PushPermissionPrompt />}
       {profile.status === "approved" && <Suspense fallback={null}><BadgeCelebrationGate profileId={profile.id} /></Suspense>}
