@@ -1,10 +1,14 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
  * Cabeçalho padrão das telas internas: etiqueta pequena em roxo, título forte
  * e uma frase de apoio. Segue o mesmo desenho da aba Rachas.
  */
-export function PageHeader({ eyebrow = "Quadra", title, description, icon, aside }: {
+export function PageHeader({ eyebrow = "Quadra", title, description, icon, aside, backHref, backLabel = "Voltar" }: {
+  backHref?: string;
+  backLabel?: string;
   eyebrow?: string;
   title: string;
   description?: string;
@@ -12,7 +16,13 @@ export function PageHeader({ eyebrow = "Quadra", title, description, icon, aside
   aside?: ReactNode;
 }) {
   return (
-    <header className="flex items-start justify-between gap-3">
+    <header>
+      {backHref && (
+        <Link href={backHref} className="mb-3 inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-purple-200 hover:text-white">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> {backLabel}
+        </Link>
+      )}
+      <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
         {icon && (
           <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-violet-600/25 text-purple-200 ring-1 ring-inset ring-purple-300/20">
@@ -26,6 +36,7 @@ export function PageHeader({ eyebrow = "Quadra", title, description, icon, aside
         </div>
       </div>
       {aside}
+      </div>
     </header>
   );
 }

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { PageHeader } from "@/components/PageHeader";
+import { Palette } from "lucide-react";
 import { getBadgeCatalog, getEarnedBadges, getProfileExtras } from "@/lib/profileCosmetics";
 import { PersonalizarHub } from "@/components/PersonalizarHub";
 
@@ -19,7 +21,7 @@ export default async function PerfilVisualPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-2xl font-black text-white">Meu visual</h1>
+      <PageHeader eyebrow="Meu perfil" title="Meu visual" description="Moldura, banner, efeito e medalhas em destaque." icon={<Palette className="h-5 w-5" />} backHref="/perfil" backLabel="Voltar para Meu perfil" />
       <PersonalizarHub
         fullName={profile.full_name}
         avatarUrl={profile.avatar_url}

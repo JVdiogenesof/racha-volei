@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { PageHeader } from "@/components/PageHeader";
+import { Medal } from "lucide-react";
 import { getBadgeCatalog, getEarnedBadges, getProfileExtras } from "@/lib/profileCosmetics";
 import { BadgeShowcase } from "@/components/BadgeShowcase";
 
@@ -14,7 +16,7 @@ export default async function PerfilMedalhasPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-2xl font-black text-white">Medalhas</h1>
+      <PageHeader eyebrow="Meu perfil" title="Medalhas" description="Tudo o que você já conquistou no VPA." icon={<Medal className="h-5 w-5" />} backHref="/perfil" backLabel="Voltar para Meu perfil" />
       <BadgeShowcase catalog={catalog} earned={earned} featuredIds={extras.featured_badges} />
     </div>
   );

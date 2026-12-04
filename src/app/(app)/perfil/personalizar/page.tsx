@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { Palette } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileCustomizer } from "@/components/ProfileCustomizer";
@@ -30,13 +30,7 @@ export default async function PersonalizarPage({ searchParams }: { searchParams:
 
   return (
     <div className="space-y-4">
-      <div>
-        <Link href="/perfil/visual" className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200 hover:text-white">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Voltar para Meu visual
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold text-white">Editor de visual</h1>
-        <p className="mt-1 text-sm text-white/60">Escolha sua moldura, o banner e o efeito do cartão. Dá pra testar tudo antes de salvar.</p>
-      </div>
+      <PageHeader eyebrow="Meu perfil" title="Editor de visual" description="Escolha sua moldura, o banner e o efeito do cartão. Dá pra testar tudo antes de salvar." icon={<Palette className="h-5 w-5" />} backHref="/perfil/visual" backLabel="Voltar para Meu visual" />
       <ProfileCustomizer
         fullName={profile.full_name}
         avatarUrl={profile.avatar_url}
