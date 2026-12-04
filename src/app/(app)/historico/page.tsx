@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getActiveCommunity } from "@/lib/community";
 import { EmptyState } from "@/components/EmptyState";
-import { History } from "lucide-react";
+import { ChevronRight, History, MapPin, Star, Users } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 
 export default async function HistoricoPage() {
   await requireProfile();
@@ -40,31 +41,41 @@ export default async function HistoricoPage() {
   );
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-white">Histórico · Quadra</h1>
+    <div className="space-y-4">
+      <PageHeader title="Histórico" description="Todos os rachas já encerrados, com os destaques de cada dia." icon={<History className="h-5 w-5" />} />
 
-      <div className="mt-6 space-y-3">
+      <div className="space-y-2.5">
         {!rows.length && <EmptyState icon={<History className="h-5 w-5" />} title="A história começa no próximo racha" description="Quando um evento for encerrado, os resultados e destaques ficarão guardados aqui." actionHref="/racha" actionLabel="Ver próximos rachas" />}
-        {rows.map((e) => (
-          <Link
-            key={e.id}
-            href={`/racha/${e.id}`}
-            className="block rounded-lg border border-white/10 px-4 py-3 hover:bg-white/5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-white">
-                {new Date(`${e.date}T00:00:00`).toLocaleDateString("pt-BR")}
-                {e.location ? ` · ${e.location}` : ""}
-              </span>
-              <span className="text-xs text-white/40">{e.confirmedCount} jogadores</span>
-            </div>
-            <div className="mt-1 flex gap-4 text-xs text-white/60">
-              <span>
-                {e.destaques.length ? `Destaque${e.destaques.length > 1 ? "s" : ""}: ${e.destaques.join(", ")}` : "Destaque: não escolhido"}
-              </span>
-            </div>
-          </Link>
-        ))}
+        {rows.map((e) => {
+          const dateObj = new Date(`${e.date}T00:00:00`);
+          return (
+            <Link
+              key={e.id}
+              href={`/racha/${e.id}`}
+              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3 transition hover:border-fuchsia-300/25 hover:bg-white/[0.07]"
+            >
+              <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white/[0.07]">
+                <strong className="text-[18px] font-black leading-none text-white">{dateObj.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
+                <span className="mt-1 text-[9px] font-black uppercase tracking-wider text-white/50">{dateObj.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-black capitalize text-white">
+                  {dateObj.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}
+                  <span className="font-bold text-white/50"> · {dateObj.getFullYear()}</span>
+                </p>
+                <div className="mt-0.5 flex items-center gap-3 text-[11px] font-semibold text-white/50">
+                  {e.location && <span className="flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{e.location}</span></span>}
+                  <span className="flex shrink-0 items-center gap-1"><Users className="h-3 w-3" />{e.confirmedCount}</span>
+                </div>
+                <p className={`mt-1.5 flex items-center gap-1 truncate text-[11px] font-bold ${e.destaques.length ? "text-amber-300" : "text-white/35"}`}>
+                  <Star className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{e.destaques.length ? e.destaques.join(", ") : "Destaque não escolhido"}</span>
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

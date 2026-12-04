@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
 import { currentMonthKey, formatMonthLabel, getMonthlyReport, isSundayDate, normalizeMonthKey } from "@/lib/monthlyReport";
 import { getMonthlySelection } from "@/lib/monthlySelection";
+import { PageHeader } from "@/components/PageHeader";
 import { MonthlySelectionCourt } from "@/components/MonthlySelectionCourt";
 
 const INAUGURAL_SELECTION_MONTH = "2026-09";
@@ -51,11 +52,7 @@ export default async function MonthlySelectionPage({ searchParams }: { searchPar
   return (
     <div className="mx-auto min-w-0 max-w-4xl">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-purple-300"><Trophy className="h-4 w-4" /> Destaques VPA</p>
-          <h1 className="mt-1 text-2xl font-black text-white">Seleção do Mês · {COMMUNITY_INFO[community].shortLabel}</h1>
-          <p className="mt-1 max-w-xl text-sm leading-6 text-white/55">Um levantador e os cinco jogadores de maior destaque, escolhidos pelos resultados reais do mês.</p>
-        </div>
+        <PageHeader eyebrow={`Destaques VPA · ${COMMUNITY_INFO[community].shortLabel}`} title="Seleção do Mês" description="Um levantador e os cinco jogadores de maior destaque, escolhidos pelos resultados reais do mês." icon={<Trophy className="h-5 w-5" />} />
         <form action="/selecao-do-mes" className="flex items-center gap-2">
           <label htmlFor="selection-month" className="sr-only">Escolher mês</label>
           <select id="selection-month" name="month" defaultValue={monthKey} className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-[#171039] px-3 text-sm font-semibold capitalize text-white sm:flex-none">

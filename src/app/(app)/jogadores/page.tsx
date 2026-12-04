@@ -11,6 +11,7 @@ import { badgeStatsFrom, getBadgeCatalog } from "@/lib/profileCosmetics";
 import type { EarnedBadge } from "@/lib/badges";
 import { getActiveCommunity } from "@/lib/community";
 import { fetchAll } from "@/lib/fetchAll";
+import { PageHeader } from "@/components/PageHeader";
 
 export default async function JogadoresPage({ searchParams }: { searchParams: Promise<{ perfil?: string }> }) {
   const { perfil } = await searchParams;
@@ -82,16 +83,8 @@ export default async function JogadoresPage({ searchParams }: { searchParams: Pr
     );
 
   return (
-    <div>
-      <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-purple-300/15 bg-purple-300/10">
-          <Users className="h-5 w-5 text-purple-300" strokeWidth={2} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-black text-white">Jogadores · Quadra</h1>
-          <p className="text-sm text-white/50">Toque em um jogador para ver o perfil completo.</p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Jogadores" description="Toque em um jogador para ver o perfil completo." icon={<Users className="h-5 w-5" />} />
 
       <PlayerSearch players={rows} showNotes={canSeeNotes} initialPlayerId={perfil} />
     </div>
