@@ -3,8 +3,9 @@
 import { actionErrorMessage } from "@/lib/userError";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { FlaskConical, X, Loader2 } from "lucide-react";
+import { Check, FlaskConical, X, Loader2 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { SetterBadge } from "./SetterBadge";
 import { useToast } from "./Toast";
@@ -16,6 +17,8 @@ export function SimulateTeamsButton({
   action,
   compact = false,
   fixedTeamProfileIds,
+  applyAction,
+  hasOfficialTeams = false,
   showNotes = false,
   label,
   className,
@@ -25,6 +28,10 @@ export function SimulateTeamsButton({
   compact?: boolean;
   /** Mantém esse grupo junto no time 1; o resto é balanceado normalmente. */
   fixedTeamProfileIds?: string[];
+  /** Quando existe, a simulação ganha "Usar estes times" (grava essa formação como oficial). */
+  applyAction?: (eventId: string, teams: { teamNumber: number; name: string; memberProfileIds: string[] }[]) => Promise<void>;
+  /** Já há times oficiais: usar a simulação os substitui, então pede confirmação. */
+  hasOfficialTeams?: boolean;
   showNotes?: boolean;
   /** Com nome e estilo próprios (barra da tela de Times). */
   label?: string;
@@ -32,7 +39,10 @@ export function SimulateTeamsButton({
 }) {
   const [teams, setTeams] = useState<SimulatedTeam[] | null>(null);
   const [isPending, startTransition] = useTransition();
-  const { showError } = useToast();
+  const [confirmingUse, setConfirmingUse] = useState(false);
+  const [isApplying, startApply] = useTransition();
+  const { showError, showToast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     if (!compact || !teams) return;
@@ -56,8 +66,28 @@ export function SimulateTeamsButton({
           .join("|");
         const result = await action(eventId, previousSignature, fixedTeamProfileIds);
         setTeams(result);
+        setConfirmingUse(false);
       } catch (err) {
         showError(actionErrorMessage(err, "Não foi possível simular os times."));
+      }
+    });
+  }
+
+  function handleUse() {
+    if (!teams || !applyAction) return;
+    if (hasOfficialTeams && !confirmingUse) {
+      setConfirmingUse(true);
+      return;
+    }
+    startApply(async () => {
+      try {
+        await applyAction(eventId, teams.map((team) => ({ teamNumber: team.teamNumber, name: team.name, memberProfileIds: team.members.map((member) => member.profileId) })));
+        showToast("Times salvos! Essa formação agora é a oficial.");
+        setTeams(null);
+        setConfirmingUse(false);
+        router.refresh();
+      } catch (err) {
+        showError(actionErrorMessage(err, "Não foi possível usar esses times."));
       }
     });
   }
@@ -122,6 +152,16 @@ export function SimulateTeamsButton({
                   </div>
                 ))}
               </div>
+
+              {applyAction && (
+                <div className="sticky bottom-0 -mx-4 mt-3 border-t border-white/10 bg-[#171122]/95 px-4 pt-3 backdrop-blur-xl sm:-mx-5 sm:px-5">
+                  {confirmingUse && <p className="mb-2 text-xs font-semibold text-amber-200">Isso troca os times oficiais atuais (e as trocas feitas neles) por esta formação. Toque de novo para confirmar.</p>}
+                  <button type="button" onClick={handleUse} disabled={isApplying || isPending} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-purple px-4 text-sm font-black text-white hover:bg-brand-purple-dark disabled:opacity-60">
+                    {isApplying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" strokeWidth={3} />}
+                    {confirmingUse ? "Confirmar e usar estes times" : "Usar estes times"}
+                  </button>
+                </div>
+              )}
             </section>
           </div>,
           document.body,

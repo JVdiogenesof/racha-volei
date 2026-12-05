@@ -10,7 +10,7 @@ import { AddToTeamSelect } from "@/components/AddToTeamSelect";
 import { Avatar } from "@/components/Avatar";
 import { TeamsToolbar } from "@/components/TeamsToolbar";
 import { ShareTeamArtButton } from "@/components/ShareTeamArtButton";
-import { generateTeams, cancelTeams, addToTeam, moveMember, swapMembers, replaceMember, removeFromTeam, simulateTeams } from "./actions";
+import { generateTeams, cancelTeams, addToTeam, moveMember, swapMembers, replaceMember, removeFromTeam, simulateTeams, applySimulatedTeams } from "./actions";
 import { LigaBadge } from "@/components/LigaBadge";
 
 export default async function TimesPage({ params }: { params: Promise<{ id: string }> }) {
@@ -78,6 +78,7 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
         teams={generation ? teams.map((team) => ({ teamNumber: team.teamNumber, name: team.name, members: team.members.map((m) => ({ fullName: m.fullName, isSetter: m.isSetter })) })) : []}
         generateAction={generateTeams}
         simulateAction={simulateTeams}
+        applySimulationAction={applySimulatedTeams}
         cancelAction={cancelTeams}
         canRegenerate={canRegenerate}
         canGenerate={Boolean(event.official_list_open || generation)}

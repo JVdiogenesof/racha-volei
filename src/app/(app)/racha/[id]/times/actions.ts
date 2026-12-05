@@ -47,6 +47,74 @@ async function ensureTeamHasSpace(supabase: SupabaseClient, teamId: string) {
   return { eventId: generation.event_id, generationId: team.generation_id };
 }
 
+type PersistableEvent = { date: string; is_pre_torneio: boolean; is_mini_torneio: boolean };
+
+/** Grava uma formação de times como a geração oficial do racha (usada por "Gerar" e por "Usar estes times"). */
+async function persistTeamGeneration(
+  supabase: SupabaseClient,
+  organizerId: string,
+  eventId: string,
+  event: PersistableEvent,
+  result: { teamNumber: number; memberProfileIds: string[] }[],
+  teamNames: string[],
+) {
+  const { data: generation, error: genError } = await supabase
+    .from("team_generations")
+    .insert({ event_id: eventId, generated_by: organizerId })
+    .select("id")
+    .single();
+  if (genError) throw userError(genError.message);
+
+  const { data: teamRows, error: teamsError } = await supabase
+    .from("teams")
+    .insert(
+      result.map((t, index) => ({ generation_id: generation.id, team_number: t.teamNumber, name: teamNames[index] })),
+    )
+    .select("id, team_number, name");
+  if (teamsError) throw userError(teamsError.message);
+
+  const teamIdByNumber = new Map(teamRows.map((t) => [t.team_number, t.id]));
+  const memberRows = result.flatMap((t) =>
+    t.memberProfileIds.map((profileId) => ({
+      team_id: teamIdByNumber.get(t.teamNumber)!,
+      profile_id: profileId,
+    })),
+  );
+
+  const { error: membersError } = await supabase.from("team_members").insert(memberRows);
+  if (membersError) throw userError(membersError.message);
+
+  if (event.is_pre_torneio) {
+    // Sem placar lançado (checado acima), então é seguro limpar e recriar
+    // os confrontos de grupo pros times novos.
+    await supabase.from("tournament_matches").delete().eq("event_id", eventId);
+    const newTeamIds = teamRows.map((t) => t.id);
+    const pairs = generateRoundRobinPairs(newTeamIds);
+    const { error: matchesError } = await supabase
+      .from("tournament_matches")
+      .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
+    if (matchesError) throw userError(matchesError.message);
+  } else if (event.is_mini_torneio) {
+    // A tabela da Liga VPA é criada pelo organizador na tela de Confrontos.
+    // Ao gerar times novos, uma tabela antiga ainda sem placar deixa de valer.
+    const { error: clearMatchesError } = await supabase.from("tournament_matches").delete().eq("event_id", eventId);
+    if (clearMatchesError) throw userError(clearMatchesError.message);
+  }
+
+  await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId);
+
+  const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR");
+  await sendPushToProfiles(
+    supabase,
+    result.flatMap((t) => t.memberProfileIds).filter((id) => id !== organizerId),
+    { title: "Os times já estão prontos!", body: `Confira os times do racha de ${dateLabel}.`, url: `/racha/${eventId}/times` },
+  );
+
+  revalidatePath(`/racha/${eventId}/times`);
+
+  revalidatePath(`/racha/${eventId}/confrontos`);
+}
+
 export async function generateTeams(formData: FormData) {
   const organizer = await requireOrganizer();
   const supabase = await createClient();
@@ -141,61 +209,83 @@ export async function generateTeams(formData: FormData) {
   const result = balanceTeams(players, event.num_teams, event.team_size, Math.random, fixedTeamProfileIds.length ? fixedTeamProfileIds : undefined);
   const teamNames = assignTeamNames(result.length);
 
-  const { data: generation, error: genError } = await supabase
+  await persistTeamGeneration(supabase, organizer.id, eventId, event, result, teamNames);
+}
+
+/**
+ * "Usar estes times": grava como oficial a formação exata que o organizador
+ * viu na simulação. Revalida tudo no servidor (confirmados de agora, tamanhos,
+ * sem resultados lançados) e não confia só no que o navegador mandou.
+ */
+export async function applySimulatedTeams(
+  eventId: string,
+  teams: { teamNumber: number; name: string; memberProfileIds: string[] }[],
+) {
+  const organizer = await requireOrganizer();
+  const supabase = await createClient();
+
+  const { data: event } = await supabase
+    .from("events")
+    .select("date, num_teams, team_size, official_list_open, is_pre_torneio, is_mini_torneio, status")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (!event) throw userError("Racha não encontrado.");
+  if (event.status === "finished" || event.status === "cancelled") {
+    throw userError("Esse racha não aceita uma nova geração de times.");
+  }
+  const { data: existingGeneration, error: generationError } = await supabase
     .from("team_generations")
-    .insert({ event_id: eventId, generated_by: organizer.id })
     .select("id")
-    .single();
-  if (genError) throw userError(genError.message);
-
-  const { data: teamRows, error: teamsError } = await supabase
-    .from("teams")
-    .insert(
-      result.map((t, index) => ({ generation_id: generation.id, team_number: t.teamNumber, name: teamNames[index] })),
-    )
-    .select("id, team_number, name");
-  if (teamsError) throw userError(teamsError.message);
-
-  const teamIdByNumber = new Map(teamRows.map((t) => [t.team_number, t.id]));
-  const memberRows = result.flatMap((t) =>
-    t.memberProfileIds.map((profileId) => ({
-      team_id: teamIdByNumber.get(t.teamNumber)!,
-      profile_id: profileId,
-    })),
-  );
-
-  const { error: membersError } = await supabase.from("team_members").insert(memberRows);
-  if (membersError) throw userError(membersError.message);
-
-  if (event.is_pre_torneio) {
-    // Sem placar lançado (checado acima), então é seguro limpar e recriar
-    // os confrontos de grupo pros times novos.
-    await supabase.from("tournament_matches").delete().eq("event_id", eventId);
-    const newTeamIds = teamRows.map((t) => t.id);
-    const pairs = generateRoundRobinPairs(newTeamIds);
-    const { error: matchesError } = await supabase
-      .from("tournament_matches")
-      .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
-    if (matchesError) throw userError(matchesError.message);
-  } else if (event.is_mini_torneio) {
-    // A tabela da Liga VPA é criada pelo organizador na tela de Confrontos.
-    // Ao gerar times novos, uma tabela antiga ainda sem placar deixa de valer.
-    const { error: clearMatchesError } = await supabase.from("tournament_matches").delete().eq("event_id", eventId);
-    if (clearMatchesError) throw userError(clearMatchesError.message);
+    .eq("event_id", eventId)
+    .limit(1)
+    .maybeSingle();
+  if (generationError) throw userError(generationError.message);
+  if (!event.official_list_open && !existingGeneration) {
+    throw userError("Abra a lista oficial antes de usar os times.");
   }
 
-  await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId);
+  if (event.is_pre_torneio || event.is_mini_torneio) {
+    const { count: playedCount } = await supabase
+      .from("tournament_matches")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .not("score_a", "is", null);
+    if (playedCount) {
+      throw userError('Já tem placar lançado nesse torneio. Use "Reiniciar fase de grupos" antes de usar outros times.');
+    }
+  } else {
+    const { count: confrontationCount } = await supabase
+      .from("match_wins")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .not("loser_team_id", "is", null);
+    if (confrontationCount) throw userError("Desfaça os confrontos registrados antes de usar novos times.");
+  }
 
-  const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR");
-  await sendPushToProfiles(
-    supabase,
-    players.map((p) => p.profileId).filter((id) => id !== organizer.id),
-    { title: "Os times já estão prontos!", body: `Confira os times do racha de ${dateLabel}.`, url: `/racha/${eventId}/times` },
-  );
+  const { data: confirmed } = await supabase
+    .from("attendance")
+    .select("profile_id")
+    .eq("event_id", eventId)
+    .eq("status", "confirmed");
+  const confirmedIds = new Set((confirmed ?? []).map((row) => row.profile_id));
 
-  revalidatePath(`/racha/${eventId}/times`);
+  const chosen = teams.flatMap((t) => t.memberProfileIds);
+  const sameTeamsAsConfirmed =
+    teams.length > 0 &&
+    teams.length <= event.num_teams &&
+    new Set(teams.map((t) => t.teamNumber)).size === teams.length &&
+    new Set(chosen).size === chosen.length &&
+    chosen.length === confirmedIds.size &&
+    chosen.every((id) => confirmedIds.has(id)) &&
+    teams.every((t) => t.memberProfileIds.length > 0 && t.memberProfileIds.length <= event.team_size);
+  if (!sameTeamsAsConfirmed) {
+    throw userError("A lista de confirmados mudou desde a simulação. Simule de novo para usar os times.");
+  }
 
-  revalidatePath(`/racha/${eventId}/confrontos`);
+  const defaultNames = assignTeamNames(teams.length);
+  const teamNames = teams.map((t, index) => t.name?.trim().slice(0, 40) || defaultNames[index]);
+
+  await persistTeamGeneration(supabase, organizer.id, eventId, event, teams, teamNames);
 }
 
 export async function cancelTeams(formData: FormData) {

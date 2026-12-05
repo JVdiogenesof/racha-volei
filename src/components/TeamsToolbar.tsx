@@ -28,6 +28,7 @@ export function TeamsToolbar({
   teams,
   generateAction,
   simulateAction,
+  applySimulationAction,
   cancelAction,
   canRegenerate,
   canGenerate,
@@ -42,6 +43,7 @@ export function TeamsToolbar({
   teams: { teamNumber: number; name: string; members: { fullName: string; isSetter: boolean }[] }[];
   generateAction: (formData: FormData) => Promise<void>;
   simulateAction: (eventId: string, previousSignature?: string, fixedTeamProfileIds?: string[]) => Promise<SimulatedTeam[]>;
+  applySimulationAction: (eventId: string, teams: { teamNumber: number; name: string; memberProfileIds: string[] }[]) => Promise<void>;
   cancelAction: (formData: FormData) => Promise<void>;
   canRegenerate: boolean;
   /** A lista oficial pode ainda não ter sido aberta: nesse caso só dá pra simular. */
@@ -75,7 +77,7 @@ export function TeamsToolbar({
           </ActionForm>
         )}
         {canRegenerate && (
-          <SimulateTeamsButton eventId={eventId} action={simulateAction} fixedTeamProfileIds={fixedTeamIds} showNotes={showNotes} compact label="Simular" className={`${ITEM} border border-dashed border-cyan-300/35 bg-cyan-400/10 text-cyan-100`} />
+          <SimulateTeamsButton eventId={eventId} action={simulateAction} fixedTeamProfileIds={fixedTeamIds} applyAction={canGenerate ? applySimulationAction : undefined} hasOfficialTeams={generated} showNotes={showNotes} compact label="Simular" className={`${ITEM} border border-dashed border-cyan-300/35 bg-cyan-400/10 text-cyan-100`} />
         )}
         {generated && (
           <ShareTeamsArtButton eventId={eventId} eventDate={eventDate} only="share" label="Enviar" className={`${ITEM} border border-white/12 bg-white/5 text-white/85`} />
