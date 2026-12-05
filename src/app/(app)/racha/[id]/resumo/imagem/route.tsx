@@ -9,7 +9,7 @@ export const maxDuration = 60;
 
 /**
  * Arte de resumo do racha: os mais vitoriosos e, só quando os dados sustentam,
- * maior lavada, jogo mais apertado, defesa de ferro, estreantes, aniversariantes e
+ * maior lavada, jogo mais apertado, melhor defesa, estreantes, aniversariantes e
  * quem mais subiu no Índice. Blocos sem dado ficam de fora.
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {

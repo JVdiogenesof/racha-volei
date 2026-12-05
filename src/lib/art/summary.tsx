@@ -98,7 +98,7 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
               <div style={{ width: "100%", display: "flex", alignItems: "center", padding: "16px 22px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: "2px solid #a78bfa" }}>
                 <Photo person={data.wall} size={104} />
                 <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
-                  <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>DEFESA DE FERRO</span>
+                  <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR DEFESA</span>
                   <span style={{ marginTop: 2, fontSize: 40, fontWeight: 900, letterSpacing: -1 }}>{clip(data.wall.fullName.toUpperCase(), 20)}</span>
                   <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>só {comma(data.wall.average)} pontos sofridos por jogo ({data.wall.games} jogos)</span>
                 </div>
