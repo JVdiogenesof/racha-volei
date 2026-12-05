@@ -6,7 +6,7 @@ import { actionErrorMessage } from "@/lib/userError";
 import { Avatar } from "./Avatar";
 import { useToast } from "./Toast";
 
-type Player = { id: string; name: string; avatar: string | null; frame: string | null };
+type Player = { id: string; name: string; avatar: string | null; frame: string | null; newcomer?: boolean };
 
 export function PunctualList({ eventId, viewerId, players, initial, action }: {
   eventId: string;
@@ -59,6 +59,7 @@ export function PunctualList({ eventId, viewerId, players, initial, action }: {
                 <Avatar src={player.avatar} name={player.name} size="sm" frame={player.frame} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-white">{player.name}</span>
+                  {player.newcomer && <span className="block text-[11px] font-semibold text-cyan-200/80">Novato</span>}
                   {self && <span className="block text-[11px] text-white/55">Outro organizador marca você</span>}
                 </span>
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${on ? "border-emerald-300 bg-emerald-400 text-emerald-950" : "border-white/25"}`}>{on && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}</span>
