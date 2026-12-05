@@ -8,7 +8,18 @@ const nextConfig: NextConfig = {
     // Logos e fotos estáticas mudam raramente: o navegador guarda por 1 dia e
     // revalida em segundo plano, em vez de baixar de novo a cada visita.
     const cache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    // Proteções padrão do navegador, em todas as páginas: ninguém consegue
+    // abrir o site dentro de outro (clique enganoso), o tipo dos arquivos não é
+    // adivinhado, o endereço completo não vaza para outros sites e câmera,
+    // microfone e localização ficam desligados (o app não usa nenhum dos três).
+    const security = [
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ];
     return [
+      { source: "/:path*", headers: security },
       { source: "/times/:path*", headers: cache },
       // Logos, ícones, fontes e fotos da pasta public: sem isso a Vercel manda
       // "max-age=0" e o celular pergunta ao servidor por cada imagem a cada tela.
