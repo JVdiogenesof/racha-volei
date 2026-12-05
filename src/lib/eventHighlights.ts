@@ -134,7 +134,7 @@ export async function getEventHighlights(supabase: SupabaseClient, eventId: stri
   const closestGame = [...scored].filter((game) => game !== blowoutRaw && game.winnerScore! - game.loserScore! <= CLOSEST_MAX_DIFF && game.winnerScore! - game.loserScore! >= 1)
     .sort((a, b) => a.winnerScore! - a.loserScore! - (b.winnerScore! - b.loserScore!))[0] ?? null;
 
-  // Muralha: menor média de pontos sofridos por jogo, entre quem jogou o mínimo de jogos com placar.
+  // Defesa de ferro (antes "Muralha"): menor média de pontos sofridos por jogo, entre quem jogou o mínimo de jogos com placar.
   const wallCandidates = [...against.entries()]
     .filter(([, value]) => value.games >= WALL_MIN_GAMES)
     .map(([profileId, value]) => ({ profileId, ...value, average: value.points / value.games }))
