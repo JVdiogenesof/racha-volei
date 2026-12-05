@@ -412,6 +412,7 @@ export default async function HomePage() {
           isPaymentExempt={isPaymentExempt}
           isFull={isFull}
           isOrganizer={profile.is_organizer}
+          viewerIsSetter={Boolean(profile.is_setter)}
           action={setAttendance}
         />
       ) : copaDay ? null : (
@@ -439,6 +440,7 @@ export default async function HomePage() {
           isPaymentExempt={isPaymentExempt}
           isFull={secondaryState.isFull}
           isOrganizer={profile.is_organizer}
+          viewerIsSetter={Boolean(profile.is_setter)}
           action={setAttendance}
         />
       )}

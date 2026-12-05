@@ -46,6 +46,7 @@ export function HomeRachaCard({
   isPaymentExempt,
   isFull,
   isOrganizer,
+  viewerIsSetter = false,
   action,
 }: {
   event: HomeRachaEvent;
@@ -57,6 +58,7 @@ export function HomeRachaCard({
   isPaymentExempt: boolean;
   isFull: boolean;
   isOrganizer: boolean;
+  viewerIsSetter?: boolean;
   action: (formData: FormData) => Promise<void> | void;
 }) {
   const registrationOpen = isRegistrationOpen(event.registration_opens_at, event.official_list_open);
@@ -94,7 +96,12 @@ export function HomeRachaCard({
         : status === "declined"
           ? { text: "Você marcou que não vai.", dot: "bg-white/50" }
           : isFull
-            ? { text: "A lista está cheia. Dá para entrar na fila.", dot: "bg-amber-300" }
+            ? {
+                text: !viewerIsSetter && event.max_players != null && confirmedCount < event.max_players && !secondBatchLabel
+                  ? "A vaga que sobrou é só para levantador. Dá para entrar na fila."
+                  : "A lista está cheia. Dá para entrar na fila.",
+                dot: "bg-amber-300",
+              }
             : { text: "Você ainda não está na lista.", dot: "bg-white/50" };
   const rachaUrl = `/racha/${event.id}`;
   const confirmedAndDone = canRespond && status === "confirmed" && !mustPay;
@@ -173,6 +180,7 @@ export function HomeRachaCard({
                 initialSetterCount={setterConfirmedCount}
                 compact
                 showFullCapacity={isOrganizer}
+                hideSetterSpots={!isOrganizer && !viewerIsSetter}
               />
               <BatchStatus brief eventId={event.id} maxPlayers={event.max_players} firstBatchSpots={event.first_batch_spots} secondBatchOpensAt={event.second_batch_opens_at} registrationOpensAt={event.registration_opens_at} confirmedCount={confirmedCount} setterCount={setterConfirmedCount} showNumbers={isOrganizer} />
               <p className="flex items-start gap-2 text-sm font-bold leading-snug text-white">

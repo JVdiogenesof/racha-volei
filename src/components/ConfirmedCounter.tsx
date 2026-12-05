@@ -14,6 +14,7 @@ export function ConfirmedCounter({
   secondBatchOpensAt: initialSecondBatchOpensAt = null,
   compact = false,
   showFullCapacity = false,
+  hideSetterSpots = false,
 }: {
   eventId: string;
   maxPlayers: number | null;
@@ -25,6 +26,8 @@ export function ConfirmedCounter({
   compact?: boolean;
   /** Organizadores acompanham a ocupação completa; participantes só veem as últimas vagas. */
   showFullCapacity?: boolean;
+  /** Quem não é levantador não conta como livre a vaga que sobrou só para levantador. */
+  hideSetterSpots?: boolean;
 }) {
   const live = useLiveSpots(eventId);
   const [tick, setTick] = useState(() => Date.now());
@@ -47,8 +50,9 @@ export function ConfirmedCounter({
   // Enquanto o Lote 2 não abre, o público enxerga só as vagas do Lote 1.
   const batchActive = firstBatchSpots != null && maxPlayers != null && secondBatchOpensAt != null && new Date(secondBatchOpensAt).getTime() > now;
   const visibleMax = batchActive && !showFullCapacity ? Math.min(firstBatchSpots, maxPlayers) : maxPlayers;
-  const totalSlotsRemaining = visibleMax != null ? Math.max(0, visibleMax - count - reserved) : null;
   const setterCapacity = maxPlayers != null ? setterSpotsFor(maxPlayers) : null;
+  const unfilledSetterSpots = hideSetterSpots && !batchActive && setterCapacity != null ? Math.max(0, setterCapacity - setterCount) : 0;
+  const totalSlotsRemaining = visibleMax != null ? Math.max(0, visibleMax - count - reserved - unfilledSetterSpots) : null;
   const isFull = totalSlotsRemaining === 0;
   // Participantes só veem "Ainda tem vaga" ou "Lista completa"; os números são dos organizadores.
   const shouldShowAvailability = totalSlotsRemaining !== null;
