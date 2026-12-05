@@ -863,19 +863,6 @@ export async function recordTournamentMatchScore(formData: FormData) {
   if (!event || (!event.is_pre_torneio && !event.is_mini_torneio)) {
     throw userError("Esse racha não usa a tabela de torneio.");
   }
-  if (event.is_mini_torneio && match.stage === "final") {
-    const { data: bottomMatch, error: bottomMatchError } = await supabase
-      .from("tournament_matches")
-      .select("score_a, score_b")
-      .eq("event_id", eventId)
-      .eq("stage", "third_place")
-      .maybeSingle();
-    if (bottomMatchError) throw userError(bottomMatchError.message);
-    if (!bottomMatch || bottomMatch.score_a == null || bottomMatch.score_b == null) {
-      throw userError("Registre primeiro o jogo dos dois últimos antes da final.");
-    }
-  }
-
   const { error } = await supabase
     .from("tournament_matches")
     .update({ score_a: scoreA, score_b: scoreB, played_at: new Date().toISOString() })

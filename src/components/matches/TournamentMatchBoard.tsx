@@ -60,8 +60,11 @@ export function TournamentMatchBoard({
     ...(thirdPlaceMatch ? [{ ...thirdPlaceMatch, stage: "third_place" as const, title: thirdTitle }] : []),
     ...(finalMatch ? [{ ...finalMatch, stage: "final" as const, title: "Final" }] : []),
   ];
-  // Na Liga VPA a final só libera depois do jogo dos dois últimos.
-  const locked = (match: BoardMatch) => mini && match.stage === "final" && !(thirdPlaceMatch && played(thirdPlaceMatch));
+  // O jogo dos dois últimos é opcional: tem racha em que não dá tempo, e a final pode ser lançada sem ele.
+  const locked = (match: BoardMatch) => {
+    void match;
+    return false;
+  };
   const pendingMatches = matches.filter((match) => !played(match));
   const selected = matches.find((match) => match.id === selectedId && !locked(match)) ?? null;
   const current = canManage ? selected ?? pendingMatches.find((match) => !locked(match)) ?? null : null;
