@@ -64,21 +64,21 @@ export function renderPodioArt({ placements, formatLabel, dateLabel, assets, fon
           <div style={{ display: "flex", flexDirection: "column", gap: 28, marginTop: 36 }}>
             {rest.map((entry) => (
               <div key={`${entry.place}-${entry.name}`} style={{ display: "flex", alignItems: "center", padding: "38px 32px", borderRadius: 32, background: "rgba(29,11,82,.94)", border: "1.5px solid rgba(255,255,255,.22)" }}>
-                <span style={{ width: 92, fontSize: 96, fontWeight: 900, lineHeight: 1, color: ART.lime }}>{entry.place}</span>
+                <span style={{ width: 84, fontSize: 92, fontWeight: 900, lineHeight: 1, color: ART.lime }}>{entry.place}</span>
                 <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
                   <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 4, color: "#c4b5fd" }}>{LABEL[entry.place]}</span>
                   <div style={{ display: "flex", alignItems: "center", marginTop: 8 }}>
                     {entry.iconUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={entry.iconUrl} alt="" width={64} height={64} style={{ width: 64, height: 64, objectFit: "contain", marginRight: 16 }} />
+                      <img src={entry.iconUrl} alt="" width={56} height={56} style={{ width: 56, height: 56, objectFit: "contain", marginRight: 12 }} />
                     )}
-                    <span style={{ fontSize: 46, fontWeight: 900, letterSpacing: -1 }}>{clip(entry.name, 16)}</span>
+                    <span style={{ fontSize: 42, fontWeight: 900, letterSpacing: -1 }}>{clip(entry.name, 16)}</span>
                   </div>
                 </div>
                 <div style={{ display: "flex" }}>
-                  {entry.members.slice(0, 4).map((member, index) => (
-                    <div key={`${member.fullName}-${index}`} style={{ display: "flex", marginLeft: index === 0 ? 0 : -16 }}>
-                      <Face member={member} size={70} ring="rgba(255,255,255,.7)" ink="#5a30d6" />
+                  {entry.members.slice(0, 6).map((member, index) => (
+                    <div key={`${member.fullName}-${index}`} style={{ display: "flex", marginLeft: index === 0 ? 0 : -18 }}>
+                      <Face member={member} size={66} ring="rgba(255,255,255,.7)" ink="#5a30d6" />
                     </div>
                   ))}
                 </div>

@@ -25,16 +25,35 @@ async function fetchImageOnce(url: string, timeoutMs: number): Promise<string | 
   return `data:${contentType};base64,${bytes.toString("base64")}`;
 }
 
+/**
+ * Fotos do Google (login com Google) vêm pequenas (96 px) e, em algumas contas,
+ * em WebP, formato que o gerador de imagem não desenha (a bolinha sai vazia).
+ * Pedimos a mesma foto em JPEG e maior, o que o Google aceita no próprio endereço.
+ */
+function googlePhotoAsJpeg(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== "lh3.googleusercontent.com" || !/=s\d+(-c)?$/.test(url)) return null;
+    return url.replace(/=s\d+(-c)?$/, "=s400-c-rj");
+  } catch {
+    return null;
+  }
+}
+
 export async function imageUrlToDataUrl(url: string | null | undefined): Promise<string | null> {
   if (!url || !/^https?:\/\//i.test(url)) return null;
 
-  // Uma segunda tentativa cobre falha passageira (limite do Google, rede lenta) sem deixar a pessoa sem foto na arte.
-  for (const timeoutMs of [5_000, 8_000]) {
-    try {
-      const data = await fetchImageOnce(url, timeoutMs);
-      if (data) return data;
-    } catch (error) {
-      console.warn(`[avatar] falha ao baixar foto: ${error instanceof Error ? error.message : "erro"}`);
+  // Se o endereço em JPEG falhar, volta ao original. Uma segunda tentativa cobre falha passageira.
+  const jpeg = googlePhotoAsJpeg(url);
+  const candidates = jpeg ? [jpeg, url] : [url];
+  for (const candidate of candidates) {
+    for (const timeoutMs of [5_000, 8_000]) {
+      try {
+        const data = await fetchImageOnce(candidate, timeoutMs);
+        if (data) return data;
+      } catch (error) {
+        console.warn(`[avatar] falha ao baixar foto: ${error instanceof Error ? error.message : "erro"}`);
+      }
     }
   }
   return null;
