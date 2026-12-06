@@ -142,7 +142,13 @@ export async function getEventHighlights(supabase: SupabaseClient, eventId: stri
     .map(([profileId, value]) => ({ profileId, games: value.games, scored: value.scored, conceded: value.points, balance: value.scored - value.points }))
     .sort((a, b) => b.balance - a.balance || b.games - a.games || (wins.get(b.profileId) ?? 0) - (wins.get(a.profileId) ?? 0));
   const balanceBest = balanceCandidates[0] ?? null;
-  const balancePicks = balanceBest ? balanceCandidates.filter((candidate) => candidate.balance === balanceBest.balance).slice(0, 6) : [];
+  // Completa com o resto do time do melhor saldo (quem entrou no meio e tem saldo diferente também é do time).
+  const balanceIds: string[] = balanceBest ? balanceCandidates.filter((candidate) => candidate.balance === balanceBest.balance).map((candidate) => candidate.profileId) : [];
+  if (balanceBest) {
+    const bestTeamMembers = [...membersByTeam.values()].find((members) => members.includes(balanceBest.profileId)) ?? [];
+    for (const id of bestTeamMembers) if (!balanceIds.includes(id) && (against.get(id)?.games ?? 0) > 0) balanceIds.push(id);
+  }
+  const balancePicks = balanceIds.slice(0, 6).map((profileId) => balanceCandidates.find((candidate) => candidate.profileId === profileId) ?? { profileId, games: against.get(profileId)?.games ?? 0, scored: 0, conceded: 0, balance: 0 });
 
   const present = presence.get(eventId) ?? new Set<string>([...wins.keys(), ...losses.keys()]);
 

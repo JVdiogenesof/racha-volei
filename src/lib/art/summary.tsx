@@ -49,7 +49,7 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
         <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "92px 48px 48px", position: "relative" }}>
           <ArtHeader logo={assets.logo} pill={artDatePill(event.date, event.time)} caption={event.location} />
           <span style={artTitle(150, { marginTop: 26 })}>RESUMO</span>
-          <span style={{ fontSize: 34, fontWeight: 900, letterSpacing: 4, color: "#ede9fe", marginTop: 4, marginBottom: 22 }}>{stats.join("  ·  ")}</span>
+          <span style={{ fontSize: 34, fontWeight: 900, letterSpacing: 4, color: "#ede9fe", marginTop: 26, marginBottom: 22 }}>{stats.join("  ·  ")}</span>
 
           {/* Mais vitoriosos */}
           {top.length > 0 && (
@@ -86,7 +86,8 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
                 <Card key={label} width={games.length === 1 ? "100%" : half} border={`2px solid ${color}`}>
                   <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color }}>{label}</span>
                   <span style={{ marginTop: 6, fontSize: 70, fontWeight: 900, lineHeight: 1, letterSpacing: -2 }}>{game.winnerScore} × {game.loserScore}</span>
-                  <span style={{ marginTop: 8, fontSize: 24, fontWeight: 800 }}>{clip(game.winnerTeam.toUpperCase(), 14)} venceu {clip(game.loserTeam.toUpperCase(), 14)}</span>
+                  <span style={{ display: "flex", marginTop: 8, fontSize: 25, fontWeight: 900 }}>{clip(game.winnerTeam.toUpperCase(), 22)}</span>
+                  <span style={{ display: "flex", marginTop: 2, fontSize: 21, fontWeight: 700, color: "#ddd6fe" }}>venceu {clip(game.loserTeam.toUpperCase(), 22)}</span>
                   <span style={{ marginTop: 6, fontSize: 21, fontWeight: 700, color: "#ddd6fe" }}>{game.winners.slice(0, 4).join(", ")}{game.winners.length > 4 ? ` +${game.winners.length - 4}` : ""}</span>
                 </Card>
               ))}
@@ -95,7 +96,7 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
           {data.balance && (() => {
             const wall = data.balance;
             const many = wall.people.length > 1;
-            const photo = wall.people.length > 4 ? 76 : 92;
+            const photo = wall.people.length > 4 ? 104 : 112;
             const saldo = `${wall.balance > 0 ? "+" : ""}${wall.balance} pontos de saldo em ${wall.games} jogos`;
             const label = <span style={{ display: "flex", fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR SALDO DE PONTOS</span>;
             return (
@@ -104,19 +105,15 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
                   {many ? (
                     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
                       {label}
-                      <div style={{ display: "flex", flexDirection: "row", marginTop: 12 }}>
-                        {wall.people.map((person, index) => (
-                          <div key={person.profileId} style={{ display: "flex", marginLeft: index === 0 ? 0 : 12 }}>
+                      <div style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", marginTop: 12, width: "100%" }}>
+                        {wall.people.map((person) => (
+                          <div key={person.profileId} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: Math.floor(100 / wall.people.length) + "%" }}>
                             <Photo person={person} size={photo} />
+                            <span style={{ display: "flex", marginTop: 8, fontSize: 25, fontWeight: 900, letterSpacing: -0.5 }}>{clip(first(person.fullName).toUpperCase(), 9)}</span>
                           </div>
                         ))}
                       </div>
-                      <div style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}>
-                        {wall.people.map((person) => (
-                          <span key={person.profileId} style={{ display: "flex", marginRight: 18, fontSize: 30, fontWeight: 900, letterSpacing: -0.5 }}>{clip(first(person.fullName).toUpperCase(), 12)}</span>
-                        ))}
-                      </div>
-                      <span style={{ display: "flex", marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{saldo}</span>
+                      <span style={{ display: "flex", marginTop: 12, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{saldo}</span>
                     </div>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "row", alignItems: "center", width: "100%" }}>
