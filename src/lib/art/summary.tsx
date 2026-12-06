@@ -95,32 +95,38 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
           {data.balance && (() => {
             const wall = data.balance;
             const many = wall.people.length > 1;
-            const photo = many ? (wall.people.length > 4 ? 64 : 80) : 104;
+            const photo = wall.people.length > 4 ? 76 : 92;
+            const saldo = `${wall.balance > 0 ? "+" : ""}${wall.balance} pontos de saldo em ${wall.games} jogos`;
+            const label = <span style={{ display: "flex", fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR SALDO DE PONTOS</span>;
             return (
-              <div style={{ marginBottom: GAP, display: "flex" }}>
-                <div style={{ width: "100%", display: "flex", flexDirection: many ? "column" : "row", alignItems: many ? "flex-start" : "center", padding: "16px 22px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: "2px solid #a78bfa" }}>
+              <div style={{ marginBottom: GAP, display: "flex", width: "100%" }}>
+                <div style={{ width: "100%", display: "flex", flexDirection: "column", padding: "16px 22px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: "2px solid #a78bfa" }}>
                   {many ? (
-                    <>
-                      <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR SALDO DE PONTOS</span>
-                      <div style={{ display: "flex", marginTop: 10 }}>
+                    <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+                      {label}
+                      <div style={{ display: "flex", flexDirection: "row", marginTop: 12 }}>
                         {wall.people.map((person, index) => (
-                          <div key={person.profileId} style={{ display: "flex", marginLeft: index === 0 ? 0 : -14 }}>
+                          <div key={person.profileId} style={{ display: "flex", marginLeft: index === 0 ? 0 : 12 }}>
                             <Photo person={person} size={photo} />
                           </div>
                         ))}
                       </div>
-                      <span style={{ marginTop: 10, fontSize: 30, fontWeight: 900, letterSpacing: -0.5 }}>{clip(wall.people.map((person) => person.fullName.split(" ")[0]).join(" · ").toUpperCase(), 44)}</span>
-                      <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{wall.balance > 0 ? "+" : ""}{wall.balance} pontos de saldo em {wall.games} jogos</span>
-                    </>
+                      <div style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}>
+                        {wall.people.map((person) => (
+                          <span key={person.profileId} style={{ display: "flex", marginRight: 18, fontSize: 30, fontWeight: 900, letterSpacing: -0.5 }}>{clip(first(person.fullName).toUpperCase(), 12)}</span>
+                        ))}
+                      </div>
+                      <span style={{ display: "flex", marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{saldo}</span>
+                    </div>
                   ) : (
-                    <>
+                    <div style={{ display: "flex", flexDirection: "row", alignItems: "center", width: "100%" }}>
                       <Photo person={wall.people[0]} size={104} />
                       <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
-                        <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR SALDO DE PONTOS</span>
-                        <span style={{ marginTop: 2, fontSize: 40, fontWeight: 900, letterSpacing: -1 }}>{clip(wall.people[0].fullName.toUpperCase(), 20)}</span>
-                        <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{wall.balance > 0 ? "+" : ""}{wall.balance} pontos de saldo em {wall.games} jogos</span>
+                        {label}
+                        <span style={{ display: "flex", marginTop: 2, fontSize: 40, fontWeight: 900, letterSpacing: -1 }}>{clip(wall.people[0].fullName.toUpperCase(), 20)}</span>
+                        <span style={{ display: "flex", marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{saldo}</span>
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
