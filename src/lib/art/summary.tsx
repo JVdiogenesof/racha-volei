@@ -8,7 +8,6 @@ type Fonts = Awaited<ReturnType<typeof import("./kit").loadArtFonts>>;
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(3, max - 1))}.` : text);
 const first = (fullName: string) => fullName.trim().split(/\s+/)[0] ?? fullName;
-const comma = (value: number) => value.toFixed(1).replace(".", ",");
 
 function Photo({ person, size, ring }: { person: HighlightPerson; size: number; ring?: string }) {
   const border = ring ? `${Math.max(4, Math.round(size * 0.045))}px solid ${ring}` : "3px solid #fff";
