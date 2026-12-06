@@ -93,18 +93,40 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
               ))}
             </div>
           )}
-          {data.wall && (
-            <div style={{ marginBottom: GAP, display: "flex" }}>
-              <div style={{ width: "100%", display: "flex", alignItems: "center", padding: "16px 22px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: "2px solid #a78bfa" }}>
-                <Photo person={data.wall} size={104} />
-                <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
-                  <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR DEFESA</span>
-                  <span style={{ marginTop: 2, fontSize: 40, fontWeight: 900, letterSpacing: -1 }}>{clip(data.wall.fullName.toUpperCase(), 20)}</span>
-                  <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>só {comma(data.wall.average)} pontos sofridos por jogo ({data.wall.games} jogos)</span>
+          {data.wall && (() => {
+            const wall = data.wall;
+            const many = wall.people.length > 1;
+            const photo = many ? (wall.people.length > 4 ? 64 : 80) : 104;
+            return (
+              <div style={{ marginBottom: GAP, display: "flex" }}>
+                <div style={{ width: "100%", display: "flex", flexDirection: many ? "column" : "row", alignItems: many ? "flex-start" : "center", padding: "16px 22px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: "2px solid #a78bfa" }}>
+                  {many ? (
+                    <>
+                      <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR DEFESA</span>
+                      <div style={{ display: "flex", marginTop: 10 }}>
+                        {wall.people.map((person, index) => (
+                          <div key={person.profileId} style={{ display: "flex", marginLeft: index === 0 ? 0 : -14 }}>
+                            <Photo person={person} size={photo} />
+                          </div>
+                        ))}
+                      </div>
+                      <span style={{ marginTop: 10, fontSize: 30, fontWeight: 900, letterSpacing: -0.5 }}>{clip(wall.people.map((person) => person.fullName.split(" ")[0]).join(" · ").toUpperCase(), 44)}</span>
+                      <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>só {comma(wall.average)} pontos sofridos por jogo ({wall.games} jogos)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Photo person={wall.people[0]} size={104} />
+                      <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
+                        <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR DEFESA</span>
+                        <span style={{ marginTop: 2, fontSize: 40, fontWeight: 900, letterSpacing: -1 }}>{clip(wall.people[0].fullName.toUpperCase(), 20)}</span>
+                        <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>só {comma(wall.average)} pontos sofridos por jogo ({wall.games} jogos)</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Quem mais subiu */}
           {data.risers.length > 0 && (

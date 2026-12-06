@@ -23,7 +23,8 @@ export type EventHighlights = {
   topWinners: (HighlightPerson & { wins: number; losses: number; unbeaten: boolean })[];
   blowout: GameHighlight | null;
   closest: GameHighlight | null;
-  wall: (HighlightPerson & { games: number; against: number; average: number }) | null;
+  /** Melhor defesa: todo mundo que empatou na menor média de pontos sofridos (em geral o time inteiro). */
+  wall: { people: HighlightPerson[]; games: number; average: number } | null;
   newcomers: HighlightPerson[];
   birthdays: (HighlightPerson & { day: string; exact: boolean })[];
   risers: (HighlightPerson & { positions: number; points: number | null })[];
@@ -139,7 +140,8 @@ export async function getEventHighlights(supabase: SupabaseClient, eventId: stri
     .filter(([, value]) => value.games >= WALL_MIN_GAMES)
     .map(([profileId, value]) => ({ profileId, ...value, average: value.points / value.games }))
     .sort((a, b) => a.average - b.average || b.games - a.games || (wins.get(b.profileId) ?? 0) - (wins.get(a.profileId) ?? 0));
-  const wallPick = wallCandidates[0] ?? null;
+  const wallBest = wallCandidates[0] ?? null;
+  const wallPicks = wallBest ? wallCandidates.filter((candidate) => Math.abs(candidate.average - wallBest.average) < 1e-9).slice(0, 6) : [];
 
   const present = presence.get(eventId) ?? new Set<string>([...wins.keys(), ...losses.keys()]);
 
@@ -178,7 +180,7 @@ export async function getEventHighlights(supabase: SupabaseClient, eventId: stri
   const topIds = [...wins.keys()].sort((a, b) => (wins.get(b) ?? 0) - (wins.get(a) ?? 0) || (losses.get(a) ?? 0) - (losses.get(b) ?? 0));
   const shownTop = topIds.slice(0, TOP_WINNERS);
   const winnersAll = new Set<string>([...(blowoutRaw?.winners ?? []), ...(closestGame?.winners ?? [])]);
-  const needIds = new Set<string>([...shownTop, ...newcomerIds.slice(0, 12), ...riserScores.map((score) => score.profileId), ...(wallPick ? [wallPick.profileId] : []), ...winnersAll]);
+  const needIds = new Set<string>([...shownTop, ...newcomerIds.slice(0, 12), ...riserScores.map((score) => score.profileId), ...wallPicks.map((pick) => pick.profileId), ...winnersAll]);
   const { data: profileRows } = needIds.size
     ? await supabase.from("profiles").select("id, full_name, avatar_url").in("id", [...needIds])
     : { data: [] as { id: string; full_name: string; avatar_url: string | null }[] };
@@ -210,7 +212,8 @@ export async function getEventHighlights(supabase: SupabaseClient, eventId: stri
     embedAvatarUrls(riserScores.map((score) => ({ ...personFor(score.profileId), positions: score.positionChange ?? 0, points: score.indexChange }))),
     embedAvatarUrls(birthdays.slice(0, 6)),
   ]);
-  const wallWithPhoto = wallPick ? (await embedAvatarUrls([{ ...personFor(wallPick.profileId), games: wallPick.games, against: wallPick.points, average: wallPick.average }]))[0]! : null;
+  const wallPeople = wallBest ? await embedAvatarUrls(wallPicks.map((pick) => personFor(pick.profileId))) : [];
+  const wallWithPhoto = wallBest ? { people: wallPeople, games: Math.max(...wallPicks.map((pick) => pick.games)), average: wallBest.average } : null;
   const names = (ids: string[]) => ids.map((id) => firstName(personFor(id).fullName));
 
   const totalPoints = scored.length ? scored.reduce((sum, game) => sum + game.winnerScore! + game.loserScore!, 0) : null;
