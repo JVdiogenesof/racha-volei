@@ -46,32 +46,30 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
   return new ImageResponse(
     (
       <ArtCanvas tile={assets.tile}>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "210px 48px 40px", position: "relative" }}>
-          {/* Cabeçalho compacto, dentro da área segura dos stories (o Instagram cobre o topo). */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 22 }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "150px 48px 96px", position: "relative" }}>
+          {/* Cabeçalho na área segura dos stories: o Instagram cobre o topo e, ao editar, os botões da direita; por isso tudo fica à esquerda. */}
+          <div style={{ display: "flex", flexDirection: "column", marginBottom: 20 }}>
             <div style={{ display: "flex", alignItems: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={assets.logo} alt="" width={104} height={104} style={{ objectFit: "contain" }} />
-              <div style={{ display: "flex", flexDirection: "column", marginLeft: 18 }}>
-                <span style={artTitle(100)}>RESUMO</span>
-                <span style={{ display: "flex", fontSize: 25, fontWeight: 900, letterSpacing: 2, color: "#ede9fe", marginTop: 10 }}>{stats.join(" · ")}</span>
-              </div>
+              <img src={assets.logo} alt="" width={96} height={96} style={{ objectFit: "contain" }} />
+              <span style={{ ...artTitle(100), marginLeft: 18 }}>RESUMO</span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-              <span style={{ display: "flex", padding: "10px 22px", borderRadius: 999, background: "#fff", color: ART.ink, fontSize: 24, fontWeight: 900, letterSpacing: 2 }}>{artDatePill(event.date, event.time)}</span>
-              {event.location && <span style={{ display: "flex", marginTop: 8, fontSize: 21, fontWeight: 700, color: "#ede9fe" }}>{clip(event.location, 26)}</span>}
+            <div style={{ display: "flex", alignItems: "center", marginTop: 14 }}>
+              <span style={{ display: "flex", padding: "9px 22px", borderRadius: 999, background: "#fff", color: ART.ink, fontSize: 24, fontWeight: 900, letterSpacing: 2 }}>{artDatePill(event.date, event.time)}</span>
+              {event.location && <span style={{ display: "flex", marginLeft: 16, fontSize: 22, fontWeight: 700, color: "#ede9fe" }}>{clip(event.location, 34)}</span>}
             </div>
+            <span style={{ display: "flex", fontSize: 25, fontWeight: 900, letterSpacing: 2, color: "#ede9fe", marginTop: 12 }}>{stats.join(" · ")}</span>
           </div>
 
           {/* Mais vitoriosos */}
           {top.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", marginBottom: GAP }}>
-              <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: GAP }}>
+              <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "flex-end", gap: GAP, width: W - 110 }}>
                 {top.map((person, index) => {
                   const lead = index === 0;
-                  const size = Math.round((lead ? 140 : 108) * scale);
+                  const size = Math.round((lead ? 120 : 92) * scale);
                   return (
-                    <div key={person.profileId} style={{ width: Math.floor((W - GAP * 2) / 3), display: "flex", flexDirection: "column", alignItems: "center", padding: "18px 8px 16px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: lead ? `4px solid ${ART.gold}` : "1.5px solid rgba(255,255,255,.22)" }}>
+                    <div key={person.profileId} style={{ width: Math.floor((W - 110 - GAP * 2) / 3), display: "flex", flexDirection: "column", alignItems: "center", padding: "14px 6px 12px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: lead ? `4px solid ${ART.gold}` : "1.5px solid rgba(255,255,255,.22)" }}>
                       <span style={{ fontSize: Math.round((lead ? 30 : 26) * scale), fontWeight: 900, color: lead ? ART.gold : "#c4b5fd", letterSpacing: 2 }}>{index + 1}º</span>
                       <div style={{ display: "flex", marginTop: 8 }}><Photo person={person} size={size} ring={lead ? ART.gold : undefined} /></div>
                       <span style={{ marginTop: 12, fontSize: Math.round((lead ? 36 : 30) * Math.min(scale, 1.3)), fontWeight: 900, letterSpacing: -0.5 }}>{clip(first(person.fullName).toUpperCase(), 9)}</span>
@@ -197,7 +195,7 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
           )}
 
           <div style={{ display: "flex", flex: 1 }} />
-          <ArtFooter sponsors={assets.sponsors} cta="OBRIGADO POR JOGAR!" handle="@rachavoleiporamor" />
+          <ArtFooter sponsors={assets.sponsors} cta="" handle="@rachavoleiporamor" />
         </div>
       </ArtCanvas>
     ),

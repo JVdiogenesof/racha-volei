@@ -103,10 +103,10 @@ export function ArtHeader({ logo, pill, caption }: { logo: string; pill: string;
 export function ArtFooter({ sponsors, cta, handle }: { sponsors: string; cta: string; handle: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <span style={{ fontSize: 28, fontWeight: 900, letterSpacing: 6 }}>{cta}</span>
+      {cta && <span style={{ fontSize: 28, fontWeight: 900, letterSpacing: 6 }}>{cta}</span>}
       {sponsors && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={sponsors} alt="" width={ART.width - 96} height={72} style={{ marginTop: 22, objectFit: "contain" }} />
+        <img src={sponsors} alt="" width={ART.width - 96} height={72} style={{ marginTop: cta ? 22 : 0, objectFit: "contain" }} />
       )}
       <span style={{ marginTop: 14, fontSize: 24, fontWeight: 700, color: "rgba(255,255,255,.8)" }}>{handle}</span>
     </div>
