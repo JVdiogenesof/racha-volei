@@ -2,26 +2,42 @@ import "server-only";
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
+async function fetchImageOnce(url: string, timeoutMs: number): Promise<string | null> {
+  const response = await fetch(url, {
+    cache: "force-cache",
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      Accept: "image/avif,image/webp,image/png,image/jpeg",
+      // Fotos do Google (login com Google) costumam recusar pedidos de servidor sem cara de navegador.
+      "User-Agent": "Mozilla/5.0 (compatible; RachaVoleiArt/1.0)",
+    },
+  });
+  if (!response.ok) {
+    console.warn(`[avatar] ${response.status} ao baixar foto (${new URL(url).host})`);
+    return null;
+  }
+
+  const contentType = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
+  if (!contentType.startsWith("image/")) return null;
+
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return null;
+  return `data:${contentType};base64,${bytes.toString("base64")}`;
+}
+
 export async function imageUrlToDataUrl(url: string | null | undefined): Promise<string | null> {
   if (!url || !/^https?:\/\//i.test(url)) return null;
 
-  try {
-    const response = await fetch(url, {
-      cache: "force-cache",
-      signal: AbortSignal.timeout(5_000),
-      headers: { Accept: "image/avif,image/webp,image/png,image/jpeg" },
-    });
-    if (!response.ok) return null;
-
-    const contentType = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
-    if (!contentType.startsWith("image/")) return null;
-
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return null;
-    return `data:${contentType};base64,${bytes.toString("base64")}`;
-  } catch {
-    return null;
+  // Uma segunda tentativa cobre falha passageira (limite do Google, rede lenta) sem deixar a pessoa sem foto na arte.
+  for (const timeoutMs of [5_000, 8_000]) {
+    try {
+      const data = await fetchImageOnce(url, timeoutMs);
+      if (data) return data;
+    } catch (error) {
+      console.warn(`[avatar] falha ao baixar foto: ${error instanceof Error ? error.message : "erro"}`);
+    }
   }
+  return null;
 }
 
 export async function embedAvatarUrls<T extends { avatarUrl: string | null }>(items: T[]): Promise<T[]> {
