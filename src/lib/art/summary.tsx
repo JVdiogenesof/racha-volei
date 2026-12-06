@@ -41,7 +41,7 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
   const stats = [`${data.playedCount} JOGADORES`, `${data.totalGames} ${data.totalGames === 1 ? "JOGO" : "JOGOS"}`, ...(data.totalPoints != null ? [`${data.totalPoints} PONTOS`] : [])];
   const bottomBlocks = [data.newcomers.length > 0, data.birthdays.length > 0].filter(Boolean).length;
   // Com poucos blocos sobra espaço: o pódio cresce para preencher a arte.
-  const modules = (games.length > 0 ? 1 : 0) + (data.wall ? 1 : 0) + (data.risers.length > 0 ? 1 : 0) + (bottomBlocks > 0 ? 1 : 0);
+  const modules = (games.length > 0 ? 1 : 0) + (data.balance ? 1 : 0) + (data.risers.length > 0 ? 1 : 0) + (bottomBlocks > 0 ? 1 : 0);
   const scale = modules <= 1 ? 1.6 : modules === 2 ? 1.4 : modules === 3 ? 1.15 : 1;
 
   return new ImageResponse(
@@ -93,8 +93,8 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
               ))}
             </div>
           )}
-          {data.wall && (() => {
-            const wall = data.wall;
+          {data.balance && (() => {
+            const wall = data.balance;
             const many = wall.people.length > 1;
             const photo = many ? (wall.people.length > 4 ? 64 : 80) : 104;
             return (
@@ -102,7 +102,7 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
                 <div style={{ width: "100%", display: "flex", flexDirection: many ? "column" : "row", alignItems: many ? "flex-start" : "center", padding: "16px 22px", borderRadius: 26, background: "rgba(29,11,82,.94)", border: "2px solid #a78bfa" }}>
                   {many ? (
                     <>
-                      <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR DEFESA</span>
+                      <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR SALDO DE PONTOS</span>
                       <div style={{ display: "flex", marginTop: 10 }}>
                         {wall.people.map((person, index) => (
                           <div key={person.profileId} style={{ display: "flex", marginLeft: index === 0 ? 0 : -14 }}>
@@ -111,15 +111,15 @@ export function renderSummaryArt({ data, assets, fonts, filename }: { data: Even
                         ))}
                       </div>
                       <span style={{ marginTop: 10, fontSize: 30, fontWeight: 900, letterSpacing: -0.5 }}>{clip(wall.people.map((person) => person.fullName.split(" ")[0]).join(" · ").toUpperCase(), 44)}</span>
-                      <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>só {comma(wall.average)} pontos sofridos por jogo ({wall.games} jogos)</span>
+                      <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{wall.balance > 0 ? "+" : ""}{wall.balance} pontos de saldo em {wall.games} jogos</span>
                     </>
                   ) : (
                     <>
                       <Photo person={wall.people[0]} size={104} />
                       <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
-                        <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR DEFESA</span>
+                        <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: 3, color: "#a78bfa" }}>MELHOR SALDO DE PONTOS</span>
                         <span style={{ marginTop: 2, fontSize: 40, fontWeight: 900, letterSpacing: -1 }}>{clip(wall.people[0].fullName.toUpperCase(), 20)}</span>
-                        <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>só {comma(wall.average)} pontos sofridos por jogo ({wall.games} jogos)</span>
+                        <span style={{ marginTop: 2, fontSize: 23, fontWeight: 700, color: "#ede9fe" }}>{wall.balance > 0 ? "+" : ""}{wall.balance} pontos de saldo em {wall.games} jogos</span>
                       </div>
                     </>
                   )}
