@@ -130,9 +130,9 @@ export function EventCreator({
       <Step n={3} title="Logo">
         <div className="grid grid-cols-5 gap-2">
           {EVENT_LOGOS.map((logo) => (
-            <button key={logo.id} type="button" aria-pressed={values.logoId === logo.id} aria-label={logo.label} onClick={() => set("logoId", logo.id)} className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 transition ${values.logoId === logo.id ? "border-white/70 bg-white/10" : "border-white/10 hover:bg-white/5"}`}>
+            <button key={logo.id} type="button" aria-pressed={values.logoId === logo.id} aria-label={logo.label} onClick={() => set("logoId", logo.id)} className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 py-1.5 transition ${values.logoId === logo.id ? "border-white/70 bg-white/10" : "border-white/10 hover:bg-white/5"}`}>
               <EventLogo logoId={logo.id} themeId={values.themeId} size={44} />
-              <span className="text-[10px] font-semibold text-white/60">{logo.label}</span>
+              <span className="whitespace-nowrap text-[9px] font-semibold tracking-tight text-white/60 sm:text-[10px]">{logo.label}</span>
             </button>
           ))}
         </div>
@@ -141,18 +141,25 @@ export function EventCreator({
       <Step n={4} title="Cor">
         <div className="grid grid-cols-5 gap-2">
           {EVENT_THEMES.map((option) => (
-            <button key={option.id} type="button" aria-pressed={values.themeId === option.id} aria-label={option.label} onClick={() => set("themeId", option.id)} className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 transition ${values.themeId === option.id ? "border-white/70 bg-white/10" : "border-white/10 hover:bg-white/5"}`}>
+            <button key={option.id} type="button" aria-pressed={values.themeId === option.id} aria-label={option.label} onClick={() => set("themeId", option.id)} className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 py-1.5 transition ${values.themeId === option.id ? "border-white/70 bg-white/10" : "border-white/10 hover:bg-white/5"}`}>
               <span className="h-8 w-full rounded-lg" style={{ background: `linear-gradient(135deg, ${option.from}, ${option.to})` }} />
-              <span className="text-[10px] font-semibold text-white/60">{option.label}</span>
+              <span className="whitespace-nowrap text-[9px] font-semibold tracking-tight text-white/60 sm:text-[10px]">{option.label}</span>
             </button>
           ))}
         </div>
       </Step>
 
       <Step n={5} title="Quando e onde (opcional)">
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block text-xs font-semibold text-white/60">Data<input type="date" name="eventDate" value={values.eventDate} onChange={(event) => set("eventDate", event.target.value)} className={inputClass} /></label>
-          <label className="block text-xs font-semibold text-white/60">Horário<input type="time" name="eventTime" value={values.eventTime} onChange={(event) => set("eventTime", event.target.value)} className={inputClass} /></label>
+        {/* Um embaixo do outro: no celular os campos nativos de data e hora têm largura mínima e se sobrepunham lado a lado. */}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="block min-w-0 text-xs font-semibold text-white/60">
+            Data
+            <input type="date" name="eventDate" value={values.eventDate} onChange={(event) => set("eventDate", event.target.value)} className={`${inputClass} min-w-0 appearance-none [color-scheme:dark]`} />
+          </label>
+          <label className="block min-w-0 text-xs font-semibold text-white/60">
+            Horário
+            <input type="time" name="eventTime" value={values.eventTime} onChange={(event) => set("eventTime", event.target.value)} className={`${inputClass} min-w-0 appearance-none [color-scheme:dark]`} />
+          </label>
         </div>
         <input name="location" maxLength={80} value={values.location} onChange={(event) => set("location", event.target.value)} placeholder="Local" aria-label="Local" className={inputClass} />
       </Step>
