@@ -1,8 +1,11 @@
-import { HandHeart, Lock, ShieldCheck } from "lucide-react";
+import { HandHeart, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { DonationCard } from "@/components/DonationCard";
 import { ActionForm } from "@/components/ActionForm";
+import { EventCreator, type EventFormValues } from "@/components/EventCreator";
+import { EventLogo } from "@/components/EventLogo";
+import { isEventKind } from "@/lib/eventStyle";
 import { createDonationCampaign, setDonationCampaignActive, updateDonationCampaign } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +18,14 @@ type Campaign = {
   is_general: boolean;
   active: boolean;
   created_at: string;
+  kind: string;
+  logo_id: string | null;
+  theme_id: string | null;
+  min_amount: number | null;
+  event_date: string | null;
+  event_time: string | null;
+  location: string | null;
+  show_on_home: boolean;
 };
 
 type Donation = {
@@ -32,7 +43,23 @@ function dateLabel(iso: string | null) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" });
 }
 
-const inputClass = "mt-1 block min-h-11 w-full rounded-xl border border-white/15 bg-[#21123d] px-3 text-sm text-white placeholder:text-white/30 focus:border-purple-300 focus:outline-none";
+function toFormValues(campaign: Campaign): EventFormValues {
+  return {
+    campaignId: campaign.id,
+    kind: isEventKind(campaign.kind) ? campaign.kind : "campanha",
+    title: campaign.title,
+    description: campaign.description ?? "",
+    goal: campaign.goal_amount ? String(campaign.goal_amount).replace(".", ",") : "",
+    logoId: campaign.logo_id ?? "brinde",
+    themeId: campaign.theme_id ?? "violeta",
+    minAmount: campaign.min_amount ? String(campaign.min_amount).replace(".", ",") : "",
+    eventDate: campaign.event_date ?? "",
+    eventTime: campaign.event_time ? campaign.event_time.slice(0, 5) : "",
+    location: campaign.location ?? "",
+    showOnHome: campaign.show_on_home,
+  };
+}
+
 
 export default async function ApoiarPage() {
   const profile = await requireProfile();
@@ -40,7 +67,7 @@ export default async function ApoiarPage() {
   const supabase = await createClient();
 
   const [{ data: campaignRows, error }, { data: totalRows }, donationsResult] = await Promise.all([
-    supabase.from("donation_campaigns").select("id, title, description, goal_amount, is_general, active, created_at").order("is_general", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("donation_campaigns").select("id, title, description, goal_amount, is_general, active, created_at, kind, logo_id, theme_id, min_amount, event_date, event_time, location, show_on_home").order("is_general", { ascending: false }).order("created_at", { ascending: false }),
     supabase.rpc("donation_campaign_totals"),
     isAdmin
       ? supabase.from("donation_intents").select("id, campaign_id, amount, paid_at, profiles!donation_intents_profile_id_fkey(full_name)").eq("status", "paid").order("paid_at", { ascending: false }).limit(300)
@@ -82,6 +109,14 @@ export default async function ApoiarPage() {
             total={Number(totals.get(campaign.id)?.total ?? 0)}
             goal={campaign.goal_amount ? Number(campaign.goal_amount) : null}
             featured={!campaign.is_general}
+            kind={isEventKind(campaign.kind) ? campaign.kind : "campanha"}
+            logoId={campaign.logo_id}
+            themeId={campaign.theme_id}
+            minAmount={campaign.min_amount ? Number(campaign.min_amount) : null}
+            eventDate={campaign.event_date}
+            eventTime={campaign.event_time}
+            location={campaign.location}
+            supporters={Number(totals.get(campaign.id)?.donations ?? 0)}
           />
         ))}
       </div>
@@ -95,22 +130,14 @@ export default async function ApoiarPage() {
             <p className="text-sm text-white/60">Total geral: <span className="font-bold text-emerald-300">{money.format(grandTotal)}</span></p>
           </div>
 
-          <ActionForm action={createDonationCampaign} successMessage="Campanha criada!" resetOnSuccess className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-3">
-            <p className="text-sm font-bold text-white">Nova campanha</p>
-            <label className="block text-xs font-semibold text-white/60">
-              Nome
-              <input name="title" required minLength={2} maxLength={80} placeholder="Ex.: Aniversário de 2 anos do VPA" className={inputClass} />
-            </label>
-            <label className="block text-xs font-semibold text-white/60">
-              Para que é (opcional)
-              <textarea name="description" maxLength={600} rows={3} placeholder="Ex.: Bolo, decoração e premiação do torneio de aniversário." className={`${inputClass} py-2`} />
-            </label>
-            <label className="block text-xs font-semibold text-white/60">
-              Meta em R$ (opcional)
-              <input name="goal" inputMode="decimal" placeholder="Ex.: 500" className={inputClass} />
-            </label>
-            <button type="submit" className="min-h-11 w-full rounded-xl bg-purple-500 font-bold text-white hover:bg-purple-400">Criar campanha</button>
-          </ActionForm>
+          <details className="rounded-xl border border-purple-300/30 bg-purple-500/[0.06]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-bold text-white">
+              <Sparkles className="h-4 w-4 text-purple-200" /> Criar evento ou campanha
+            </summary>
+            <div className="border-t border-white/10 p-3">
+              <EventCreator action={createDonationCampaign} submitLabel="Criar" successMessage="Evento criado!" resetOnSuccess />
+            </div>
+          </details>
 
           <ul className="space-y-3">
             {[...active, ...closed].map((campaign) => {
@@ -119,12 +146,15 @@ export default async function ApoiarPage() {
               return (
                 <li key={campaign.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {!campaign.is_general && <EventLogo logoId={campaign.logo_id} themeId={campaign.theme_id} size={36} className="shrink-0" />}
+                      <div className="min-w-0">
                       <p className="font-bold text-white">{campaign.title}</p>
                       <p className="text-xs text-white/55">
                         {campaign.is_general ? "Sempre aberta" : campaign.active ? "Aberta" : "Encerrada"} · {money.format(Number(summary?.total ?? 0))} em {Number(summary?.donations ?? 0)} apoio{Number(summary?.donations ?? 0) === 1 ? "" : "s"}
                         {campaign.goal_amount ? ` · meta ${money.format(Number(campaign.goal_amount))}` : ""}
                       </p>
+                      </div>
                     </div>
                     {!campaign.is_general && (
                       <ActionForm action={setDonationCampaignActive} successMessage="Pronto!">
@@ -139,13 +169,9 @@ export default async function ApoiarPage() {
 
                   <details className="mt-2">
                     <summary className="cursor-pointer text-xs font-semibold text-purple-200">Editar</summary>
-                    <ActionForm action={updateDonationCampaign} successMessage="Campanha salva!" className="mt-2 space-y-2">
-                      <input type="hidden" name="campaignId" value={campaign.id} />
-                      <input name="title" required minLength={2} maxLength={80} defaultValue={campaign.title} aria-label="Nome da campanha" className={inputClass} />
-                      <textarea name="description" maxLength={600} rows={3} defaultValue={campaign.description ?? ""} aria-label="Descrição" className={`${inputClass} py-2`} />
-                      <input name="goal" inputMode="decimal" defaultValue={campaign.goal_amount ? String(campaign.goal_amount).replace(".", ",") : ""} placeholder="Meta em R$ (opcional)" aria-label="Meta" className={inputClass} />
-                      <button type="submit" className="min-h-10 w-full rounded-lg bg-purple-500/30 text-sm font-bold text-white hover:bg-purple-500/40">Salvar</button>
-                    </ActionForm>
+                    <div className="mt-3">
+                      <EventCreator action={updateDonationCampaign} initial={toFormValues(campaign)} submitLabel="Salvar" successMessage="Salvo!" />
+                    </div>
                   </details>
 
                   {list.length > 0 && (

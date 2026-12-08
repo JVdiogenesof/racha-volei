@@ -30,6 +30,7 @@ import { hasPendingSurvey } from "@/lib/teamSurveyData";
 import { AbsenceWarningBanner } from "@/components/AbsenceWarningBanner";
 import { getAbsenceStreaks, ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
 import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/actions";
+import { HomeEventCard, type HomeEvent } from "@/components/HomeEventCard";
 
 function hoursAgoIso(hours: number) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -72,10 +73,20 @@ export default async function HomePage() {
       .select("id, title, goal_amount")
       .eq("active", true)
       .eq("is_general", false)
+      .eq("show_on_home", false)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
     supabase.rpc("donation_campaign_totals"),
+    // Eventos de apoio (confra etc.) que a organização marcou para aparecer na Início, com logo e cor.
+    supabase
+      .from("donation_campaigns")
+      .select("id, kind, title, description, logo_id, theme_id, min_amount, goal_amount, event_date, event_time, location")
+      .eq("active", true)
+      .eq("is_general", false)
+      .eq("show_on_home", true)
+      .order("created_at", { ascending: false })
+      .limit(3),
   ]);
   const [{ data: upcomingRachasRaw }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }, seasonScores, absenceStreaks] =
     await Promise.all([
@@ -119,7 +130,7 @@ export default async function HomePage() {
   const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).map((event) => event.id));
   const upcomingRachas = (upcomingRachasRaw ?? []).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
   const myAbsenceStreak = absenceStreaks?.get(profile.id) ?? 0;
-  const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }] = await personalData;
+  const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }, { data: homeEventRows }] = await personalData;
   const donationRaised = donationCampaign
     ? Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === donationCampaign.id)?.total ?? 0)
     : 0;
@@ -330,6 +341,10 @@ export default async function HomePage() {
   // Sorteio concluído: a Copa vira o "racha" em destaque, no lugar do aviso pequeno.
   const copaDay = copaSummary?.draw.finished ? await getCopaDayHome(supabase, copaSummary.cup, profile.id).catch(() => null) : null;
 
+  // Evento com data já passada sai da Início (continua na aba Apoiar até a organização encerrar).
+  const todayKey = todayStringInFortaleza();
+  const homeEvents = ((homeEventRows ?? []) as HomeEvent[]).filter((event) => !event.event_date || event.event_date >= todayKey);
+
   const highlights: (NewsItem | null | false)[] = [
     !feedbackDone && { key: "avaliacao", href: "/avaliacao", icon: <Star className="h-[18px] w-[18px] text-amber-300" />, title: "Pesquisa de satisfação", detail: "1 a 2 min · vale Moedas VPA" },
     surveyPending && { key: "survey", href: "/pesquisa", icon: <Scale className="h-[18px] w-[18px]" />, title: "Pesquisa dos times", detail: "Dê sua opinião" },
@@ -444,6 +459,10 @@ export default async function HomePage() {
           action={setAttendance}
         />
       )}
+
+      {homeEvents.map((event) => (
+        <HomeEventCard key={event.id} event={event} raised={Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === event.id)?.total ?? 0)} />
+      ))}
 
       <HomeNews items={news} />
 

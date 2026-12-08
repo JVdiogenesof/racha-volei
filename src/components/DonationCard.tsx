@@ -3,10 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Check, Copy, ExternalLink, HandHeart, Heart, Loader2, PartyPopper, Target, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, HandHeart, Heart, Loader2, MapPin, PartyPopper, Target, X } from "lucide-react";
+import { EventLogo } from "@/components/EventLogo";
+import { eventTheme, themedCardStyle } from "@/lib/eventStyle";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const PRESETS = [5, 10, 20, 50];
+
+/** Atalhos de valor: os padrões, ou múltiplos do mínimo quando o evento tem valor mínimo. */
+function presetsFor(min: number | null) {
+  if (!min) return PRESETS;
+  const values = [min, Math.round(min * 1.5), Math.round(min * 2), Math.round(min * 3)].filter((value) => value >= min);
+  return [...new Set(values)].slice(0, 4);
+}
+
+const dayLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "");
 const POLL_MS = 5_000;
 // O código vale 30 minutos; continua conferindo mais 5 minutos depois disso.
 const LATE_CHECK_MS = 5 * 60 * 1000;
@@ -64,6 +75,14 @@ export function DonationCard({
   total,
   goal,
   featured = false,
+  kind = "campanha",
+  logoId = null,
+  themeId = null,
+  minAmount = null,
+  eventDate = null,
+  eventTime = null,
+  location = null,
+  supporters = null,
 }: {
   campaignId: string;
   title: string;
@@ -71,8 +90,23 @@ export function DonationCard({
   total: number;
   goal: number | null;
   featured?: boolean;
+  /** Confra e evento mostram "participação"; campanha mostra "apoio". */
+  kind?: "campanha" | "confra" | "evento";
+  logoId?: string | null;
+  themeId?: string | null;
+  /** Valor mínimo por pessoa; sem valor, o valor é livre (mínimo R$ 1). */
+  minAmount?: number | null;
+  eventDate?: string | null;
+  eventTime?: string | null;
+  location?: string | null;
+  /** Quantas pessoas já pagaram (sem nomes). */
+  supporters?: number | null;
 }) {
-  const [selected, setSelected] = useState<number | null>(10);
+  const isEvent = kind !== "campanha";
+  const themed = isEvent || Boolean(themeId);
+  const theme = eventTheme(themeId);
+  const presets = presetsFor(minAmount);
+  const [selected, setSelected] = useState<number | null>(minAmount ?? 10);
   const [custom, setCustom] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [now, setNow] = useState(() => Date.now());
@@ -85,8 +119,8 @@ export function DonationCard({
   const customValue = custom.trim() ? parseAmount(custom) : null;
   const amount = customValue ?? selected;
   const amountError =
-    customValue !== null && (Number.isNaN(customValue) || customValue < 1)
-      ? "O valor mínimo é R$ 1,00."
+    customValue !== null && (Number.isNaN(customValue) || customValue < (minAmount ?? 1))
+      ? `O valor mínimo é ${money.format(minAmount ?? 1)}.`
       : customValue !== null && customValue > 5000
         ? "O valor máximo por Pix é R$ 5.000,00."
         : null;
@@ -140,7 +174,7 @@ export function DonationCard({
       // tenta de novo no próximo ciclo
     }
     return false;
-  }, [pix, router]);
+  }, [pix, router, setPhase]);
 
   useEffect(() => {
     if (!pix) return;
@@ -181,22 +215,35 @@ export function DonationCard({
 
   return (
     <section
-      className={`rounded-2xl border p-4 sm:p-5 ${featured ? "border-pink-300/35 bg-gradient-to-br from-pink-500/15 via-purple-500/10 to-transparent" : "border-white/10 bg-white/[0.035]"}`}
+      id={`evento-${campaignId}`}
+      className={`scroll-mt-20 rounded-2xl border p-4 sm:p-5 ${themed ? "" : featured ? "border-pink-300/35 bg-gradient-to-br from-pink-500/15 via-purple-500/10 to-transparent" : "border-white/10 bg-white/[0.035]"}`}
+      style={themed ? themedCardStyle(theme) : undefined}
     >
       <div className="flex items-start gap-3">
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${featured ? "bg-pink-400/20 text-pink-200" : "bg-purple-500/15 text-purple-200"}`}>
-          {featured ? <HandHeart className="h-5 w-5" /> : <Heart className="h-5 w-5" />}
-        </span>
+        {themed ? (
+          <EventLogo logoId={logoId} themeId={themeId} size={isEvent ? 64 : 48} className="shrink-0" />
+        ) : (
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${featured ? "bg-pink-400/20 text-pink-200" : "bg-purple-500/15 text-purple-200"}`}>
+            {featured ? <HandHeart className="h-5 w-5" /> : <Heart className="h-5 w-5" />}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
+          {isEvent && <p className="text-[10px] font-black uppercase tracking-[0.18em]" style={{ color: theme.accent }}>{kind === "confra" ? "Confra" : "Evento"}</p>}
           <h2 className="text-lg font-black leading-tight text-white text-balance">{title}</h2>
-          {description && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-white/70">{description}</p>}
+          {(eventDate || location) && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-semibold text-white/75">
+              {eventDate && <span className="inline-flex items-center gap-1 capitalize"><CalendarDays className="h-3.5 w-3.5" strokeWidth={2.25} /> {dayLabel(eventDate)}{eventTime ? ` · ${eventTime.slice(0, 5)}` : ""}</span>}
+              {location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" strokeWidth={2.25} /> {location}</span>}
+            </p>
+          )}
+          {description && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-white/70">{description}</p>}
         </div>
       </div>
 
       <div className="mt-4 rounded-xl bg-black/25 p-3">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50">Arrecadado</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50">Arrecadado{supporters !== null && supporters > 0 ? ` · ${supporters} ${supporters === 1 ? "pessoa" : "pessoas"}` : ""}</p>
             <p className="text-2xl font-black text-emerald-300">{money.format(total)}</p>
           </div>
           {goal && (
@@ -212,9 +259,10 @@ export function DonationCard({
         )}
       </div>
 
-      <p className="mt-4 text-sm font-bold text-white">Quanto você quer dar?</p>
-      <div className="mt-2 grid grid-cols-4 gap-2">
-        {PRESETS.map((value) => {
+      <p className="mt-4 text-sm font-bold text-white">{isEvent ? "Valor da sua participação" : "Quanto você quer dar?"}</p>
+      <p className="text-xs text-white/50">{minAmount ? `Valor mínimo ${money.format(minAmount)}. Pode dar mais se quiser.` : "Valor livre. Dê o que puder."}</p>
+      <div className={`mt-2 grid gap-2 ${presets.length >= 4 ? "grid-cols-4" : presets.length === 3 ? "grid-cols-3" : presets.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+        {presets.map((value) => {
           const active = !custom.trim() && selected === value;
           return (
             <button
@@ -235,7 +283,7 @@ export function DonationCard({
       <label className="mt-2 block text-xs font-semibold text-white/60">
         Outro valor
         <div className="mt-1 flex min-h-11 items-center rounded-xl border border-white/15 bg-[#21123d] px-3 focus-within:border-emerald-300">
-          <span className="text-sm font-bold text-white/60">R$</span>
+          <span className="shrink-0 text-sm font-bold text-white/60">R$</span>
           <input
             inputMode="decimal"
             value={custom}
@@ -251,10 +299,11 @@ export function DonationCard({
         type="button"
         onClick={() => void start()}
         disabled={!canPay || phase.kind === "generating"}
-        className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 disabled:opacity-50"
+        className={`mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg shadow-black/30 transition hover:brightness-110 disabled:opacity-50 ${themed ? "" : "bg-emerald-500 hover:bg-emerald-400"}`}
+        style={themed ? { background: theme.deep, boxShadow: `inset 0 0 0 1.5px ${theme.accent}88` } : undefined}
       >
         {phase.kind === "generating" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" />}
-        {canPay && amount !== null ? `Apoiar com ${money.format(amount)} no Pix` : "Escolha o valor"}
+        {canPay && amount !== null ? `${isEvent ? "Pagar" : "Apoiar com"} ${money.format(amount)} no Pix` : "Escolha o valor"}
       </button>
 
       {sheetOpen &&
@@ -288,8 +337,8 @@ export function DonationCard({
               {phase.kind === "paid" && (
                 <div className="py-6 text-center">
                   <PartyPopper className="mx-auto h-10 w-10 text-pink-300" />
-                  <h3 id="donation-sheet-title" className="mt-3 text-2xl font-black text-white">Muito obrigado!</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-white/70">Seu apoio de {money.format(phase.amount)} chegou e já entrou no total da campanha. O VPA agradece! 💜</p>
+                  <h3 id="donation-sheet-title" className="mt-3 text-2xl font-black text-white">{isEvent ? "Pagamento confirmado!" : "Muito obrigado!"}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/70">{isEvent ? `Seu pagamento de ${money.format(phase.amount)} chegou. Sua participação em ${title} está garantida! 💜` : `Seu apoio de ${money.format(phase.amount)} chegou e já entrou no total da campanha. O VPA agradece! 💜`}</p>
                   <button type="button" onClick={() => setPhase({ kind: "idle" })} className="mt-5 min-h-11 w-full rounded-xl bg-white/10 font-bold text-white hover:bg-white/15">
                     Fechar
                   </button>
