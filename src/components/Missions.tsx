@@ -62,7 +62,7 @@ export function MissionList({ status, settings }: { status: MissionStatus; setti
           Jogue o sábado e o domingo seguinte. Vale em todo fim de semana.
         </Row>
         <Row icon={Clock} title="Chegar no horário" hint="Em cada racha" value={`+${settings.punctual_reward}`}>
-          Vale quando a organização marca você na chamada do racha.
+          Chegue até {settings.punctual_grace_minutes} minutos depois do início do racha e a organização marca você na chamada. Quem chega atrasado não ganha.
         </Row>
       </Group>
       <Group title="Extras">

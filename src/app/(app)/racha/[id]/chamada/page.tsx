@@ -6,7 +6,7 @@ import { requireOrganizer } from "@/lib/auth";
 import { getPresentProfileIdsByEvent } from "@/lib/presence";
 import { getCoinSettings } from "@/lib/coins";
 import { PunctualList } from "@/components/PunctualList";
-import { setPunctual } from "./actions";
+import { setPunctual, setArrivalTime } from "./actions";
 
 type Person = { id: string; full_name: string; avatar_url: string | null; avatar_frame: string | null; status: string };
 
@@ -16,9 +16,9 @@ export default async function ChamadaPage({ params }: { params: Promise<{ id: st
   const organizer = await requireOrganizer("lists");
   const supabase = await createClient();
   const [{ data: event }, settings, { data: marked }] = await Promise.all([
-    supabase.from("events").select("id, date").eq("id", id).maybeSingle(),
+    supabase.from("events").select("id, date, time").eq("id", id).maybeSingle(),
     getCoinSettings(supabase),
-    supabase.from("event_punctual").select("profile_id").eq("event_id", id),
+    supabase.from("event_punctual").select("profile_id, arrived_at, late").eq("event_id", id),
   ]);
   if (!event) notFound();
   // Mesma presença que paga as moedas do racha: lista ou times.
@@ -30,7 +30,7 @@ export default async function ChamadaPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
-      <PageHeader eyebrow={day} title="Chamada" description={`Toque em quem chegou no horário. Cada membro ganha ${settings.punctual_reward} moedas quando o racha é encerrado; novatos entram na chamada, mas ainda não ganham moedas.`} icon={<ClipboardCheck className="h-5 w-5" />} backHref={`/racha/${id}/confirmar`} backLabel="Voltar para o racha" />
+      <PageHeader eyebrow={day} title="Chamada" description={`Toque em quem chegou: o sistema guarda a hora. Até ${settings.punctual_grace_minutes} minutos depois do início${event.time ? ` (${String(event.time).slice(0, 5)})` : ""} conta como no horário e ganha ${settings.punctual_reward} moedas quando o racha é encerrado; depois disso é atraso e não ganha. Novatos entram na chamada, mas ainda não ganham moedas.`} icon={<ClipboardCheck className="h-5 w-5" />} backHref={`/racha/${id}/confirmar`} backLabel="Voltar para o racha" />
       {event.date < settings.missions_start ? (
         <p className="rounded-2xl border border-white/10 p-4 text-sm text-white/55">A chamada vale para rachas a partir de {settings.missions_start.split("-").reverse().join("/")}.</p>
       ) : (
@@ -38,8 +38,9 @@ export default async function ChamadaPage({ params }: { params: Promise<{ id: st
           eventId={id}
           viewerId={organizer.id}
           players={people.map((person) => ({ id: person.id, name: person.full_name, avatar: person.avatar_url, frame: person.avatar_frame, newcomer: person.status === "guest" }))}
-          initial={(marked ?? []).map((row) => row.profile_id as string)}
+          initial={Object.fromEntries((marked ?? []).map((row) => [row.profile_id as string, { at: (row.arrived_at as string | null) ?? null, late: Boolean(row.late) }]))}
           action={setPunctual}
+          adjustAction={setArrivalTime}
         />
       )}
     </div>

@@ -27,6 +27,8 @@ export type CoinSettings = {
   month_reward: number;
   weekend_reward: number;
   punctual_reward: number;
+  /** Minutos depois do início do racha em que ainda conta como no horário. */
+  punctual_grace_minutes: number;
   profile_reward: number;
   referral_reward: number;
   referral_goal: number;
@@ -102,7 +104,7 @@ export const getCoinSettings = cache(loadCoinSettings);
 async function loadCoinSettings(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("coin_settings")
-    .select("presence, champion, pre_champion, special_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit, missions_start, month_goal, month_reward, weekend_reward, punctual_reward, profile_reward, referral_reward, referral_goal, ach_gold, ach_platinum, ach_diamond, ach_ruby, ach_legend")
+    .select("presence, champion, pre_champion, special_champion, mvp, survey, free_racha_cost, boost_cost, boost_percent, boost_monthly_limit, missions_start, month_goal, month_reward, weekend_reward, punctual_reward, punctual_grace_minutes, profile_reward, referral_reward, referral_goal, ach_gold, ach_platinum, ach_diamond, ach_ruby, ach_legend")
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data as CoinSettings;
