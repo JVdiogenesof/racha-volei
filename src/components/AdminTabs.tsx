@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, CalendarPlus, LayoutDashboard, Phone, Shirt, UsersRound, WalletCards, BarChart3, Medal } from "lucide-react";
+import { FINANCE_TAB_ENABLED } from "@/lib/adminFeatures";
+import { Award,CalendarPlus, LayoutDashboard, Phone, Shirt, UsersRound, WalletCards, BarChart3, Medal } from "lucide-react";
 
 type TabArea = "lists" | "arts" | "admin";
 const TABS: { href: string; label: string; icon: typeof Phone; exact?: boolean; area: TabArea }[] = [
@@ -32,7 +33,7 @@ export function AdminTabs({
 
   return (
     <nav aria-label="Administração" className="no-scrollbar mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-      {TABS.filter((tab) => (tab.href !== "/admin/camisas" || canViewShirts) && (scope === "full" || tab.area === "lists" || (tab.area === "arts" && scope === "lists_arts"))).map((tab) => {
+      {TABS.filter((tab) => (tab.href !== "/admin/camisas" || canViewShirts) && (tab.href !== "/admin/financas" || FINANCE_TAB_ENABLED) && (scope === "full" || tab.area === "lists" || (tab.area === "arts" && scope === "lists_arts"))).map((tab) => {
         const active = tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
         const badge = badges[tab.href] ?? 0;
         return (

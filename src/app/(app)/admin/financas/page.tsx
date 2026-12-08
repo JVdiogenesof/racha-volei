@@ -1,4 +1,6 @@
 import { ChevronDown, ArrowDownRight, ArrowLeftRight, ArrowUpRight, CalendarClock, CalendarDays, CalendarRange, Check, CircleDollarSign, ClipboardCheck, FileText, History, Link2, PenLine, RotateCcw, StickyNote, Tag, WalletCards, X } from "lucide-react";
+import { redirect } from "next/navigation";
+import { FINANCE_TAB_ENABLED } from "@/lib/adminFeatures";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
@@ -33,6 +35,7 @@ function eventLabel(event: EventRow) { return `${formatDate(event.date)}${event.
 
 export default async function AdminFinancasPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   await requireOrganizer("admin");
+  if (!FINANCE_TAB_ENABLED) redirect("/admin");
   const community = await getActiveCommunity();
   const supabase = await createClient();
   const requestedMonth = (await searchParams).month;

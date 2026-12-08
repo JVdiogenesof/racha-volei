@@ -5,6 +5,7 @@ import { organizerCan, requireOrganizer } from "@/lib/auth";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
 import { todayStringInFortaleza } from "@/lib/today";
 import { canSeeStore } from "@/lib/store";
+import { FINANCE_TAB_ENABLED } from "@/lib/adminFeatures";
 
 function formatDay(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -31,7 +32,7 @@ export default async function AdminPainelPage() {
     isFull ? supabase.from("reserve_list").select("id", { count: "exact", head: true }).contains("communities", [community]) : empty,
     isFull ? supabase.from("reserve_list").select("id", { count: "exact", head: true }).contains("communities", [community]).eq("contacted", false) : empty,
     isFull ? supabase.from("shirt_orders").select("id", { count: "exact", head: true }).eq("community", community).eq("paid", false) : empty,
-    isFull ? supabase.from("finance_reminders").select("id, title, due_date").eq("community", community).eq("completed", false).order("due_date", { ascending: true, nullsFirst: false }).limit(3) : empty,
+    isFull && FINANCE_TAB_ENABLED ? supabase.from("finance_reminders").select("id, title, due_date").eq("community", community).eq("completed", false).order("due_date", { ascending: true, nullsFirst: false }).limit(3) : empty,
   ]);
 
   const next = nextEvents?.[0] ?? null;
@@ -62,7 +63,7 @@ export default async function AdminPainelPage() {
     { href: "/admin/avaliacao", icon: Star, title: "Pesquisa de satisfação", detail: "Notas e comentários", area: "admin" },
     { href: "/admin/resumo", icon: BarChart3, title: "Resumo mensal", detail: "Artes prontas pra postar", area: "arts" },
   ];
-  const shortcuts = allShortcuts.filter((item) => item.area === "lists" || (item.area === "arts" ? canArts : isFull));
+  const shortcuts = allShortcuts.filter((item) => (item.href !== "/admin/financas" || FINANCE_TAB_ENABLED) && (item.area === "lists" || (item.area === "arts" ? canArts : isFull)));
 
   return (
     <div className="space-y-4">
