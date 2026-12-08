@@ -13,7 +13,7 @@ import { FormField } from "@/components/FormField";
 import { PeopleManager, type ManagedPerson, type OutsidePerson, type PeopleFilter } from "@/components/PeopleManager";
 import { setRatingWeights } from "./actions";
 
-const FILTERS: PeopleFilter[] = ["todos", "risco", "sumidos", "nunca", "semnota", "fora"];
+const FILTERS: PeopleFilter[] = ["todos", "levantadores", "atacantes", "risco", "sumidos", "nunca", "semnota", "fora"];
 
 /** Gestão de pessoas: nota, presença, faltas e quem está fora do grupo, numa tela só. */
 export default async function AdminPessoasPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
@@ -25,7 +25,7 @@ export default async function AdminPessoasPage({ searchParams }: { searchParams:
   const [{ data: members }, { data: outsideRows }, { data: finishedEvents }, { selfByProfile, organizerByProfile }, weights, streaks] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, avatar_url, nickname_badge, is_organizer, created_at, invited_by")
+      .select("id, full_name, avatar_url, nickname_badge, is_organizer, is_setter, created_at, invited_by")
       .eq("status", "approved")
       .contains("communities", [community])
       .order("full_name"),
@@ -67,6 +67,7 @@ export default async function AdminPessoasPage({ searchParams }: { searchParams:
       avatarUrl: member.avatar_url,
       nickname: member.nickname_badge,
       isOrganizer: Boolean(member.is_organizer),
+      isSetter: Boolean(member.is_setter),
       played: summary?.played ?? 0,
       lastDate: summary?.lastDate ?? null,
       daysAway: summary ? Math.max(0, Math.round((today - Date.parse(`${summary.lastDate}T12:00:00Z`)) / 86_400_000)) : null,

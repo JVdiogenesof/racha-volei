@@ -68,6 +68,31 @@ export async function updatePlayerProfile(formData: FormData) {
   revalidatePath("/");
 }
 
+/** Troca a posição da pessoa entre levantador e atacante. */
+export async function setPlayerPosition(formData: FormData) {
+  await requireOrganizer("admin");
+  const supabase = await createClient();
+  const profileId = String(formData.get("profileId"));
+  const position = String(formData.get("position"));
+  if (position !== "setter" && position !== "attacker") throw userError("Posição inválida.");
+
+  const { data: updated, error } = await supabase
+    .from("profiles")
+    .update({ is_setter: position === "setter" })
+    .eq("id", profileId)
+    .eq("status", "approved")
+    .select("id")
+    .maybeSingle();
+  if (error) throw userError(error.message);
+  if (!updated) throw userError("Jogador não encontrado ou sem acesso completo.");
+
+  revalidatePath("/admin/jogadores");
+  revalidatePath("/jogadores");
+  revalidatePath("/perfil");
+  revalidatePath("/racha");
+  revalidatePath("/");
+}
+
 /** Quem indicou a pessoa: vale moedas para quem chamou (o banco confere e credita). */
 export async function setInvitedBy(formData: FormData) {
   await requireOrganizer("admin");

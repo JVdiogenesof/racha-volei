@@ -8,7 +8,7 @@ import { NicknameBadge } from "@/components/NicknameBadge";
 import { RemoveMemberButton } from "@/components/RemoveMemberButton";
 import { SkillSlider } from "@/components/SkillSlider";
 import { SKILL_CATEGORIES, SKILL_LABELS, type RatingsByCategory } from "@/lib/scoring";
-import { removeMember, restoreMember, setInvitedBy, setOrganizerRatings, updatePlayerProfile } from "@/app/(app)/admin/jogadores/actions";
+import { removeMember, restoreMember, setInvitedBy, setOrganizerRatings, setPlayerPosition, updatePlayerProfile } from "@/app/(app)/admin/jogadores/actions";
 
 export type ManagedPerson = {
   id: string;
@@ -16,6 +16,8 @@ export type ManagedPerson = {
   avatarUrl: string | null;
   nickname: string | null;
   isOrganizer: boolean;
+  /** Levantador (true) ou atacante (false). */
+  isSetter: boolean;
   /** Rachas encerrados em que a pessoa jogou. */
   played: number;
   lastDate: string | null;
@@ -40,7 +42,7 @@ export type OutsidePerson = {
   since: string | null;
 };
 
-export type PeopleFilter = "todos" | "risco" | "sumidos" | "nunca" | "semnota" | "fora";
+export type PeopleFilter = "todos" | "levantadores" | "atacantes" | "risco" | "sumidos" | "nunca" | "semnota" | "fora";
 
 const PAGE_SIZE = 40;
 const AWAY_DAYS = 60;
@@ -73,6 +75,8 @@ export function PeopleManager({
   // Regra de faltas e tempo sem jogar não valem para organizadores.
   const tests: Record<Exclude<PeopleFilter, "fora">, (person: ManagedPerson) => boolean> = {
     todos: () => true,
+    levantadores: (person) => person.isSetter,
+    atacantes: (person) => !person.isSetter,
     risco: (person) => person.streak >= alertAt,
     sumidos: (person) => !person.isOrganizer && person.played > 0 && (person.daysAway ?? 0) >= AWAY_DAYS,
     nunca: (person) => !person.isOrganizer && person.played === 0,
@@ -80,6 +84,8 @@ export function PeopleManager({
   };
   const chips: [PeopleFilter, string, number][] = [
     ["todos", "Todos", people.length],
+    ["levantadores", "Levantadores", people.filter(tests.levantadores).length],
+    ["atacantes", "Atacantes", people.filter(tests.atacantes).length],
     ["risco", "Perto de sair", people.filter(tests.risco).length],
     ["sumidos", `${AWAY_DAYS}+ dias sem vir`, people.filter(tests.sumidos).length],
     ["nunca", "Nunca jogaram", people.filter(tests.nunca).length],
@@ -198,7 +204,7 @@ function PersonRow({ person, members, open, onToggle, alertAt, removeAt }: { mem
             </span>
           ) : (
             <span className="mt-0.5 block text-[11px] text-white/50">
-              {person.isOrganizer ? "Organização · " : ""}{away}
+              {person.isOrganizer ? "Organização · " : ""}<span className={person.isSetter ? "font-bold text-sky-200" : "font-bold text-orange-200"}>{person.isSetter ? "Levantador" : "Atacante"}</span> · {away}
             </span>
           )}
         </span>
@@ -224,6 +230,18 @@ function PersonRow({ person, members, open, onToggle, alertAt, removeAt }: { mem
                 : removeAt - person.streak === 1 ? "Falta 1 fim de semana para a remoção automática." : `Faltam ${removeAt - person.streak} fins de semana para a remoção automática.`}
             </p>
           )}
+
+          <ActionForm action={setPlayerPosition} successMessage={`${person.fullName} agora é ${person.isSetter ? "atacante" : "levantador"}.`} className="space-y-2">
+            <input type="hidden" name="profileId" value={person.id} />
+            <input type="hidden" name="position" value={person.isSetter ? "attacker" : "setter"} />
+            <h3 className="text-[11px] font-black uppercase tracking-[0.12em] text-white/50">Posição</h3>
+            <div className="flex items-center gap-3">
+              <span className={`rounded-full px-3 py-1.5 text-xs font-black ${person.isSetter ? "bg-sky-400/15 text-sky-100" : "bg-orange-400/15 text-orange-100"}`}>{person.isSetter ? "Levantador" : "Atacante"}</span>
+              <button type="submit" className="min-h-10 flex-1 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-bold text-white hover:bg-white/10">
+                Mudar para {person.isSetter ? "atacante" : "levantador"}
+              </button>
+            </div>
+          </ActionForm>
 
           <ActionForm action={setOrganizerRatings} successMessage={`Nota de ${person.fullName} salva!`} className="space-y-3">
             <input type="hidden" name="profileId" value={person.id} />
