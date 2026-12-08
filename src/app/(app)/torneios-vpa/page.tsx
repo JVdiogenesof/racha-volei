@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Award, BadgeCheck, CalendarDays, Crown, Gauge, ListChecks, Target, Trophy } from "lucide-react";
+import { ArrowRight, Award, BadgeCheck, CalendarDays, Crown, Gauge, ListChecks, Settings2, Target, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
@@ -15,6 +15,8 @@ import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
 import { TOURNAMENT_QUALIFYING_SLOTS, TOURNAMENT_TOP_TIER_SLOTS } from "@/lib/rankings";
 import { getSeasonRanking, INDEX_MIN_EVENTS } from "@/lib/seasonRanking";
 import { getTournamentZone } from "@/lib/tournamentQualification";
+import { getPreTorneioHistory } from "@/lib/preTorneioHistory";
+import { PreTorneioHall } from "@/components/PreTorneioHall";
 
 type ReservedRow = {
   profile_id: string;
@@ -38,7 +40,7 @@ export default async function TorneiosVpaPage() {
   const community = await getActiveCommunity();
   const today = new Date().toISOString().slice(0, 10);
 
-  const [{ data: reserved }, { data: profiles }, season, { data: upcomingPreTournaments }] = await Promise.all([
+  const [{ data: reserved }, { data: profiles }, season, { data: upcomingPreTournaments }, history] = await Promise.all([
     supabase
       .from("tournament_reserved_players")
       .select(
@@ -58,6 +60,7 @@ export default async function TorneiosVpaPage() {
       .neq("status", "finished")
       .order("date", { ascending: true })
       .limit(4),
+    getPreTorneioHistory(supabase, community),
   ]);
 
   const reservedRows = (reserved ?? []) as unknown as ReservedRow[];
@@ -101,6 +104,10 @@ export default async function TorneiosVpaPage() {
     if (b.key === "manual") return -1;
     return (b.date ?? "").localeCompare(a.date ?? "");
   });
+
+  const numberByEvent = new Map(history.map((result) => [result.eventId, result.number]));
+  const indexQualified = zone.filter((score) => !reservedIds.has(score.profileId));
+  const lastResult = history[0] ?? null;
 
   const myScore = season.get(profile.id) ?? null;
   const myRankIndex = ranked.findIndex((score) => score.profileId === profile.id);
@@ -170,76 +177,150 @@ export default async function TorneiosVpaPage() {
         </section>
       )}
 
-      {/* Garantidos pelo pré-torneio */}
-      <section className="space-y-3">
-        <SectionTitle icon={Crown} title={`Vagas garantidas · ${reservedIds.size}`} subtitle="Campeões de pré-torneio e escolhas da organização. Não dependem do ranking." />
-
-        {profile.is_organizer && (
-          <div className="space-y-3">
-            <AddReservedPlayerForm action={addReservedPlayer} players={addOptions} />
-            {reservedRows.length > 0 && <ClearReservedListButton action={clearReservedList} />}
-          </div>
-        )}
-
-        {groups.map((group) => (
-          <article key={group.key} className="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-violet-500/5 to-transparent p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-                {group.key === "manual" ? (
-                  <>
-                    <Award className="h-4 w-4 text-violet-300" strokeWidth={2} />
-                    Escolhidos pela organização
-                  </>
-                ) : (
-                  <>
-                    <Trophy className="h-4 w-4 text-amber-300" strokeWidth={2} />
-                    Campeões do pré-torneio de {group.date ? shortDate(group.date) : "data desconhecida"}
-                  </>
-                )}
-              </h3>
-              {group.eventId && (
-                <Link href={`/racha/${group.eventId}`} className="inline-flex items-center gap-1 text-xs font-semibold text-amber-200 hover:underline">
-                  Ver racha <ArrowRight className="h-3 w-3" strokeWidth={2} />
-                </Link>
-              )}
-            </div>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {group.members.map((r) => (
-                <li
-                  key={r.profile_id}
-                  className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 ${r.profile_id === profile.id ? "border-amber-300/50 bg-amber-400/10" : "border-white/10 bg-black/10"}`}
-                >
-                  <Avatar src={r.profiles?.avatar_url ?? null} name={r.profiles?.full_name ?? "?"} size="sm" ring="ring-amber-300/40" />
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm font-semibold text-white">{r.profiles?.full_name}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                        <BadgeCheck className="h-3 w-3" strokeWidth={2.5} /> Garantido
-                      </span>
-                      {profileById.get(r.profile_id)?.is_setter && <SetterBadge />}
-                    </div>
-                  </div>
-                  {profile.is_organizer && (
-                    <RemoveReservedPlayerButton
-                      profileId={r.profile_id}
-                      fullName={r.profiles?.full_name ?? "esse jogador"}
-                      action={removeReservedPlayer}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </article>
+      {/* Atalhos da página */}
+      <nav aria-label="Seções" className="no-scrollbar flex gap-1.5 overflow-x-auto">
+        {[
+          ["#classificados", "Classificados"],
+          ["#campeoes", "Campeões"],
+          ["#indice", "Índice VPA"],
+          ["#regras", "Regras"],
+        ].map(([href, label]) => (
+          <a key={href} href={href} className="min-h-9 shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-white/70 transition hover:bg-white/10 hover:text-white">
+            {label}
+          </a>
         ))}
-        {!groups.length && (
-          <p className="rounded-2xl border border-dashed border-white/15 p-4 text-sm text-white/55">
-            Ninguém garantiu vaga ainda. O time campeão de cada pré-torneio entra aqui sozinho quando a final for decidida.
+      </nav>
+
+      {/* Quem já está classificado */}
+      <section id="classificados" className="scroll-mt-20 space-y-3">
+        <SectionTitle icon={Users} title={`Classificados hoje · ${reservedIds.size + indexQualified.length}`} subtitle="Quem já está dentro do torneio oficial, hoje. A parte do Índice VPA ainda pode mudar até abril." />
+
+        <div className="space-y-2.5 rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-violet-500/5 to-transparent p-3 sm:p-4">
+          <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-200">
+            <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.5} /> Vaga garantida · {reservedIds.size}
           </p>
-        )}
+          {reservedRows.length > 0 ? (
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[...reservedRows]
+                .sort((a, b) => (b.events?.date ?? "").localeCompare(a.events?.date ?? "") || (a.profiles?.full_name ?? "").localeCompare(b.profiles?.full_name ?? "", "pt-BR"))
+                .map((row) => {
+                  const number = row.source_event_id ? numberByEvent.get(row.source_event_id) : null;
+                  return (
+                    <li key={row.profile_id} className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-2 ${row.profile_id === profile.id ? "border-amber-300/60 bg-amber-400/15" : "border-white/10 bg-black/15"}`}>
+                      <Avatar src={row.profiles?.avatar_url ?? null} name={row.profiles?.full_name ?? "?"} size="sm" ring="ring-amber-300/50" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-xs font-bold leading-tight text-white">{row.profiles?.full_name}</span>
+                        <span className="text-[10px] font-semibold text-amber-200/90">{number ? `Pré-torneio ${number}` : "Organização"}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          ) : (
+            <p className="text-sm text-white/55">Ninguém garantiu vaga ainda. O time campeão de cada pré-torneio entra aqui sozinho.</p>
+          )}
+        </div>
+
+        <div className="space-y-2.5 rounded-2xl border border-violet-300/20 bg-violet-500/[0.06] p-3 sm:p-4">
+          <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-violet-200">
+            <Gauge className="h-3.5 w-3.5" strokeWidth={2.5} /> Pelo Índice VPA · {indexQualified.length} de {TOURNAMENT_QUALIFYING_SLOTS} <span className="font-semibold normal-case tracking-normal text-white/45">(provisório)</span>
+          </p>
+          {indexQualified.length > 0 ? (
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {indexQualified.map((score) => {
+                const player = profileById.get(score.profileId)!;
+                return (
+                  <li key={score.profileId} className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-2 ${score.profileId === profile.id ? "border-violet-300/60 bg-violet-400/15" : "border-white/10 bg-black/15"}`}>
+                    <Avatar src={player.avatar_url} name={player.full_name} size="sm" ring="ring-violet-300/50" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-xs font-bold leading-tight text-white">{player.full_name}</span>
+                      <span className="text-[10px] font-semibold text-violet-200/90">{score.averageIndex.toFixed(1)} pts</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-white/55">Ainda não há jogadores ranqueados no Índice VPA.</p>
+          )}
+        </div>
       </section>
 
+      {/* Hall dos campeões dos pré-torneios */}
+      <section id="campeoes" className="scroll-mt-20 space-y-3">
+        <SectionTitle
+          icon={Crown}
+          title={`Campeões dos pré-torneios · ${history.length}`}
+          subtitle={lastResult ? `Do mais recente ao primeiro. O último foi em ${shortDate(lastResult.date)}.` : "O time campeão de cada pré-torneio garante as vagas direto no torneio oficial."}
+        />
+        <PreTorneioHall results={history} guaranteedIds={reservedIds} myId={profile.id} />
+      </section>
+
+      {profile.is_organizer && (
+        <details className="group rounded-2xl border border-white/10 bg-white/[0.02]">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-bold text-white/80">
+            <Settings2 className="h-4 w-4 text-amber-200" />
+            <span className="flex-1">Gerenciar vagas garantidas (organização)</span>
+          </summary>
+          <div className="space-y-3 border-t border-white/10 p-3">
+            <AddReservedPlayerForm action={addReservedPlayer} players={addOptions} />
+            {reservedRows.length > 0 && <ClearReservedListButton action={clearReservedList} />}
+          {groups.map((group) => (
+            <article key={group.key} className="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-violet-500/5 to-transparent p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+                  {group.key === "manual" ? (
+                    <>
+                      <Award className="h-4 w-4 text-violet-300" strokeWidth={2} />
+                      Escolhidos pela organização
+                    </>
+                  ) : (
+                    <>
+                      <Trophy className="h-4 w-4 text-amber-300" strokeWidth={2} />
+                      Campeões do pré-torneio de {group.date ? shortDate(group.date) : "data desconhecida"}
+                    </>
+                  )}
+                </h3>
+                {group.eventId && (
+                  <Link href={`/racha/${group.eventId}`} className="inline-flex items-center gap-1 text-xs font-semibold text-amber-200 hover:underline">
+                    Ver racha <ArrowRight className="h-3 w-3" strokeWidth={2} />
+                  </Link>
+                )}
+              </div>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {group.members.map((r) => (
+                  <li
+                    key={r.profile_id}
+                    className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 ${r.profile_id === profile.id ? "border-amber-300/50 bg-amber-400/10" : "border-white/10 bg-black/10"}`}
+                  >
+                    <Avatar src={r.profiles?.avatar_url ?? null} name={r.profiles?.full_name ?? "?"} size="sm" ring="ring-amber-300/40" />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-semibold text-white">{r.profiles?.full_name}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                          <BadgeCheck className="h-3 w-3" strokeWidth={2.5} /> Garantido
+                        </span>
+                        {profileById.get(r.profile_id)?.is_setter && <SetterBadge />}
+                      </div>
+                    </div>
+                    {profile.is_organizer && (
+                      <RemoveReservedPlayerButton
+                        profileId={r.profile_id}
+                        fullName={r.profiles?.full_name ?? "esse jogador"}
+                        action={removeReservedPlayer}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+          </div>
+        </details>
+      )}
+
       {/* Zona do Índice VPA */}
-      <section className="space-y-3">
+      <section id="indice" className="scroll-mt-20 space-y-3">
         <SectionTitle
           icon={Gauge}
           title={`Zona do Índice VPA · ${TOURNAMENT_QUALIFYING_SLOTS} vagas`}
@@ -307,7 +388,7 @@ export default async function TorneiosVpaPage() {
       </section>
 
       {/* Como funciona */}
-      <section className="rounded-2xl border border-white/10 p-4 sm:p-5">
+      <section id="regras" className="scroll-mt-20 rounded-2xl border border-white/10 p-4 sm:p-5">
         <SectionTitle icon={ListChecks} title="Como funciona" />
         <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-white/75">
           <Rule n={1}>O torneio oficial está previsto para abril de 2027. Data e local ainda vão ser definidos.</Rule>
