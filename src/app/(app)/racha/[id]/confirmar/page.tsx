@@ -1321,7 +1321,8 @@ export default async function ConfirmarPresencaPage({
         }
       />
 
-      {!eventFinished && !eventCancelled && highlights.topOverall.length > 0 && (
+      {/* Antes de a lista abrir ninguém vê quem já está confirmado (nem os destaques). */}
+      {registrationOpen && !eventFinished && !eventCancelled && highlights.topOverall.length > 0 && (
         <details className="group rounded-xl border border-brand-purple/25 bg-gradient-to-br from-brand-purple/10 to-transparent">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-sm font-semibold text-white">
             <Star className="h-4 w-4 text-purple-300" strokeWidth={2} />
