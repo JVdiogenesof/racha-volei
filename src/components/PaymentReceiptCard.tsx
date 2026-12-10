@@ -1,6 +1,6 @@
 import { BadgeCheck, CalendarDays, MapPin, Receipt } from "lucide-react";
 import { SaveReceiptImageButton } from "./SaveReceiptImageButton";
-import { SOURCE_LABEL, dateTime, eventDayLabel, money } from "@/lib/receiptFormat";
+import { SOURCE_LABEL, dateTime, eventDayLabel, money, playRoleLabel } from "@/lib/receiptFormat";
 
 /**
  * "Minha vaga": comprovante de quem está confirmado, pra tirar a dúvida
@@ -17,7 +17,11 @@ export function PaymentReceiptCard({
   payment,
   orderId,
   eventId,
+  usesSetterSpot,
+  isSetter,
 }: {
+  usesSetterSpot: boolean;
+  isSetter: boolean;
   eventId: string;
   playerName: string;
   eventDate: string;
@@ -36,6 +40,7 @@ export function PaymentReceiptCard({
   const rows: [string, string][] = [
     ["Jogador(a)", playerName],
     ["Posição na lista", position ? `${position}º de ${total}` : "—"],
+    ["Entrou como", playRoleLabel(usesSetterSpot, isSetter)],
     ["Confirmado em", dateTime(confirmedAt)],
   ];
   if (paid) {

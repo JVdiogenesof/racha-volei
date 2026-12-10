@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { imageUrlToDataUrl } from "@/lib/serverImageData";
-import { SOURCE_LABEL, dateTime, eventDayLabel, money } from "@/lib/receiptFormat";
+import { SOURCE_LABEL, dateTime, eventDayLabel, money, playRoleLabel } from "@/lib/receiptFormat";
 import { renderReceiptImage } from "@/lib/receiptImage";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +16,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   } = await supabase.auth.getUser();
   if (!user) return new Response("Não autorizado", { status: 401 });
 
-  const [{ data: profile }, { data: event }, { data: attendance }, { data: payment }, { data: intent }, { data: confirmedRows }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, avatar_url").eq("id", user.id).maybeSingle(),
+  const [{ data: profile }, { data: event }, { data: attendance }, { data: payment }, { data: intent }, { data: confirmedRows }, { data: setterOverride }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, avatar_url, is_setter").eq("id", user.id).maybeSingle(),
     supabase.from("events").select("id, date, time, location, max_players").eq("id", id).maybeSingle(),
-    supabase.from("attendance").select("status, confirmed_at").eq("event_id", id).eq("profile_id", user.id).maybeSingle(),
+    supabase.from("attendance").select("status, confirmed_at, uses_setter_spot").eq("event_id", id).eq("profile_id", user.id).maybeSingle(),
     supabase.from("payments").select("paid, payment_source, paid_at, amount").eq("event_id", id).eq("profile_id", user.id).maybeSingle(),
     supabase
       .from("event_payment_intents")
@@ -31,6 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .limit(1)
       .maybeSingle(),
     supabase.from("attendance").select("profile_id").eq("event_id", id).eq("status", "confirmed").order("confirmed_at", { ascending: true }),
+    supabase.from("event_setter_overrides").select("is_setter").eq("event_id", id).eq("profile_id", user.id).maybeSingle(),
   ]);
 
   if (!profile || !event) return new Response("Racha não encontrado", { status: 404 });
@@ -45,6 +46,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const rows: [string, string][] = [
     ["Posição na lista", position > 0 ? `${position}º de ${total}` : "—"],
+    ["Entrou como", playRoleLabel(attendance.uses_setter_spot, setterOverride?.is_setter ?? Boolean(profile.is_setter))],
     ["Confirmado em", dateTime(attendance.confirmed_at)],
   ];
   if (paid) {

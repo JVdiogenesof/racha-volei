@@ -8,6 +8,16 @@ export const SOURCE_LABEL: Record<string, string> = {
   coin: "Moedas VPA (racha grátis)",
 };
 
+/**
+ * Como a pessoa entrou na lista, para o comprovante: levantador (ocupou uma vaga
+ * de levantador) ou jogador comum. Quem é levantador mas entrou sem vaga de
+ * levantador (vagas cheias) recebe o motivo.
+ */
+export function playRoleLabel(usesSetterSpot: boolean | null | undefined, isSetter: boolean) {
+  if (usesSetterSpot) return "Levantador";
+  return isSetter ? "Jogador comum (vagas de levantador cheias)" : "Jogador comum";
+}
+
 export function money(value: number | null | undefined) {
   if (value == null) return "—";
   return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

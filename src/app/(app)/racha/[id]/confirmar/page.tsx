@@ -732,6 +732,8 @@ export default async function ConfirmarPresencaPage({
             confirmedAt={myAttendance?.confirmed_at ?? null}
             payment={myPayment ? { ...myPayment, amount: myPayment.amount != null ? Number(myPayment.amount) : null } : null}
             orderId={myPaidIntent?.provider_payment_id ?? myPaidIntent?.provider_order_id ?? null}
+            usesSetterSpot={Boolean((attendanceList ?? []).find((a) => a.profile_id === profile.id)?.uses_setter_spot)}
+            isSetter={amSetter}
           />
             </div>
           </HashDetails>
