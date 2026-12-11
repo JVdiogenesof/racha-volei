@@ -227,9 +227,10 @@ export async function uploadAvatar(formData: FormData): Promise<AvatarResult> {
 
     const supabase = await createClient();
     const path = `${profile.id}.jpg`;
+    // Pode ficar guardada por 1 ano no aparelho: foto nova sempre ganha outro endereço (?v= abaixo).
     const { error: uploadError } = await supabase.storage
       .from("avatars")
-      .upload(path, bytes, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
+      .upload(path, bytes, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
     if (uploadError) return { ok: false, error: `Não foi possível enviar a foto (${uploadError.message}).` };
     // Limpa o arquivo da versão anterior (.webp), se existir: só fica uma foto por pessoa.
     await supabase.storage.from("avatars").remove([`${profile.id}.webp`]);

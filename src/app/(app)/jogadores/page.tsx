@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
-import { getRankingCounts } from "@/lib/rankings";
+import { sharedRankingCounts } from "@/lib/sharedRanking";
 import { countUnlockedLevels, getFeaturedAchievements, playStatsFor } from "@/lib/achievements";
 import { PlayerSearch } from "@/components/PlayerSearch";
 import { badgeStatsFrom, getBadgeCatalog } from "@/lib/profileCosmetics";
@@ -29,7 +29,7 @@ export default async function JogadoresPage({ searchParams }: { searchParams: Pr
       .order("full_name"),
     getAllRatings(supabase),
     getRatingWeights(supabase),
-    getRankingCounts(supabase, community),
+    sharedRankingCounts(supabase, community, undefined, profile.is_organizer),
     getBadgeCatalog(supabase),
     fetchAll((from, to) => supabase.from("profile_badges").select("profile_id, badge_id, note, awarded_at").order("awarded_at", { ascending: false }).order("id").range(from, to)),
   ]);

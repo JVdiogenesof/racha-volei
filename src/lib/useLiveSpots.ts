@@ -17,12 +17,17 @@ export type LiveSpots = {
 };
 
 const POLL_MS = 4000;
+/** Lista cheia e parada há um tempo: confere mais devagar. Qualquer mudança volta ao ritmo normal. */
+const CALM_POLL_MS = 12_000;
+const CALM_AFTER_MS = 2 * 60_000;
 
 type Entry = {
   data: LiveSpots | null;
   listeners: Set<(data: LiveSpots) => void>;
   timer: number | undefined;
   loading: boolean;
+  /** Quando os números mudaram pela última vez. */
+  changedAt: number;
 };
 
 // Um só polling por racha, mesmo com vários componentes na tela.
@@ -35,6 +40,7 @@ async function load(eventId: string, entry: Entry) {
     const { data, error } = await createClient().rpc("event_spot_counts", { p_event_id: eventId });
     const row = Array.isArray(data) ? data[0] : data;
     if (error || !row) return;
+    const previous = entry.data;
     entry.data = {
       confirmed: row.confirmed_total,
       confirmedSetters: row.confirmed_setters,
@@ -45,6 +51,7 @@ async function load(eventId: string, entry: Entry) {
       secondBatchOpensAt: row.second_batch_opens_at,
       clockOffset: new Date(row.server_now).getTime() - Date.now(),
     };
+    if (!previous || COUNTED.some((key) => previous[key] !== entry.data![key])) entry.changedAt = Date.now();
     for (const listener of entry.listeners) listener(entry.data);
   } catch {
     // mantém o último valor bom; tenta de novo no próximo ciclo
@@ -53,12 +60,19 @@ async function load(eventId: string, entry: Entry) {
   }
 }
 
+const COUNTED = ["confirmed", "confirmedSetters", "reserved", "reservedSetters", "capacity", "firstBatchSpots", "secondBatchOpensAt"] as const;
+
+function nextDelay({ data, changedAt }: Entry) {
+  const full = data?.capacity != null && data.reserved === 0 && data.confirmed >= data.capacity;
+  return full && Date.now() - changedAt > CALM_AFTER_MS ? CALM_POLL_MS : POLL_MS;
+}
+
 function schedule(eventId: string, entry: Entry) {
   window.clearTimeout(entry.timer);
   entry.timer = window.setTimeout(async () => {
     if (!document.hidden) await load(eventId, entry);
     if (entry.listeners.size) schedule(eventId, entry);
-  }, POLL_MS);
+  }, nextDelay(entry));
 }
 
 function wake(eventId: string) {
@@ -69,7 +83,7 @@ function wake(eventId: string) {
 }
 
 /**
- * Vagas do racha ao vivo: lê a cada 4s com a tela aberta e na hora em que o
+ * Vagas do racha ao vivo: lê a cada 4s com a tela aberta (12s com a lista cheia e parada) e na hora em que o
  * app volta do segundo plano, da rede ou do banco (voltar do app do banco).
  */
 export function useLiveSpots(eventId: string | null): LiveSpots | null {
@@ -79,7 +93,7 @@ export function useLiveSpots(eventId: string | null): LiveSpots | null {
     if (!eventId) return;
     let entry = entries.get(eventId);
     if (!entry) {
-      entry = { data: null, listeners: new Set(), timer: undefined, loading: false };
+      entry = { data: null, listeners: new Set(), timer: undefined, loading: false, changedAt: Date.now() };
       entries.set(eventId, entry);
     }
     const listener = (next: LiveSpots) => setData(next);

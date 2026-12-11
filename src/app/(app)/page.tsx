@@ -127,7 +127,7 @@ export default async function HomePage() {
       profile.status === "approved" ? sharedAbsenceStreaks(supabase, community, profile.is_organizer) : Promise.resolve(null),
     ]);
   // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1: o limite visível sobe.
-  const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).map((event) => event.id));
+  const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).filter((event) => event.first_batch_spots != null).map((event) => event.id));
   const upcomingRachas = (upcomingRachasRaw ?? []).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
   const myAbsenceStreak = absenceStreaks?.get(profile.id) ?? 0;
   const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }, { data: homeEventRows }] = await personalData;

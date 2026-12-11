@@ -1,7 +1,7 @@
 import { CoinRachaOptions } from "@/components/CoinRachaOptions";
 import Link from "@/components/AppLink";
 import { Fragment } from "react";
-import { withConfirmedSetterSpots } from "@/lib/eventSetters";
+import { mergeConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { notFound } from "next/navigation";
 import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, ChevronRight, Settings2, Volleyball, AlarmClock, ArrowRight, Award, Crown, PlayCircle, Receipt, Swords, Trophy, UsersRound, type LucideIcon } from "lucide-react";
@@ -91,7 +91,7 @@ export default async function ConfirmarPresencaPage({
   // Confere Pix recém-pagos antes de montar a lista (não depende só do webhook).
   await reconcileWithinBudget(id, profile.is_organizer ? undefined : profile.id);
 
-  const [{ data: event }, { data: attendanceList }, { data: myAttendance }, ratingsData, highlights, { data: paymentRows }, { data: setterOverrideRows }, { data: lockedRows }, { data: qualificationExceptions }, { data: qualifiedPlayers }] =
+  const [{ data: event }, { data: attendanceList }, ratingsData, highlights, { data: paymentRows }, { data: setterOverrideRows }, { data: lockedRows }, { data: qualificationExceptions }, { data: qualifiedPlayers }] =
     await Promise.all([
       supabase
         .from("events")
@@ -103,7 +103,6 @@ export default async function ConfirmarPresencaPage({
         .select("profile_id, status, confirmed_at, uses_newcomer_spot, uses_setter_spot, profiles(full_name, avatar_url, avatar_frame, is_setter, status)")
         .eq("event_id", id)
         .order("confirmed_at", { ascending: true }),
-      supabase.from("attendance").select("status, confirmed_at").eq("event_id", id).eq("profile_id", profile.id).maybeSingle(),
       profile.is_organizer
         ? Promise.all([getAllRatings(supabase), getRatingWeights(supabase)])
         : Promise.resolve(null),
@@ -121,6 +120,9 @@ export default async function ConfirmarPresencaPage({
         : Promise.resolve({ data: null }),
     ]);
 
+  // A lista completa já foi lida acima: a situação da pessoa sai dela.
+  const myAttendance = (attendanceList ?? []).find((row) => row.profile_id === profile.id) ?? null;
+
   const [{ data: pendingSpotOffer }, { data: hasActiveSpotOffer }, lote2HeldByEvent] = await Promise.all([
     supabase
       .from("spot_offers")
@@ -134,7 +136,8 @@ export default async function ConfirmarPresencaPage({
     // interessado saber que a vaga está reservada pra outra pessoa agora,
     // sem revelar pra quem.
     supabase.rpc("has_active_spot_offer", { p_event_id: id }),
-    getLote2HeldByEvent(supabase, [id]),
+    // Sem lotes não há o que segurar (withLote2Held ignora o número).
+    getLote2HeldByEvent(supabase, event?.first_batch_spots != null ? [id] : []),
   ]);
   const myPendingOffer = pendingSpotOffer?.profile_id === profile.id ? pendingSpotOffer : null;
 
@@ -298,7 +301,7 @@ export default async function ConfirmarPresencaPage({
   const paidProfileIds = new Set((paymentRows ?? []).filter((payment) => payment.paid).map((payment) => payment.profile_id));
   const paymentSourceByProfile = new Map((paymentRows ?? []).filter((payment) => payment.paid).map((payment) => [payment.profile_id, payment.payment_source]));
   const paidConfirmedCount = confirmados.filter((attendance) => paidProfileIds.has(attendance.profile_id)).length;
-  const setterOverrides = await withConfirmedSetterSpots(supabase, id, new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])));
+  const setterOverrides = mergeConfirmedSetterSpots(new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])), confirmados);
   const lockedProfileIds = new Set((lockedRows ?? []).map((row) => row.profile_id));
   const qualificationExceptionIds = new Set((qualificationExceptions ?? []).map((row) => row.profile_id));
   // Escolher o lote só faz sentido em racha com lotes que ainda não passou para o Lote 2.
