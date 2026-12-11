@@ -94,7 +94,9 @@ export function freeRachaState(entry: Pick<CoinEntry, "kind" | "event_id" | "voi
 }
 
 /** Saldo atual; null se não der para ler (o cabeçalho simplesmente não mostra). */
-export async function getCoinBalance(supabase: SupabaseClient, profileId: string): Promise<number | null> {
+export const getCoinBalance = cache(loadCoinBalance);
+
+async function loadCoinBalance(supabase: SupabaseClient, profileId: string): Promise<number | null> {
   const { data, error } = await supabase.rpc("coin_balance", { p_profile_id: profileId });
   return error ? null : Number(data ?? 0);
 }

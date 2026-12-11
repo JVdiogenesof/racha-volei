@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowDownRight, ArrowLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Clock, CircleDollarSign, FileText, Package, PackageCheck, Shirt, FileDown, Wallet, Ruler, User, Users, Search, X } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { FormField } from "@/components/FormField";

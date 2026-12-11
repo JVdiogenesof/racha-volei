@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { CalendarDays, Check, ChevronDown, Clock, Gem, Target, UserPlus, UserRoundCheck, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CoinSettings } from "@/lib/coins";

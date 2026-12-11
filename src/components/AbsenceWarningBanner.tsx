@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { ATTENDANCE_REMOVE_THRESHOLD } from "@/lib/attendancePolicy";
 import { NeonCard } from "./NeonCard";

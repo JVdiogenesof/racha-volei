@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useState } from "react";
 import { Check, Eye, Frame, ImageIcon, Sparkles } from "lucide-react";
 import { Avatar } from "./Avatar";

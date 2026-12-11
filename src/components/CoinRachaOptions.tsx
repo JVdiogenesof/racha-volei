@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { createClient } from "@/lib/supabase/server";
 import { COIN_PATH, countHeldFreeRachas, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import { activateBoost, cancelBoost, redeemFreeRacha } from "@/app/(app)/perfil/moedas/actions";

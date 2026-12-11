@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, Award, BadgeCheck, CalendarDays, Crown, Gauge, ListChecks, Settings2, Target, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";

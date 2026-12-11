@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { SlidersHorizontal, AtSign, BadgeCheck, CalendarDays, CheckCircle2, Circle, MapPin, Phone, Search, UserCheck, UsersRound, Waypoints } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";

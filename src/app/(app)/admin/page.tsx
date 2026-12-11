@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Award, Medal, BarChart3, Bell, CalendarPlus, ChevronRight, Clock, MapPin, Phone, Shirt, Users, WalletCards, UserCog, Scale, Coins, Star, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireOrganizer } from "@/lib/auth";

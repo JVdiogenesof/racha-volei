@@ -1,9 +1,10 @@
 import { CalendarRange } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
-import { getRankingCounts, TOURNAMENT_QUALIFYING_SLOTS, TOURNAMENT_QUALIFYING_LABEL } from "@/lib/rankings";
+import { TOURNAMENT_QUALIFYING_SLOTS, TOURNAMENT_QUALIFYING_LABEL } from "@/lib/rankings";
 import { boostedIndex, getActiveBoosts } from "@/lib/coins";
-import { formatPointsDiff, getSeasonRanking, INDEX_MIN_EVENTS, ROLLING_INDEX_EVENT_COUNT, SEASON_START_MONTH } from "@/lib/seasonRanking";
+import { formatPointsDiff, INDEX_MIN_EVENTS, ROLLING_INDEX_EVENT_COUNT, SEASON_START_MONTH } from "@/lib/seasonRanking";
+import { sharedRankingCounts, sharedSeasonRanking } from "@/lib/sharedRanking";
 import { type RankingEntry } from "@/components/Leaderboard";
 import { RankingTabs } from "@/components/RankingTabs";
 import { getActiveCommunity } from "@/lib/community";
@@ -19,6 +20,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   // continua disponível como foto histórica daquele período.
   const monthKey = requestedMonth && requestedMonth !== "season" ? normalizeMonthKey(requestedMonth) : undefined;
   const isSeasonView = !monthKey;
+  const fresh = currentProfile.is_organizer;
 
   const [{ data: profiles }, { data: monthEvents }, counts, seasonScores, { data: reservedPlayers }, boosts] = await Promise.all([
     // Quem foi removido por faltas continua no ranking (desce pela presença).
@@ -28,8 +30,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
       .or("status.eq.approved,and(status.eq.removed,absence_removed_at.not.is.null)")
       .contains("communities", [community]),
     supabase.from("events").select("date").eq("community", community).order("date", { ascending: false }),
-    getRankingCounts(supabase, community, monthKey),
-    isSeasonView ? getSeasonRanking(supabase, community) : Promise.resolve(null),
+    sharedRankingCounts(supabase, community, monthKey, fresh),
+    isSeasonView ? sharedSeasonRanking(supabase, community, fresh) : Promise.resolve(null),
     // Quem já garantiu vaga via pré-torneio (passado ou futuro) aparece
     // "classificado" no Índice VPA mesmo se a nota não alcançar o corte.
     supabase.from("tournament_reserved_players").select("profile_id").eq("community", community),

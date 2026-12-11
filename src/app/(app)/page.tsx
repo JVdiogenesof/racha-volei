@@ -22,13 +22,13 @@ import { HomeStatsCard } from "@/components/HomeStatsCard";
 import { getHomeStats } from "@/lib/homeInsights";
 import { birthdaysThisMonth } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
-import { getSeasonRanking } from "@/lib/seasonRanking";
+import { sharedAbsenceStreaks, sharedSeasonRanking } from "@/lib/sharedRanking";
 import { boostedIndex, getActiveBoosts, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { hasPendingSurvey } from "@/lib/teamSurveyData";
 import { AbsenceWarningBanner } from "@/components/AbsenceWarningBanner";
-import { getAbsenceStreaks, ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
+import { ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
 import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/actions";
 import { HomeEventCard, type HomeEvent } from "@/components/HomeEventCard";
 
@@ -122,9 +122,9 @@ export default async function HomePage() {
         .limit(1)
         .maybeSingle(),
       // Posição do jogador no Índice VPA da temporada (faixa "Sua posição").
-      profile.status === "approved" ? getSeasonRanking(supabase, community) : Promise.resolve(null),
+      profile.status === "approved" ? sharedSeasonRanking(supabase, community, profile.is_organizer) : Promise.resolve(null),
       // Faltas seguidas, pro aviso de quem está perto do limite do regulamento.
-      profile.status === "approved" ? getAbsenceStreaks(supabase, community) : Promise.resolve(null),
+      profile.status === "approved" ? sharedAbsenceStreaks(supabase, community, profile.is_organizer) : Promise.resolve(null),
     ]);
   // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1: o limite visível sobe.
   const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).map((event) => event.id));
@@ -147,18 +147,32 @@ export default async function HomePage() {
     .filter((event) => event.registration_opens_at || event.official_list_open);
   const secondaryRacha = secondaryCandidates.find((event) => event.is_pre_torneio) ?? secondaryCandidates[0] ?? null;
 
-  // Situação da pessoa e contagens do segundo racha (o primeiro usa as consultas abaixo).
-  const loadSecondaryState = async (event: NonNullable<typeof secondaryRacha>) => {
-    const [{ data: attendance }, { data: payment }, { count: confirmed }, { count: newcomers }, { count: setters }, { count: newcomerSetters }] = await Promise.all([
-      supabase.from("attendance").select("status").eq("event_id", event.id).eq("profile_id", profile.id).maybeSingle(),
-      supabase.from("payments").select("paid").eq("event_id", event.id).eq("profile_id", profile.id).maybeSingle(),
-      supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed"),
-      supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed").eq("uses_newcomer_spot", true),
-      supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed").eq("uses_setter_spot", true),
-      supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("status", "confirmed").eq("uses_setter_spot", true).eq("uses_newcomer_spot", true),
+  // Confirmados e situação da pessoa nos dois rachas mostrados: uma leitura só,
+  // contada aqui, em vez de uma consulta por número.
+  const shownEventIds = [proximoRacha?.id, secondaryRacha?.id].filter((id): id is string => Boolean(id));
+  const loadSpots = async () => {
+    if (!shownEventIds.length) return () => ({ status: undefined, paid: false, confirmed: 0, newcomers: 0, setters: 0, newcomerSetters: 0 });
+    const [{ data: confirmedRows }, { data: mine }, { data: payments }] = await Promise.all([
+      supabase.from("attendance").select("event_id, uses_newcomer_spot, uses_setter_spot").in("event_id", shownEventIds).eq("status", "confirmed"),
+      supabase.from("attendance").select("event_id, status").in("event_id", shownEventIds).eq("profile_id", profile.id),
+      supabase.from("payments").select("event_id, paid").in("event_id", shownEventIds).eq("profile_id", profile.id),
     ]);
-    const confirmedTotal = confirmed ?? 0;
-    const batchFull = isBlockedByBatch(event, confirmedTotal, setters ?? 0, Boolean(profile.is_setter));
+    return (eventId: string | undefined) => {
+      const confirmed = (confirmedRows ?? []).filter((row) => row.event_id === eventId);
+      return {
+        status: (mine ?? []).find((row) => row.event_id === eventId)?.status as string | undefined,
+        paid: Boolean((payments ?? []).find((row) => row.event_id === eventId)?.paid),
+        confirmed: confirmed.length,
+        newcomers: confirmed.filter((row) => row.uses_newcomer_spot).length,
+        setters: confirmed.filter((row) => row.uses_setter_spot).length,
+        newcomerSetters: confirmed.filter((row) => row.uses_setter_spot && row.uses_newcomer_spot).length,
+      };
+    };
+  };
+  type Spots = ReturnType<Awaited<ReturnType<typeof loadSpots>>>;
+
+  const secondaryStateFrom = (event: NonNullable<typeof secondaryRacha>, { status, paid, confirmed: confirmedTotal, newcomers, setters, newcomerSetters }: Spots) => {
+    const batchFull = isBlockedByBatch(event, confirmedTotal, setters, Boolean(profile.is_setter));
     const full =
       batchFull ||
       (event.max_players != null &&
@@ -167,17 +181,17 @@ export default async function HomePage() {
         newcomerReserved: event.newcomer_reserved_spots ?? 0,
         newcomerSetterSpots: event.newcomer_setter_spots ?? 0,
         confirmed: confirmedTotal,
-        setters: setters ?? 0,
-        newcomers: newcomers ?? 0,
-        newcomerSetters: newcomerSetters ?? 0,
+        setters,
+        newcomers,
+        newcomerSetters,
         isSetter: Boolean(profile.is_setter),
         isGuest: profile.status === "guest",
       }));
     return {
-      status: attendance?.status,
-      paid: Boolean(payment?.paid),
+      status,
+      paid,
       confirmedCount: confirmedTotal,
-      setterCount: setters ?? 0,
+      setterCount: setters,
       isFull: full,
       canRespond: profile.status === "approved" || (profile.status === "guest" && profile.guest_for_event_id === event.id),
     };
@@ -220,36 +234,13 @@ export default async function HomePage() {
   // consulta esperando a outra (era o que deixava a tela de início lenta).
   const [
     recentChampion,
-    { data: myAttendance },
-    { data: myPayment },
-    { count: confirmedCount },
-    { count: newcomerConfirmedCount },
-    { count: setterConfirmedCount },
-    { count: newcomerSetterConfirmedCount },
+    spotsOf,
     { count: reserveCount },
     { count: interessadosCount },
     { data: declineRows },
-    secondaryState,
   ] = await Promise.all([
     loadChampion(),
-    proximoRacha
-      ? supabase.from("attendance").select("status").eq("event_id", proximoRacha.id).eq("profile_id", profile.id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    proximoRacha
-      ? supabase.from("payments").select("paid").eq("event_id", proximoRacha.id).eq("profile_id", profile.id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    proximoRacha
-      ? supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", proximoRacha.id).eq("status", "confirmed")
-      : Promise.resolve({ count: null }),
-    proximoRacha
-      ? supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", proximoRacha.id).eq("status", "confirmed").eq("uses_newcomer_spot", true)
-      : Promise.resolve({ count: null }),
-    proximoRacha
-      ? supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", proximoRacha.id).eq("status", "confirmed").eq("uses_setter_spot", true)
-      : Promise.resolve({ count: null }),
-    proximoRacha
-      ? supabase.from("attendance").select("id", { count: "exact", head: true }).eq("event_id", proximoRacha.id).eq("status", "confirmed").eq("uses_setter_spot", true).eq("uses_newcomer_spot", true)
-      : Promise.resolve({ count: null }),
+    loadSpots(),
     profile.is_organizer
       ? supabase.from("reserve_list").select("id", { count: "exact", head: true }).contains("communities", [community])
       : Promise.resolve({ count: 0 }),
@@ -266,13 +257,21 @@ export default async function HomePage() {
           .not("cancelled_at", "is", null)
           .gte("cancelled_at", declineWindowStart)
       : Promise.resolve({ data: [] as { profile_id: string; profiles: unknown }[] }),
-    secondaryRacha ? loadSecondaryState(secondaryRacha) : Promise.resolve(null),
   ]);
+  const {
+    status: myStatus,
+    paid: paymentDone,
+    confirmed: confirmedCount,
+    newcomers: newcomerConfirmedCount,
+    setters: setterConfirmedCount,
+    newcomerSetters: newcomerSetterConfirmedCount,
+  } = spotsOf(proximoRacha?.id);
+  const secondaryState = secondaryRacha ? secondaryStateFrom(secondaryRacha, spotsOf(secondaryRacha.id)) : null;
   const memberCapacity =
     proximoRacha?.max_players != null ? Math.max(0, proximoRacha.max_players - (proximoRacha.newcomer_reserved_spots ?? 0)) : null;
-  const regularConfirmedCount = Math.max(0, (confirmedCount ?? 0) - (newcomerConfirmedCount ?? 0));
+  const regularConfirmedCount = Math.max(0, confirmedCount - newcomerConfirmedCount);
   const nextBatchFull =
-    proximoRacha != null && isBlockedByBatch(proximoRacha, confirmedCount ?? 0, setterConfirmedCount ?? 0, Boolean(profile.is_setter));
+    proximoRacha != null && isBlockedByBatch(proximoRacha, confirmedCount, setterConfirmedCount, Boolean(profile.is_setter));
   const isFull =
     nextBatchFull ||
     (proximoRacha?.max_players != null &&
@@ -280,19 +279,17 @@ export default async function HomePage() {
       capacity: proximoRacha.max_players,
       newcomerReserved: proximoRacha.newcomer_reserved_spots ?? 0,
       newcomerSetterSpots: proximoRacha.newcomer_setter_spots ?? 0,
-      confirmed: confirmedCount ?? 0,
-      setters: setterConfirmedCount ?? 0,
-      newcomers: newcomerConfirmedCount ?? 0,
-      newcomerSetters: newcomerSetterConfirmedCount ?? 0,
+      confirmed: confirmedCount,
+      setters: setterConfirmedCount,
+      newcomers: newcomerConfirmedCount,
+      newcomerSetters: newcomerSetterConfirmedCount,
       isSetter: Boolean(profile.is_setter),
       isGuest: profile.status === "guest",
     }));
 
-  const myStatus = myAttendance?.status;
   const canRespondToNextEvent =
     profile.status === "approved" ||
     (profile.status === "guest" && profile.guest_for_event_id === proximoRacha?.id);
-  const paymentDone = Boolean(myPayment?.paid);
   const ultimoAviso = avisos?.[0] ?? null;
   const avisoAuthor = ultimoAviso
     ? (ultimoAviso.profiles as unknown as { full_name: string } | null)?.full_name
@@ -326,7 +323,7 @@ export default async function HomePage() {
       ? getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null)
       : Promise.resolve(null),
     approved
-      ? getHomeStats(supabase, community, birthdayProfiles ?? [], seasonScores, profile.id, todayStringInFortaleza()).catch(() => null)
+      ? getHomeStats(supabase, community, birthdayProfiles ?? [], seasonScores, profile.id, todayStringInFortaleza(), profile.is_organizer).catch(() => null)
       : Promise.resolve(null),
   ]);
   const rankedSeason = seasonScores
@@ -421,8 +418,8 @@ export default async function HomePage() {
           event={proximoRacha}
           myStatus={myStatus}
           paid={paymentDone}
-          confirmedCount={confirmedCount ?? 0}
-          setterConfirmedCount={setterConfirmedCount ?? 0}
+          confirmedCount={confirmedCount}
+          setterConfirmedCount={setterConfirmedCount}
           canRespond={canRespondToNextEvent}
           isPaymentExempt={isPaymentExempt}
           isFull={isFull}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Avatar } from "./Avatar";
 import { FEEDBACK_QUESTIONS, type FeedbackKey } from "@/lib/rachaFeedback";
 

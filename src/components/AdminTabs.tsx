@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePathname } from "next/navigation";
 import { FINANCE_TAB_ENABLED } from "@/lib/adminFeatures";
 import { Award,CalendarPlus, LayoutDashboard, Phone, Shirt, UsersRound, WalletCards, BarChart3, Medal } from "lucide-react";

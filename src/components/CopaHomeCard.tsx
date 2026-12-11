@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, BadgeCheck, Trophy } from "lucide-react";
 
 /** Aviso da Copa VPA na tela de início, compacto, com o mesmo visual vivo da capa da copa. */

@@ -2,7 +2,7 @@
 
 import { actionErrorMessage } from "@/lib/userError";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useMemo, useState, useTransition } from "react";
 import { Check, Frame, ImageIcon, Lock, RotateCcw, Save, Sparkles } from "lucide-react";
 import { Avatar } from "./Avatar";

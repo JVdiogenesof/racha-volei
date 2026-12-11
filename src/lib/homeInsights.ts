@@ -3,6 +3,8 @@ import type { Community } from "@/lib/community";
 import { getRankingCounts } from "@/lib/rankings";
 import type { SeasonPlayerScore } from "@/lib/seasonRanking";
 import { fetchAllIn } from "@/lib/fetchAll";
+import { sharedRankingCounts } from "@/lib/sharedRanking";
+import { sharedRead } from "@/lib/sharedRead";
 
 export type InsightPerson = { id: string; name: string; avatarUrl: string | null };
 
@@ -47,6 +49,25 @@ function daysUntilBirthday(birthdate: string, todayKey: string): number {
 /** Quantas curiosidades entram no carrossel (sorteadas a cada vez que a tela abre). */
 export const INSIGHT_COUNT = 7;
 
+type MatchRow = { winning_profile_ids: string[] | null; losing_profile_ids: string[] | null; loser_team_id: string | null };
+
+/** A parte igual para todo mundo: histórico do VPA inteiro, sem nada de quem está vendo. */
+async function loadStatsSource(supabase: SupabaseClient, community: Community, monthKey: string, fresh: boolean) {
+  const [counts, monthCounts, { data: finishedEvents }, { data: joinedRows }] = await Promise.all([
+    sharedRankingCounts(supabase, community, undefined, fresh),
+    getRankingCounts(supabase, community, monthKey),
+    supabase.from("events").select("id").eq("community", community).eq("status", "finished"),
+    supabase.from("profiles").select("id, created_at").eq("status", "approved").contains("communities", [community]),
+  ]);
+  const eventIds = (finishedEvents ?? []).map((event) => event.id);
+
+  const matchRows: MatchRow[] = (
+    await fetchAllIn(eventIds, (ids, from, to) =>
+      supabase.from("match_wins").select("winning_profile_ids, losing_profile_ids, loser_team_id").in("event_id", ids).order("id").range(from, to))
+  ).data ?? [];
+  return { counts, monthCounts, eventIds, joinedRows, matchRows };
+}
+
 export async function getHomeStats(
   supabase: SupabaseClient,
   community: Community,
@@ -54,25 +75,20 @@ export async function getHomeStats(
   seasonScores: Map<string, SeasonPlayerScore> | null,
   viewerId: string,
   todayKey: string,
+  /** Lê do banco na hora, sem aproveitar a leitura recente de outra pessoa. */
+  fresh = false,
 ): Promise<HomeStats> {
   const byId = new Map<string, InsightPerson>(
     people.map((person) => [person.id, { id: person.id, name: shortName(person.full_name), avatarUrl: person.avatar_url }]),
   );
 
   const monthKey = todayKey.slice(0, 7);
-  const [counts, monthCounts, { data: finishedEvents }, { data: joinedRows }] = await Promise.all([
-    getRankingCounts(supabase, community),
-    getRankingCounts(supabase, community, monthKey),
-    supabase.from("events").select("id").eq("community", community).eq("status", "finished"),
-    supabase.from("profiles").select("id, created_at").eq("status", "approved").contains("communities", [community]),
-  ]);
-  const eventIds = (finishedEvents ?? []).map((event) => event.id);
-
-  type MatchRow = { winning_profile_ids: string[] | null; losing_profile_ids: string[] | null; loser_team_id: string | null };
-  const matchRows: MatchRow[] = (
-    await fetchAllIn(eventIds, (ids, from, to) =>
-      supabase.from("match_wins").select("winning_profile_ids, losing_profile_ids, loser_team_id").in("event_id", ids).order("id").range(from, to))
-  ).data ?? [];
+  const { counts, monthCounts, eventIds, joinedRows, matchRows } = await sharedRead(
+    `home-stats:${community}:${monthKey}`,
+    60_000,
+    () => loadStatsSource(supabase, community, monthKey, fresh),
+    { fresh, complete: (source) => source.counts.attendance.size > 0 && source.matchRows.length > 0 && Boolean(source.joinedRows?.length) },
+  );
 
   // Quem se enfrentou / jogou junto: só partidas com os dois lados registrados.
   const rivals = new Map<string, number>();

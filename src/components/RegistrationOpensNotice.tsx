@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AlarmClock } from "lucide-react";
+import { scheduleOpeningRefresh } from "@/lib/openingRefresh";
 
 /**
  * Mostra só o horário em que as inscrições abrem (sem contagem regressiva).
@@ -12,12 +13,8 @@ export function RegistrationOpensNotice({ opensAt, label }: { opensAt: string; l
   const router = useRouter();
 
   useEffect(() => {
-    const wait = new Date(opensAt).getTime() - Date.now();
-    if (wait <= 0) return;
-    // setTimeout não aceita atrasos acima de ~24 dias; nesse caso a tela só se atualiza quando for aberta de novo.
-    if (wait > 2_000_000_000) return;
-    const timer = window.setTimeout(() => router.refresh(), wait + 500);
-    return () => window.clearTimeout(timer);
+    if (new Date(opensAt).getTime() <= Date.now()) return;
+    return scheduleOpeningRefresh(opensAt, () => router.refresh());
   }, [opensAt, router]);
 
   return (

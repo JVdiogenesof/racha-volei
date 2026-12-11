@@ -1,5 +1,5 @@
 import { CoinRachaOptions } from "@/components/CoinRachaOptions";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Fragment } from "react";
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
-import { getConfirmedHighlights } from "@/lib/highlights";
+import { sharedConfirmedHighlights } from "@/lib/sharedRanking";
 import { Avatar } from "@/components/Avatar";
 import { ActionForm } from "@/components/ActionForm";
 import { RemoveAttendanceButton } from "@/components/RemoveAttendanceButton";
@@ -107,17 +107,17 @@ export default async function ConfirmarPresencaPage({
       profile.is_organizer
         ? Promise.all([getAllRatings(supabase), getRatingWeights(supabase)])
         : Promise.resolve(null),
-      getConfirmedHighlights(supabase, id),
+      sharedConfirmedHighlights(supabase, id, profile.is_organizer),
       profile.is_organizer
         ? supabase.from("payments").select("profile_id, paid, payment_source").eq("event_id", id)
         : Promise.resolve({ data: null }),
       supabase.from("event_setter_overrides").select("profile_id, is_setter").eq("event_id", id),
       supabase.from("event_locked_players").select("profile_id, note, batch, profiles!event_locked_players_profile_id_fkey(full_name, avatar_url)").eq("event_id", id).order("locked_at", { ascending: true }),
       profile.is_organizer
-        ? supabase.from("pre_tournament_eligibility_exceptions").select("profile_id, reason, profiles(full_name)").eq("event_id", id)
+        ? supabase.from("pre_tournament_eligibility_exceptions").select("profile_id, reason, profiles!pre_tournament_eligibility_exceptions_profile_id_fkey(full_name)").eq("event_id", id)
         : Promise.resolve({ data: null }),
       profile.is_organizer
-        ? supabase.from("tournament_reserved_players").select("profile_id, profiles(full_name)").eq("community", selectedCommunity)
+        ? supabase.from("tournament_reserved_players").select("profile_id, profiles!tournament_reserved_players_profile_id_profiles_id_fk(full_name)").eq("community", selectedCommunity)
         : Promise.resolve({ data: null }),
     ]);
 
@@ -157,7 +157,7 @@ export default async function ConfirmarPresencaPage({
   const [{ data: myPayment }, { data: refundRequests }, { data: expiredPixAttempts }, { data: myExemption }, { data: myOpenReservation }, { data: myPaidIntent }] = await Promise.all([
     supabase.from("payments").select("paid, payment_source, paid_at, amount").eq("event_id", id).eq("profile_id", profile.id).maybeSingle(),
     profile.is_organizer
-      ? supabase.from("event_payment_intents").select("id, amount, profile_id, profiles(full_name)").eq("event_id", id).eq("status", "refund_requested").order("cancelled_at", { ascending: true })
+      ? supabase.from("event_payment_intents").select("id, amount, profile_id, profiles!event_payment_intents_profile_id_fkey(full_name)").eq("event_id", id).eq("status", "refund_requested").order("cancelled_at", { ascending: true })
       : Promise.resolve({ data: null }),
     // Pix que venceu sem confirmar sozinho -- às vezes a pessoa pagou mesmo
     // assim (direto na chave fixa, sem o código copia e cola daquela cobrança
@@ -166,7 +166,7 @@ export default async function ConfirmarPresencaPage({
     profile.is_organizer
       ? supabase
           .from("event_payment_intents")
-          .select("id, amount, profile_id, created_at, profiles(full_name, avatar_url)")
+          .select("id, amount, profile_id, created_at, profiles!event_payment_intents_profile_id_fkey(full_name, avatar_url)")
           .eq("event_id", id)
           .eq("status", "expired")
           .order("created_at", { ascending: false })

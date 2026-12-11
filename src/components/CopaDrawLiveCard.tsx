@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, Radio, Sparkles } from "lucide-react";
 
 /** Destaque no topo da tela de início durante a live do sorteio dos times da Copa. */

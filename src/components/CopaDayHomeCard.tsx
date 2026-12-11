@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, ClipboardCheck, ListOrdered, Trophy, Users } from "lucide-react";
 import { ARRIVAL_TONE, MATCH_ARRIVAL_LABEL, matchArrival, teamArrival } from "@/lib/copaChamada";
 import { teamIdentity } from "@/lib/copaDraw";

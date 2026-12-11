@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, BadgeCheck, CalendarDays, Crown, MapPin, Medal, Trophy } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import type { PodiumTeam, PreTorneioResult } from "@/lib/preTorneioHistory";

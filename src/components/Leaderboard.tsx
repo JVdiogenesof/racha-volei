@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Fragment, useState, type ReactNode } from "react";
 import { BarChart3, ChevronDown, ChevronUp, CheckCircle2, Crown, Minus, TrendingDown, TrendingUp, Trophy, Volleyball } from "lucide-react";
 import { Avatar } from "./Avatar";

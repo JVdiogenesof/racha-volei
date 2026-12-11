@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ShieldCheck, UserPlus, Phone, AlertTriangle, ChevronDown } from "lucide-react";
 
 export function OrganizerPanel({

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getActiveCommunity } from "@/lib/community";
 import { getSeasonRanking } from "@/lib/seasonRanking";
@@ -11,7 +12,9 @@ export type SurveyResponse = { items: SurveyItem[]; answers: Record<string, Surv
 
 export type SurveySettings = { active: boolean; test_only: boolean; tester_ids: string[] };
 
-export async function getSurveySettings(supabase: SupabaseClient) {
+export const getSurveySettings = cache(loadSurveySettings);
+
+async function loadSurveySettings(supabase: SupabaseClient) {
   const { data } = await supabase.from("team_survey_settings").select("active, test_only, tester_ids").maybeSingle();
   return (data as SurveySettings | null) ?? null;
 }

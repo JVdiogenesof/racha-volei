@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Expand, Eye, Loader2, Minimize, Pause, Play, RotateCcw, SkipForward, Users, Wand2 } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";

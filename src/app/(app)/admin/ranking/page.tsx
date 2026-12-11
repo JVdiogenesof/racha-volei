@@ -1,5 +1,5 @@
 import { ChevronRight, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { getRankingCounts } from "@/lib/rankings";

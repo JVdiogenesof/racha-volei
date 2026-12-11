@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePathname } from "next/navigation";
 import { Medal, Trophy } from "lucide-react";
 import { COPA_ENABLED } from "@/lib/copaFlag";

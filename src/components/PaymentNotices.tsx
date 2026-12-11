@@ -1,5 +1,5 @@
 import { countHeldFreeRachas, getCoinBalance, getCoinSettings } from "@/lib/coins";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { CircleDollarSign, Clock3 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Community } from "@/lib/community";

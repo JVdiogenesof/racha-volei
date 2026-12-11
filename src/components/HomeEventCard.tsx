@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, CalendarDays, MapPin, Target } from "lucide-react";
 import { EventLogo } from "@/components/EventLogo";
 import { eventTheme, themedCardStyle } from "@/lib/eventStyle";

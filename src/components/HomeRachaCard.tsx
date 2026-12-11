@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { CheckCircle2, ChevronRight, Clock, MapPin, Star, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
 import { InterestButton } from "./InterestButton";
 import { ConfirmedCounter } from "./ConfirmedCounter";

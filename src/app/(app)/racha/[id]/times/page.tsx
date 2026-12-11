@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, Trophy } from "lucide-react";
 import { loadEventTeams } from "@/lib/eventTeams";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";

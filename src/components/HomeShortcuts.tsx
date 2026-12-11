@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Check, Gauge, ShoppingBag, Target } from "lucide-react";
 import { COIN_PATH } from "@/lib/coins";
 

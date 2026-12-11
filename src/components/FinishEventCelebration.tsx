@@ -2,7 +2,7 @@
 
 import { actionErrorMessage } from "@/lib/userError";
 
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { BarChart3, Check, Crown, Loader2, Sparkles, StopCircle, Trophy, Users } from "lucide-react";

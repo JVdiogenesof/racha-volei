@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { Bell, CalendarCheck, Users2, Trophy, Rocket, Megaphone, X } from "lucide-react";
 import type { NotificationItem, NotificationType } from "@/lib/notifications";
 

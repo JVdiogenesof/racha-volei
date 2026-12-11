@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowRight, Frame, ImageIcon, Sparkles } from "lucide-react";
 import { AvatarUploader } from "./AvatarUploader";
 import { ProfileHero } from "./ProfileHero";

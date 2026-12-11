@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowLeft, ArrowRight, Check, CircleHelp, Loader2, PartyPopper } from "lucide-react";
 import { saveSurveyAnswer } from "@/app/(app)/pesquisa/actions";
 import type { SurveyAnswer, SurveyItem, SurveySide, TeamRating } from "@/lib/teamSurvey";

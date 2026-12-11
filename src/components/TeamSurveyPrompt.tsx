@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Scale } from "lucide-react";
 import { SURVEY_MATCHES, SURVEY_SNOOZE_COOKIE, SURVEY_SNOOZE_SECONDS, SURVEY_TEAMS } from "@/lib/teamSurvey";

@@ -1,5 +1,5 @@
 import type { Viewport } from "next";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { LoginBackdrop } from "@/components/LoginBackdrop";
 import { ApresentacaoLogin } from "@/components/ApresentacaoLogin";

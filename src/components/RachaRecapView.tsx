@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/AppLink";
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, Crown, Medal, Share2, Swords, Trophy, Users } from "lucide-react";
 import type { RachaRecap, RecapMatch, RecapMove, RecapTeam } from "@/lib/rachaRecap";
 import { teamBrandFor } from "@/lib/teamLogos";
