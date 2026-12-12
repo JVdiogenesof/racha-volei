@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "./community";
-import { getPresentProfileIdsByEvent } from "./presence";
+import { getPresentProfileIdsByEvent, getProfileIdsByTeam } from "./presence";
 import { INDEX_BASE_PERCENTAGE, INDEX_CONFIDENCE_MATCHES } from "./rankings";
 import { countsTowardIndexResults, usesNewRankingRules } from "./matchRankingEligibility";
 import { fetchAllIn } from "@/lib/fetchAll";
@@ -247,7 +247,7 @@ async function loadSeasonRanking(
   // matchRankingEligibility) -- os dois continuam contando presença normalmente.
   const matchRankedEventIds = new Set(fetchedEvents.filter(countsTowardIndexResults).map((event) => event.id));
   // Consultas independentes entre si (só dependem dos ids dos rachas): rodam juntas.
-  const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }, { data: adjustmentRows, error: adjustmentError }, { data: careerRows, error: careerError }] = await Promise.all([
+  const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }, { data: adjustmentRows, error: adjustmentError }, { data: careerRows, error: careerError }, teamsOfEvents] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, eventIds),
     fetchAllIn(eventIds, (ids, from, to) =>
       supabase
@@ -270,21 +270,17 @@ async function loadSeasonRanking(
       .in("metric", ["wins", "losses", "attendance"]),
     // Rachas jogados desde o começo do VPA (contados no banco).
     supabase.rpc("ranking_career_events", { p_community: community }),
+    // Quem jogou em cada time, junto com o resto (antes era mais uma ida ao banco depois).
+    getProfileIdsByTeam(supabase, eventIds),
   ]);
   if (matchError) throw new Error(matchError.message);
   if (scoreError) throw new Error(scoreError.message);
   if (careerError) throw new Error(careerError.message);
 
   const teamIds = [...new Set((matchRows ?? []).flatMap((match) => [match.team_id, match.loser_team_id].filter((id): id is string => Boolean(id))))];
-  const { data: memberRows, error: membersError } = await fetchAllIn(teamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
+  const membersError = await teamsOfEvents.fill(teamIds);
   if (membersError) throw new Error(membersError.message);
-
-  const profileIdsByTeam = new Map<string, string[]>();
-  for (const member of memberRows ?? []) {
-    const members = profileIdsByTeam.get(member.team_id) ?? [];
-    members.push(member.profile_id);
-    profileIdsByTeam.set(member.team_id, members);
-  }
+  const profileIdsByTeam = teamsOfEvents.byTeam;
 
   const scoreByMatchId = new Map<string, { margin: number; winnerPoints: number; loserPoints: number }>();
   for (const row of scoreRows ?? []) {

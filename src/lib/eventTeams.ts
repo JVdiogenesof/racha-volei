@@ -4,7 +4,7 @@ import { requireProfile } from "@/lib/auth";
 import { getActiveCommunity } from "@/lib/community";
 import { getRatingsFor, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
-import { withConfirmedSetterSpots } from "@/lib/eventSetters";
+import { mergeConfirmedSetterSpots } from "@/lib/eventSetters";
 import { computeStandings, generateRoundRobinPairs, roundRobinPairKey } from "@/lib/torneioStandings";
 import { teamDisplayName } from "@/lib/teamNames";
 
@@ -38,7 +38,15 @@ export async function loadEventTeams(eventId: string) {
   const supabase = await createClient();
   const community = await getActiveCommunity();
 
-  const [{ data: event }, { data: generation }, { data: confirmedAttendance }, { data: setterOverrideRows }] = await Promise.all([
+  type MemberRow = { id: string; team_id: string; profile_id: string; profiles: unknown };
+  type GenerationRow = {
+    id: string;
+    generated_at: string;
+    teams: { id: string; team_number: number; name: string; team_members: MemberRow[] }[];
+  };
+  // Tudo que só depende do racha vai junto: times e jogadores vêm dentro da
+  // geração mais recente (antes eram três idas ao banco, uma depois da outra).
+  const [{ data: event }, { data: generationRow }, { data: attendanceRows }, { data: setterOverrideRows }, { data: winRows }, { data: tournamentMatchRows }, weights] = await Promise.all([
     supabase
       .from("events")
       .select("id, date, num_teams, team_size, official_list_open, is_pre_torneio, is_mini_torneio, community, status, special_rank_bonus")
@@ -46,22 +54,37 @@ export async function loadEventTeams(eventId: string) {
       .maybeSingle(),
     supabase
       .from("team_generations")
-      .select("id, generated_at")
+      .select("id, generated_at, teams(id, team_number, name, team_members(id, team_id, profile_id, profiles(full_name, avatar_url, is_setter)))")
       .eq("event_id", eventId)
       .order("generated_at", { ascending: false })
       .limit(1)
-      .maybeSingle(),
+      .maybeSingle() as unknown as PromiseLike<{ data: GenerationRow | null }>,
     supabase
       .from("attendance")
-      .select("profile_id, status, profiles(full_name, avatar_url)")
+      .select("profile_id, status, uses_setter_spot, profiles(full_name, avatar_url)")
       .eq("event_id", eventId)
       .in("status", ["confirmed", "interested"]),
     supabase.from("event_setter_overrides").select("profile_id, is_setter").eq("event_id", eventId),
+    supabase
+      .from("match_wins")
+      .select("id, team_id, loser_team_id, recorded_at, winner_score, loser_score")
+      .eq("event_id", eventId)
+      .order("recorded_at", { ascending: false }),
+    supabase
+      .from("tournament_matches")
+      .select("id, stage, team_a_id, team_b_id, score_a, score_b")
+      .eq("event_id", eventId),
+    getRatingWeights(supabase),
   ]);
   if (!event) notFound();
   if (event.community !== community) notFound();
   const isTournament = Boolean(event.is_pre_torneio || event.is_mini_torneio);
-  const setterOverrides = await withConfirmedSetterSpots(supabase, eventId, new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])));
+  const confirmedAttendance = attendanceRows ?? [];
+  const setterOverrides = mergeConfirmedSetterSpots(
+    new Map((setterOverrideRows ?? []).map((row) => [row.profile_id, row.is_setter])),
+    (attendanceRows ?? []).filter((row) => row.status === "confirmed"),
+  );
+  const generation = generationRow ? { id: generationRow.id, generated_at: generationRow.generated_at } : null;
 
   let teams: EventTeam[] = [];
   let groupMatches: EventMatch[] = [];
@@ -69,27 +92,10 @@ export async function loadEventTeams(eventId: string) {
   let thirdPlaceMatch: EventMatch | null = null;
   let confrontations: Confrontation[] = [];
 
-  if (generation) {
-    const { data: teamRows } = await supabase
-      .from("teams")
-      .select("id, team_number, name")
-      .eq("generation_id", generation.id)
-      .order("team_number");
-
-    const { data: memberRows } = await supabase
-      .from("team_members")
-      .select("id, team_id, profile_id, profiles(full_name, avatar_url, is_setter)")
-      .in("team_id", (teamRows ?? []).map((team) => team.id));
-
-    const [{ selfByProfile, organizerByProfile }, weights, { data: winRows }] = await Promise.all([
-      getRatingsFor(supabase, (memberRows ?? []).map((member) => member.profile_id)),
-      getRatingWeights(supabase),
-      supabase
-        .from("match_wins")
-        .select("id, team_id, loser_team_id, recorded_at, winner_score, loser_score")
-        .eq("event_id", eventId)
-        .order("recorded_at", { ascending: false }),
-    ]);
+  if (generationRow) {
+    const teamRows = [...(generationRow.teams ?? [])].sort((a, b) => a.team_number - b.team_number);
+    const memberRows = teamRows.flatMap((team) => team.team_members ?? []);
+    const { selfByProfile, organizerByProfile } = await getRatingsFor(supabase, memberRows.map((member) => member.profile_id));
 
     const winsByTeam = new Map<string, number>();
     const lossesByTeam = new Map<string, number>();
@@ -137,10 +143,7 @@ export async function loadEventTeams(eventId: string) {
     });
 
     if (isTournament) {
-      const { data: matchRows } = await supabase
-        .from("tournament_matches")
-        .select("id, stage, team_a_id, team_b_id, score_a, score_b")
-        .eq("event_id", eventId);
+      const matchRows = tournamentMatchRows;
 
       const toMatch = (match: NonNullable<typeof matchRows>[number]): EventMatch => ({
         id: match.id,

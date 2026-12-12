@@ -223,6 +223,60 @@ a[href]:active svg,
   transition: transform 0.07s ease-out;
 }
 
+/* Barra de baixo: tudo só com transform/opacity (roda na placa de vídeo, sem
+   recalcular a tela). O destaque desliza com um leve passar do ponto e, no
+   meio do caminho, estica um pouco, como uma gota; o ícone da aba nova sobe
+   de leve. Enquanto a tela tocada carrega, um brilho passa pelo destaque. */
+.tab-indicator {
+  transition: transform 0.38s cubic-bezier(0.3, 1.32, 0.5, 1), opacity 0.2s ease;
+  will-change: transform;
+}
+
+.tab-indicator-blob {
+  transform-origin: center;
+}
+
+.tab-indicator-blob.is-moving {
+  animation: tab-blob-stretch 0.38s cubic-bezier(0.3, 1, 0.5, 1);
+}
+
+@keyframes tab-blob-stretch {
+  0% { transform: scale(1, 1); }
+  35% { transform: scale(1.18, 0.9); }
+  70% { transform: scale(0.97, 1.03); }
+  100% { transform: scale(1, 1); }
+}
+
+.tab-indicator-blob.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.28) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: tab-loading-sweep 0.9s ease-in-out 0.15s infinite;
+}
+
+@keyframes tab-loading-sweep {
+  to { transform: translateX(100%); }
+}
+
+.tab-icon {
+  transition: transform 0.34s cubic-bezier(0.3, 1.5, 0.5, 1), color 0.15s ease;
+}
+
+.tab-icon.is-active {
+  transform: translateY(-1px) scale(1.12);
+}
+
+.tab-label {
+  transition: opacity 0.15s ease, transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.tab-label.is-active {
+  transform: translateY(0.5px);
+}
+
 /* A ilha inferior mantém o item ativo elevado e iluminado para orientar a
    navegação sem aumentar sua altura no celular. */
 .nav-island {
@@ -570,6 +624,11 @@ form[aria-busy="true"] button[type="submit"]::after {
   }
 
   .tab-press,
+  .tab-indicator,
+  .tab-icon,
+  .tab-label,
+  .tab-indicator-blob.is-moving,
+  .tab-indicator-blob.is-loading::after,
   .nav-island-badge,
   .podium-avatar .avatar-photo,
   .empty-state-icon,
@@ -1417,4 +1476,12 @@ form[aria-busy="true"] button[type="submit"]::after {
   .plt * { animation: none !important; }
   .plt-paid { opacity: 1; }
   .plt-xp { width: 83%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-indicator,
+  .tab-icon,
+  .tab-label {
+    transition: none;
+  }
 }

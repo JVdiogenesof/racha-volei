@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "./community";
-import { getPresentProfileIdsByEvent } from "./presence";
+import { getPresentProfileIdsByEvent, getProfileIdsByTeam } from "./presence";
 import { countsTowardMatchRanking } from "./matchRankingEligibility";
 import { fetchAllIn } from "@/lib/fetchAll";
 
@@ -123,7 +123,7 @@ export async function getPersonalEvolution(
     (attendanceRows ?? []).map((row) => [row.event_id, row.status as Exclude<EvolutionStatus, "participated">]),
   );
 
-  const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }] = await Promise.all([
+  const [presentByEvent, { data: matchRows, error: matchError }, { data: scoreRows, error: scoreError }, teamsOfEvents] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, finishedEventIds),
     fetchAllIn(eventIds, (ids, from, to) =>
       supabase
@@ -134,6 +134,7 @@ export async function getPersonalEvolution(
         .range(from, to)),
     fetchAllIn(eventIds, (ids, from, to) =>
       supabase.from("tournament_matches").select("id, score_a, score_b").in("event_id", ids).not("score_a", "is", null).not("score_b", "is", null).order("id").range(from, to)),
+    getProfileIdsByTeam(supabase, eventIds),
   ]);
   if (matchError) throw new Error(matchError.message);
   if (scoreError) throw new Error(scoreError.message);
@@ -149,15 +150,9 @@ export async function getPersonalEvolution(
       ),
     ),
   ];
-  const { data: memberRows, error: memberError } = await fetchAllIn(allTeamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
+  const memberError = await teamsOfEvents.fill(allTeamIds);
   if (memberError) throw new Error(memberError.message);
-
-  const profileIdsByTeam = new Map<string, string[]>();
-  for (const member of memberRows ?? []) {
-    const ids = profileIdsByTeam.get(member.team_id) ?? [];
-    ids.push(member.profile_id);
-    profileIdsByTeam.set(member.team_id, ids);
-  }
+  const profileIdsByTeam = teamsOfEvents.byTeam;
 
   const resultsByEvent = new Map<string, ResultStats>();
   const teammateCounts = new Map<string, ConnectionCounter>();

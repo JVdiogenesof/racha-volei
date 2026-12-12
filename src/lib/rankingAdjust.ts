@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getPresentProfileIdsByEvent } from "./presence";
+import { getPresentProfileIdsByEvent, getProfileIdsByTeam } from "./presence";
 import type { Community } from "./community";
 import { countsTowardIndexResults } from "./matchRankingEligibility";
 import { fetchAllIn } from "@/lib/fetchAll";
@@ -42,7 +42,7 @@ export async function getProfileRankingSheet(
   if (!events.length) return [];
   const eventIds = events.map((event) => event.id);
 
-  const [presentByEvent, { data: matchRows, error: matchError }, { data: adjustmentRows, error: adjustmentError }] =
+  const [presentByEvent, { data: matchRows, error: matchError }, { data: adjustmentRows, error: adjustmentError }, teamsOfEvents] =
     await Promise.all([
       getPresentProfileIdsByEvent(supabase, eventIds),
       fetchAllIn(eventIds, (ids, from, to) =>
@@ -53,19 +53,15 @@ export async function getProfileRankingSheet(
         .eq("community", community)
         .eq("profile_id", profileId)
         .in("event_id", eventIds),
+      getProfileIdsByTeam(supabase, eventIds),
     ]);
   if (matchError) throw new Error(matchError.message);
   if (adjustmentError) throw new Error(adjustmentError.message);
 
   const teamIds = [...new Set((matchRows ?? []).flatMap((match) => [match.team_id, match.loser_team_id].filter((id): id is string => Boolean(id))))];
-  const { data: memberRows, error: memberError } = await fetchAllIn(teamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
+  const memberError = await teamsOfEvents.fill(teamIds);
   if (memberError) throw new Error(memberError.message);
-  const membersByTeam = new Map<string, string[]>();
-  for (const member of memberRows ?? []) {
-    const list = membersByTeam.get(member.team_id) ?? [];
-    list.push(member.profile_id);
-    membersByTeam.set(member.team_id, list);
-  }
+  const membersByTeam = teamsOfEvents.byTeam;
 
   const matchRankedEventIds = new Set(events.filter(countsTowardIndexResults).map((event) => event.id));
 

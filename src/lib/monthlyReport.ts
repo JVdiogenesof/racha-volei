@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "@/lib/community";
-import { getPresentProfileIdsByEvent } from "@/lib/presence";
+import { getPresentProfileIdsByEvent, getProfileIdsByTeam } from "@/lib/presence";
 import { countsTowardMatchRanking } from "@/lib/matchRankingEligibility";
 import { fetchAllIn } from "@/lib/fetchAll";
 
@@ -112,7 +112,7 @@ export async function getMonthlyReport(
   };
   if (!finishedEventIds.length) return emptyReport;
 
-  const [presentByEvent, { data: matchRows, error: matchError }, { data: setterOverrideRows, error: setterOverrideError }] = await Promise.all([
+  const [presentByEvent, { data: matchRows, error: matchError }, { data: setterOverrideRows, error: setterOverrideError }, teamsOfEvents] = await Promise.all([
     getPresentProfileIdsByEvent(supabase, finishedEventIds),
     fetchAllIn(finishedEventIds, (ids, from, to) =>
       supabase.from("match_wins").select("event_id, team_id, loser_team_id, winning_profile_ids, losing_profile_ids").in("event_id", ids).order("id").range(from, to)),
@@ -120,6 +120,7 @@ export async function getMonthlyReport(
       .from("event_setter_overrides")
       .select("event_id, profile_id, is_setter")
       .in("event_id", finishedEventIds),
+    getProfileIdsByTeam(supabase, finishedEventIds),
   ]);
   if (matchError) throw new Error(matchError.message);
   if (setterOverrideError) throw new Error(setterOverrideError.message);
@@ -129,15 +130,9 @@ export async function getMonthlyReport(
       (matchRows ?? []).flatMap((row) => [row.team_id, row.loser_team_id].filter((id): id is string => Boolean(id))),
     ),
   ];
-  const { data: memberRows, error: memberError } = await fetchAllIn(allTeamIds, (ids, from, to) => supabase.from("team_members").select("team_id, profile_id").in("team_id", ids).order("id").range(from, to));
+  const memberError = await teamsOfEvents.fill(allTeamIds);
   if (memberError) throw new Error(memberError.message);
-
-  const profileIdsByTeam = new Map<string, string[]>();
-  for (const member of memberRows ?? []) {
-    const ids = profileIdsByTeam.get(member.team_id) ?? [];
-    ids.push(member.profile_id);
-    profileIdsByTeam.set(member.team_id, ids);
-  }
+  const profileIdsByTeam = teamsOfEvents.byTeam;
 
   type MutableStats = Omit<MonthlyReportPlayer, "fullName" | "avatarUrl" | "isSetter" | "setterAppearances" | "percentage"> & {
     percentage: number | null;

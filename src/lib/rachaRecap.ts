@@ -63,38 +63,45 @@ export type RachaRecap = {
 type ProfileRow = { full_name: string; avatar_url: string | null; avatar_frame: string | null } | null;
 
 export async function getRachaRecap(supabase: SupabaseClient, eventId: string): Promise<RachaRecap | null> {
-  const [{ data: event }, { data: generation }, { data: setterRows }] = await Promise.all([
+  type MemberRow = { team_id: string; profile_id: string; profiles: unknown };
+  type GenerationRow = { id: string; teams: { id: string; team_number: number; name: string; team_members: MemberRow[] }[] };
+  type TournamentRow = { id: string; stage: string; team_a_id: string; team_b_id: string; score_a: number | null; score_b: number | null; played_at: string | null };
+  type WinRow = { id: string; team_id: string; loser_team_id: string | null; winner_score: number | null; loser_score: number | null; recorded_at: string };
+  // Tudo que só depende do racha vai junto: times e jogadores dentro da geração,
+  // jogos dos dois formatos e o último racha encerrado (para as setas do Índice).
+  const [{ data: event }, { data: generation }, { data: setterRows }, { data: allTournamentRows }, { data: allWinRows }, latestFinishedId] = await Promise.all([
     supabase
       .from("events")
       .select("id, date, time, location, status, community, is_pre_torneio, is_mini_torneio, mvp_profile_id, mvp_profile_id_2")
       .eq("id", eventId)
       .maybeSingle(),
-    supabase.from("team_generations").select("id").eq("event_id", eventId).order("generated_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase
+      .from("team_generations")
+      .select("id, teams(id, team_number, name, team_members(team_id, profile_id, profiles(full_name, avatar_url, avatar_frame)))")
+      .eq("event_id", eventId)
+      .order("generated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle() as unknown as PromiseLike<{ data: GenerationRow | null }>,
     supabase.from("attendance").select("profile_id").eq("event_id", eventId).eq("uses_setter_spot", true),
+    supabase.from("tournament_matches").select("id, stage, team_a_id, team_b_id, score_a, score_b, played_at").eq("event_id", eventId) as unknown as PromiseLike<{ data: TournamentRow[] | null }>,
+    supabase.from("match_wins").select("id, team_id, loser_team_id, winner_score, loser_score, recorded_at").eq("event_id", eventId).order("recorded_at") as unknown as PromiseLike<{ data: WinRow[] | null }>,
+    latestFinishedEventId(supabase, eventId),
   ]);
   if (!event) return null;
   const isTournament = Boolean(event.is_pre_torneio || event.is_mini_torneio);
   const setters = new Set((setterRows ?? []).map((row) => row.profile_id as string));
 
-  const { data: teamRows } = generation
-    ? await supabase.from("teams").select("id, team_number, name").eq("generation_id", generation.id).order("team_number")
-    : { data: [] as { id: string; team_number: number; name: string }[] };
-  const teamIds = (teamRows ?? []).map((team) => team.id);
+  const teamRows = [...(generation?.teams ?? [])].sort((a, b) => a.team_number - b.team_number);
+  const memberRows = teamRows.flatMap((team) => team.team_members ?? []);
+  const tournamentRows = isTournament ? allTournamentRows ?? [] : [];
+  const winRows = !isTournament ? allWinRows ?? [] : [];
 
   const mvpIds = [event.mvp_profile_id, event.mvp_profile_id_2].filter((id): id is string => Boolean(id));
-  const [{ data: memberRows }, { data: tournamentRows }, { data: winRows }, { data: mvpRows }] = await Promise.all([
-    teamIds.length
-      ? supabase.from("team_members").select("team_id, profile_id, profiles(full_name, avatar_url, avatar_frame)").in("team_id", teamIds)
-      : Promise.resolve({ data: [] as { team_id: string; profile_id: string; profiles: unknown }[] }),
-    isTournament
-      ? supabase.from("tournament_matches").select("id, stage, team_a_id, team_b_id, score_a, score_b, played_at").eq("event_id", eventId)
-      : Promise.resolve({ data: [] as { id: string; stage: string; team_a_id: string; team_b_id: string; score_a: number | null; score_b: number | null; played_at: string | null }[] }),
-    !isTournament
-      ? supabase.from("match_wins").select("id, team_id, loser_team_id, winner_score, loser_score, recorded_at").eq("event_id", eventId).order("recorded_at")
-      : Promise.resolve({ data: [] as { id: string; team_id: string; loser_team_id: string | null; winner_score: number | null; loser_score: number | null; recorded_at: string }[] }),
+  const [{ data: mvpRows }, moves] = await Promise.all([
     mvpIds.length
       ? supabase.from("profiles").select("id, full_name, avatar_url, avatar_frame").in("id", mvpIds)
       : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_url: string | null; avatar_frame: string | null }[] }),
+    event.status === "finished" && latestFinishedId === event.id ? getIndexMoves(supabase, event.community as Community) : Promise.resolve(null),
   ]);
 
   const teams: RecapTeam[] = (teamRows ?? []).map((team) => ({
@@ -210,8 +217,6 @@ export async function getRachaRecap(supabase: SupabaseClient, eventId: string): 
     .filter((row): row is NonNullable<typeof row> => Boolean(row))
     .map((row) => ({ profileId: row.id, fullName: row.full_name, avatarUrl: row.avatar_url, avatarFrame: row.avatar_frame, isSetter: setters.has(row.id) }));
 
-  const moves = event.status === "finished" ? await getIndexMoves(supabase, event.community as Community, event.id) : null;
-
   return {
     event: {
       id: event.id,
@@ -236,18 +241,23 @@ export async function getRachaRecap(supabase: SupabaseClient, eventId: string): 
 }
 
 /** Quem mais subiu e caiu no Índice, só se este é o racha encerrado mais recente (é o que as setas do ranking medem). */
-async function getIndexMoves(supabase: SupabaseClient, community: Community, eventId: string) {
+async function latestFinishedEventId(supabase: SupabaseClient, eventId: string) {
+  // A comunidade vem do próprio racha (lida junto, sem esperar a leitura dele).
+  const { data: own } = await supabase.from("events").select("community").eq("id", eventId).maybeSingle();
+  if (!own) return null;
   const { data: latest } = await supabase
     .from("events")
     .select("id")
-    .eq("community", community)
+    .eq("community", own.community)
     .eq("status", "finished")
     .order("date", { ascending: false })
     .order("time", { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle();
-  if (latest?.id !== eventId) return null;
+  return (latest?.id as string | undefined) ?? null;
+}
 
+async function getIndexMoves(supabase: SupabaseClient, community: Community) {
   const [season, { data: profiles }] = await Promise.all([
     getSeasonRanking(supabase, community),
     supabase.from("profiles").select("id, full_name, avatar_url, avatar_frame").eq("status", "approved").contains("communities", [community]),

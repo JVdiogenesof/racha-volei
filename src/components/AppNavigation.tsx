@@ -149,6 +149,11 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   const routeIndex = moreActive ? MAIN.length : MAIN.findIndex((item) => isActive(pathname, item.href));
   const pendingIndex = pendingHref ? MAIN.findIndex((item) => item.href === pendingHref) : -1;
   const activeIndex = sheet ? MAIN.length : pendingIndex >= 0 ? pendingIndex : routeIndex;
+  // Tocou numa aba e a tela nova ainda não chegou: o destaque mostra que está carregando.
+  const loading = !sheet && pendingIndex >= 0 && pendingIndex !== routeIndex;
+  // Conta cada mudança de aba para reiniciar a animação de "esticar" do destaque.
+  const [shown, setShown] = useState({ index: activeIndex, moves: 0 });
+  if (shown.index !== activeIndex) setShown({ index: activeIndex, moves: shown.moves + 1 });
 
   // Vibração curtinha onde o aparelho permite (o iPhone não deixa sites vibrarem).
   const buzz = () => navigator.vibrate?.(8);
@@ -156,8 +161,8 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   // O toque tem um efeito só (.tab-press, no CSS): o conteúdo afunda de leve e volta.
   const tabClass = "tab-item relative z-10 flex min-w-0 touch-manipulation select-none flex-col items-center justify-center rounded-full py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-white/70";
   const pressClass = "tab-press flex flex-col items-center gap-0.5";
-  const iconClass = (active: boolean) => `relative flex items-center justify-center transition-colors duration-150 ${active ? "text-white" : "text-white/70"}`;
-  const labelClass = (active: boolean) => `text-[10px] font-bold leading-none transition-colors duration-150 ${active ? "text-white" : "text-white/60"}`;
+  const iconClass = (active: boolean) => `tab-icon relative flex items-center justify-center ${active ? "is-active text-white" : "text-white/70"}`;
+  const labelClass = (active: boolean) => `tab-label text-[10px] font-bold leading-none ${active ? "is-active text-white" : "text-white/60"}`;
 
   return (
     <div className="lg:hidden">
@@ -187,9 +192,14 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
           {/* Destaque que desliza até a aba tocada */}
           <span
             aria-hidden
-            className={`absolute inset-y-0 left-0 w-1/5 rounded-full bg-gradient-to-br from-purple-500 to-violet-600 shadow-lg shadow-purple-900/50 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${activeIndex < 0 ? "opacity-0" : "opacity-100"}`}
+            className={`tab-indicator absolute inset-y-0 left-0 w-1/5 ${activeIndex < 0 ? "opacity-0" : "opacity-100"}`}
             style={{ transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }}
-          />
+          >
+            <span
+              key={shown.moves}
+              className={`tab-indicator-blob absolute inset-0 overflow-hidden rounded-full bg-gradient-to-br from-purple-500 to-violet-600 shadow-lg shadow-purple-900/50 ${shown.moves ? "is-moving" : ""} ${loading ? "is-loading" : ""}`}
+            />
+          </span>
           {MAIN.map((item, index) => {
             const active = index === activeIndex;
             return (
