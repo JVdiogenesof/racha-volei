@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+
+// A biblioteca do banco é grande (~70 KB) e o contador só precisa dela para
+// conferir os números: baixa depois que a tela já apareceu, não antes.
+let clientPromise: Promise<ReturnType<typeof import("@/lib/supabase/client").createClient>> | null = null;
+function liveClient() {
+  clientPromise ??= import("@/lib/supabase/client").then(({ createClient }) => createClient());
+  // Se o download falhar (sinal ruim), a próxima conferência tenta de novo.
+  clientPromise.catch(() => { clientPromise = null; });
+  return clientPromise;
+}
 
 export type LiveSpots = {
   confirmed: number;
@@ -37,7 +46,7 @@ async function load(eventId: string, entry: Entry) {
   if (entry.loading) return;
   entry.loading = true;
   try {
-    const { data, error } = await createClient().rpc("event_spot_counts", { p_event_id: eventId });
+    const { data, error } = await (await liveClient()).rpc("event_spot_counts", { p_event_id: eventId });
     const row = Array.isArray(data) ? data[0] : data;
     if (error || !row) return;
     const previous = entry.data;

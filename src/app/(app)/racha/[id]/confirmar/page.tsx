@@ -123,7 +123,9 @@ export default async function ConfirmarPresencaPage({
   // A lista completa já foi lida acima: a situação da pessoa sai dela.
   const myAttendance = (attendanceList ?? []).find((row) => row.profile_id === profile.id) ?? null;
 
-  const [{ data: pendingSpotOffer }, { data: hasActiveSpotOffer }, lote2HeldByEvent] = await Promise.all([
+  // Daqui pra baixo tudo depende só do racha lido acima: vai ao banco de uma vez
+  // só, em vez de um grupo esperando o outro.
+  const spotsRead = Promise.all([
     supabase
       .from("spot_offers")
       .select("profile_id, expires_at, profiles(full_name)")
@@ -139,10 +141,9 @@ export default async function ConfirmarPresencaPage({
     // Sem lotes não há o que segurar (withLote2Held ignora o número).
     getLote2HeldByEvent(supabase, event?.first_batch_spots != null ? [id] : []),
   ]);
-  const myPendingOffer = pendingSpotOffer?.profile_id === profile.id ? pendingSpotOffer : null;
 
-  const [{ data: approvedProfiles }, { data: reserveEntries }, { data: guestProfiles }] = profile.is_organizer
-    ? await Promise.all([
+  const organizerRead = profile.is_organizer
+    ? Promise.all([
         supabase.from("profiles").select("id, full_name").eq("status", "approved").contains("communities", [selectedCommunity]).order("full_name"),
         supabase.from("reserve_list").select("id, full_name").contains("communities", [selectedCommunity]).order("full_name"),
         supabase
@@ -152,12 +153,9 @@ export default async function ConfirmarPresencaPage({
           .eq("guest_for_event_id", id)
           .order("full_name"),
       ])
-    : [{ data: null }, { data: null }, { data: null }];
+    : Promise.resolve([{ data: null }, { data: null }, { data: null }] as const);
 
-  if (!event) notFound();
-  if (event.community !== selectedCommunity) notFound();
-
-  const [{ data: myPayment }, { data: refundRequests }, { data: expiredPixAttempts }, { data: myExemption }, { data: myOpenReservation }, { data: myPaidIntent }] = await Promise.all([
+  const paymentsRead = Promise.all([
     supabase.from("payments").select("paid, payment_source, paid_at, amount").eq("event_id", id).eq("profile_id", profile.id).maybeSingle(),
     profile.is_organizer
       ? supabase.from("event_payment_intents").select("id, amount, profile_id, profiles!event_payment_intents_profile_id_fkey(full_name)").eq("event_id", id).eq("status", "refund_requested").order("cancelled_at", { ascending: true })
@@ -197,6 +195,29 @@ export default async function ConfirmarPresencaPage({
       .limit(1)
       .maybeSingle(),
   ]);
+
+  const eventIsOpen = Boolean(event?.official_list_open);
+  const lateRead = Promise.all([
+    eventIsOpen ? getRachaLevel(supabase, id) : Promise.resolve(null),
+    profile.is_organizer && event?.status === "in_progress" ? getEventSummary(supabase, id) : Promise.resolve(null),
+    COPA_ENABLED ? supabase.from("cup_qualifiers").select("cups(name)").eq("event_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    COPA_ENABLED ? supabase.from("cups").select("name").eq("final_event_id", id).limit(1).maybeSingle() : Promise.resolve({ data: null }),
+    // Racha especial encerrado: mostra quem ficou com o bônus (o banco calcula pelos jogos).
+    event?.special_rank_bonus && event.status === "finished"
+      ? supabase.rpc("special_racha_winners", { p_event_id: id })
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const [
+    [{ data: pendingSpotOffer }, { data: hasActiveSpotOffer }, lote2HeldByEvent],
+    [{ data: approvedProfiles }, { data: reserveEntries }, { data: guestProfiles }],
+    [{ data: myPayment }, { data: refundRequests }, { data: expiredPixAttempts }, { data: myExemption }, { data: myOpenReservation }, { data: myPaidIntent }],
+    [rachaLevel, finishSummary, { data: cupQualifier }, { data: cupFinal }, { data: winnerRows }],
+  ] = await Promise.all([spotsRead, organizerRead, paymentsRead, lateRead]);
+  const myPendingOffer = pendingSpotOffer?.profile_id === profile.id ? pendingSpotOffer : null;
+
+  if (!event) notFound();
+  if (event.community !== selectedCommunity) notFound();
   const hasOpenReservation = Boolean(myOpenReservation);
   const isPaymentExempt = Boolean(myExemption);
 
@@ -331,21 +352,11 @@ export default async function ConfirmarPresencaPage({
     pendingExpiredPix.length ? `${pendingExpiredPix.length} Pix para conferir` : null,
   ].filter(Boolean).join(" · ");
   const myPosition = confirmados.findIndex((item) => item.profile_id === profile.id) + 1;
-  const [rachaLevel, finishSummary, { data: cupQualifier }, { data: cupFinal }] = await Promise.all([
-    listOpen ? getRachaLevel(supabase, id) : Promise.resolve(null),
-    profile.is_organizer && isInProgress ? getEventSummary(supabase, id) : Promise.resolve(null),
-    COPA_ENABLED ? supabase.from("cup_qualifiers").select("cups(name)").eq("event_id", id).maybeSingle() : Promise.resolve({ data: null }),
-    COPA_ENABLED ? supabase.from("cups").select("name").eq("final_event_id", id).limit(1).maybeSingle() : Promise.resolve({ data: null }),
-  ]);
   const cupQualifierName = (cupQualifier?.cups as unknown as { name: string } | null)?.name ?? null;
   const finishLeaders = finishSummary?.bestWinCount
     ? finishSummary.players.filter((player) => player.wins === finishSummary.bestWinCount).map((player) => player.fullName)
     : [];
 
-  // Racha especial encerrado: mostra quem ficou com o bônus (o banco calcula pelos jogos).
-  const { data: winnerRows } = event.special_rank_bonus && eventFinished
-    ? await supabase.rpc("special_racha_winners", { p_event_id: id })
-    : { data: null };
   const nameById = new Map(confirmados.map((item) => [item.profile_id as string, (item.profiles as unknown as { full_name: string } | null)?.full_name ?? "Jogador"]));
   const specialWinners = ((winnerRows ?? []) as { profile_id: string; place: number }[])
     .map((row) => ({ name: nameById.get(row.profile_id) ?? "Jogador", place: row.place }))

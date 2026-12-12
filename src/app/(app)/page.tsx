@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Cake, CalendarDays, HandHeart, Megaphone, Scale, Sparkles, Star, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
@@ -56,6 +57,22 @@ export default async function HomePage() {
   const supabase = await createClient();
   const community = await getActiveCommunity();
   const today = todayStringInFortaleza();
+  const approved = profile.status === "approved";
+  // Ranking, faltas, moedas e missões são as leituras mais demoradas e só
+  // alimentam partes que chegam depois (ver os blocos em Suspense no fim): o
+  // card do racha não espera por elas. Todo mundo, organização inclusive,
+  // aproveita a leitura recente do ranking (o Início só mostra a posição; a
+  // tela Ranking continua lendo na hora para a organização).
+  const seasonPromise = approved ? sharedSeasonRanking(supabase, community, false) : Promise.resolve(null);
+  const absencePromise = approved ? sharedAbsenceStreaks(supabase, community, false) : Promise.resolve(null);
+  // Já marcadas como tratadas: um erro aqui aparece no bloco que espera por elas.
+  seasonPromise.catch(() => {});
+  absencePromise.catch(() => {});
+  const newsFlags = Promise.all([
+    approved ? hasPendingSurvey(supabase, profile) : Promise.resolve(false),
+    approved ? supabase.from("racha_feedback").select("profile_id", { head: true, count: "exact" }).eq("profile_id", profile.id).then(({ count }) => (count ?? 0) > 0, () => true) : Promise.resolve(true),
+  ]);
+  newsFlags.catch(() => {});
   // Só dependem de quem está logado: começam já, sem esperar o grupo de baixo.
   const personalData = Promise.all([
     supabase
@@ -88,7 +105,7 @@ export default async function HomePage() {
       .order("created_at", { ascending: false })
       .limit(3),
   ]);
-  const [{ data: upcomingRachasRaw }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }, seasonScores, absenceStreaks] =
+  const [{ data: upcomingRachasRaw }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }] =
     await Promise.all([
       supabase
         .from("events")
@@ -121,15 +138,10 @@ export default async function HomePage() {
         .order("played_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
-      // Posição do jogador no Índice VPA da temporada (faixa "Sua posição").
-      profile.status === "approved" ? sharedSeasonRanking(supabase, community, profile.is_organizer) : Promise.resolve(null),
-      // Faltas seguidas, pro aviso de quem está perto do limite do regulamento.
-      profile.status === "approved" ? sharedAbsenceStreaks(supabase, community, profile.is_organizer) : Promise.resolve(null),
     ]);
   // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1: o limite visível sobe.
   const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).filter((event) => event.first_batch_spots != null).map((event) => event.id));
   const upcomingRachas = (upcomingRachasRaw ?? []).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
-  const myAbsenceStreak = absenceStreaks?.get(profile.id) ?? 0;
   const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }, { data: homeEventRows }] = await personalData;
   const donationRaised = donationCampaign
     ? Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === donationCampaign.id)?.total ?? 0)
@@ -308,31 +320,8 @@ export default async function HomePage() {
       }
     : null;
 
-  // Mesma base do Ranking: entra quem é aprovado na comunidade e já atingiu
-  // o mínimo de participações na janela viva do Índice VPA.
   const approvedIds = new Set((birthdayProfiles ?? []).map((item) => item.id));
-  const approved = profile.status === "approved";
-  // Nenhum destes depende do outro.
-  const [surveyPending, feedbackDone, rankBoosts, coins, missions, homeStats] = await Promise.all([
-    approved ? hasPendingSurvey(supabase, profile) : Promise.resolve(false),
-    approved ? supabase.from("racha_feedback").select("profile_id", { head: true, count: "exact" }).eq("profile_id", profile.id).then(({ count }) => (count ?? 0) > 0, () => true) : Promise.resolve(true),
-    seasonScores ? getActiveBoosts(supabase) : Promise.resolve(new Map<string, number>()),
-    approved ? getCoinBalance(supabase, profile.id).catch(() => null) : Promise.resolve(null),
-    // Se a leitura falhar, o Início só fica sem o mini card das missões.
-    approved
-      ? getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null)
-      : Promise.resolve(null),
-    approved
-      ? getHomeStats(supabase, community, birthdayProfiles ?? [], seasonScores, profile.id, todayStringInFortaleza(), profile.is_organizer).catch(() => null)
-      : Promise.resolve(null),
-  ]);
-  const rankedSeason = seasonScores
-    ? [...seasonScores.values()]
-        .filter((item) => item.eligible && approvedIds.has(item.profileId))
-        .sort((a, b) => boostedIndex(b.averageIndex, rankBoosts.get(b.profileId)) - boostedIndex(a.averageIndex, rankBoosts.get(a.profileId)) || b.totalWins - a.totalWins)
-    : [];
-  const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
-  const myPosition = myRankIndex >= 0 ? myRankIndex + 1 : null;
+  const [surveyPending, feedbackDone] = await newsFlags;
   const copaDrawLive = copaSummary ? copaDrawIsLive(copaSummary.draw) : false;
   const copaDrawPath = `${COPA_PATH}/sorteio`;
   // Sorteio concluído: a Copa vira o "racha" em destaque, no lugar do aviso pequeno.
@@ -380,7 +369,11 @@ export default async function HomePage() {
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
 
-      {profile.status === "approved" && <HomeShortcuts position={myPosition} coins={coins} showStore={canSeeStore(profile)} mission={missions ? { played: missions.status.monthPlayed, goal: missions.settings.month_goal } : null} />}
+      {approved && (
+        <Suspense fallback={<div className="skeleton-shimmer h-[3.25rem] rounded-2xl" aria-hidden="true" />}>
+          <HomeShortcutsSection supabase={supabase} profile={profile} seasonPromise={seasonPromise} approvedIds={approvedIds} />
+        </Suspense>
+      )}
 
       {myPendingOffer && (
         <SpotOfferBanner
@@ -394,7 +387,11 @@ export default async function HomePage() {
         />
       )}
 
-      {myAbsenceStreak >= ATTENDANCE_ALERT_THRESHOLD && <AbsenceWarningBanner streak={myAbsenceStreak} />}
+      {approved && (
+        <Suspense fallback={null}>
+          <AbsenceSection profileId={profile.id} absencePromise={absencePromise} />
+        </Suspense>
+      )}
 
       {copaSummary && copaDay && (
         <CopaDayHomeCard name={copaSummary.cup.name} teamSize={copaSummary.cup.team_size} isOrganizer={profile.is_organizer} {...copaDay} />
@@ -463,7 +460,11 @@ export default async function HomePage() {
 
       <HomeNews items={news} />
 
-      {homeStats && <HomeStatsCard stats={homeStats} />}
+      {approved && (
+        <Suspense fallback={null}>
+          <HomeStatsSection supabase={supabase} community={community} people={birthdayProfiles ?? []} seasonPromise={seasonPromise} viewerId={profile.id} />
+        </Suspense>
+      )}
 
       {profile.is_organizer && (
         <OrganizerPanel
@@ -481,4 +482,58 @@ export default async function HomePage() {
       )}
     </div>
   );
+}
+
+type SeasonScores = Awaited<ReturnType<typeof sharedSeasonRanking>>;
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+type Viewer = Awaited<ReturnType<typeof requireProfile>>;
+
+/** Missões, posição no Índice VPA e Loja: chegam logo depois do card do racha. */
+async function HomeShortcutsSection({ supabase, profile, seasonPromise, approvedIds }: {
+  supabase: Supabase;
+  profile: Viewer;
+  seasonPromise: Promise<SeasonScores | null>;
+  approvedIds: Set<string>;
+}) {
+  const [seasonScores, rankBoosts, coins, missions] = await Promise.all([
+    // Sem o ranking, o card só mostra "—" na posição.
+    seasonPromise.catch(() => null),
+    getActiveBoosts(supabase),
+    getCoinBalance(supabase, profile.id).catch(() => null),
+    // Se a leitura falhar, o Início só fica sem o mini card das missões.
+    getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null),
+  ]);
+  const rankedSeason = seasonScores
+    ? [...seasonScores.values()]
+        .filter((item) => item.eligible && approvedIds.has(item.profileId))
+        .sort((a, b) => boostedIndex(b.averageIndex, rankBoosts.get(b.profileId)) - boostedIndex(a.averageIndex, rankBoosts.get(a.profileId)) || b.totalWins - a.totalWins)
+    : [];
+  const myRankIndex = rankedSeason.findIndex((item) => item.profileId === profile.id);
+  return (
+    <HomeShortcuts
+      position={myRankIndex >= 0 ? myRankIndex + 1 : null}
+      coins={coins}
+      showStore={canSeeStore(profile)}
+      mission={missions ? { played: missions.status.monthPlayed, goal: missions.settings.month_goal } : null}
+    />
+  );
+}
+
+/** Faltas seguidas, pro aviso de quem está perto do limite do regulamento. */
+async function AbsenceSection({ profileId, absencePromise }: { profileId: string; absencePromise: Promise<Map<string, number> | null> }) {
+  const streak = (await absencePromise)?.get(profileId) ?? 0;
+  return streak >= ATTENDANCE_ALERT_THRESHOLD ? <AbsenceWarningBanner streak={streak} /> : null;
+}
+
+/** "VPA em números": usa o ranking já carregado acima. Falhou, a seção some. */
+async function HomeStatsSection({ supabase, community, people, seasonPromise, viewerId }: {
+  supabase: Supabase;
+  community: Awaited<ReturnType<typeof getActiveCommunity>>;
+  people: Parameters<typeof getHomeStats>[2];
+  seasonPromise: Promise<SeasonScores | null>;
+  viewerId: string;
+}) {
+  const seasonScores = await seasonPromise.catch(() => null);
+  const stats = await getHomeStats(supabase, community, people, seasonScores, viewerId, todayStringInFortaleza()).catch(() => null);
+  return stats ? <HomeStatsCard stats={stats} /> : null;
 }
