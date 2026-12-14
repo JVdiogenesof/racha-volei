@@ -1,6 +1,6 @@
 
-// Pedidos temporariamente encerrados; os pedidos e o painel administrativo seguem disponíveis.
-export const SHIRT_ORDERS_OPEN = false;
+// Altere para false quando uma encomenda de camisas for encerrada.
+export const SHIRT_ORDERS_OPEN = true;
 
 export type ShirtModelInfo = {
   label: string;
