@@ -3,7 +3,7 @@ import Link from "@/components/AppLink";
 import { Avatar } from "@/components/Avatar";
 import { createClient } from "@/lib/supabase/server";
 import { rachaDayParts } from "@/lib/rachaDates";
-import { paymentDeadlineLabel, paymentDeadlinePassed } from "@/lib/inviteRacha";
+import { paymentDeadlineLabel, paymentDeadlinePassed, paymentDueAt } from "@/lib/inviteRacha";
 
 export type ClassifiedRacha = {
   id: string;
@@ -19,6 +19,8 @@ type Row = {
   profile_id: string;
   status: string;
   uses_setter_spot: boolean;
+  confirmed_at: string | null;
+  unpaid_removed_at: string | null;
   profiles: { full_name: string; avatar_url: string | null } | null;
 };
 
@@ -28,9 +30,8 @@ export async function ClassifiedRachaCard({ event, viewerId }: { event: Classifi
   const [{ data: rows }, { data: payment }] = await Promise.all([
     supabase
       .from("attendance")
-      .select("profile_id, status, uses_setter_spot, profiles(full_name, avatar_url)")
+      .select("profile_id, status, uses_setter_spot, confirmed_at, unpaid_removed_at, profiles(full_name, avatar_url)")
       .eq("event_id", event.id)
-      .in("status", ["confirmed", "interested"])
       .order("confirmed_at", { ascending: true }),
     supabase.from("payments").select("paid").eq("event_id", event.id).eq("profile_id", viewerId).maybeSingle(),
   ]);
@@ -38,17 +39,20 @@ export async function ClassifiedRachaCard({ event, viewerId }: { event: Classifi
   const classified = list.filter((row) => row.status === "confirmed");
   const reserves = list.filter((row) => row.status === "interested");
   const mine = list.find((row) => row.profile_id === viewerId);
+  const lostSpot = mine?.status === "declined" && Boolean(mine.unpaid_removed_at);
   const reservePosition = reserves.findIndex((row) => row.profile_id === viewerId) + 1;
   const mustPay = mine?.status === "confirmed" && !payment?.paid && Number(event.price_per_player) > 0;
   const day = rachaDayParts(event.date);
   const url = `/racha/${event.id}/confirmar`;
   const price = event.price_per_player ? Number(event.price_per_player).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : null;
-  const deadline = event.payment_deadline;
+  const deadline = event.payment_deadline && mine?.status === "confirmed" ? paymentDueAt(event.payment_deadline, mine.confirmed_at, event.date) : null;
   const late = deadline ? paymentDeadlinePassed(deadline) : false;
 
   const myLine =
     mine?.status === "confirmed"
       ? mustPay ? "Você está classificado(a)! Falta pagar a sua vaga." : "Você está classificado(a) e com a vaga paga."
+      : lostSpot
+        ? "Sua vaga passou para a reserva: o pagamento não entrou no prazo."
       : mine?.status === "interested"
         ? `Você é o ${reservePosition}º da reserva. Se abrir vaga, a gente chama.`
         : "Lista fechada: só os classificados do ranking e a reserva.";
@@ -95,7 +99,7 @@ export async function ClassifiedRachaCard({ event, viewerId }: { event: Classifi
           <p className="rounded-xl bg-black/25 px-3 py-2.5 text-center text-sm font-black text-white">{myLine}</p>
           {mustPay && deadline && (
             <p className="rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-center text-sm font-bold text-amber-100">
-              {late ? "O prazo encerrou: pague agora ou a vaga passa para a reserva." : `Pague até ${paymentDeadlineLabel(deadline)}.`}
+              {late ? "O prazo encerrou: pague agora, a vaga está passando para a reserva." : `Pague até ${paymentDeadlineLabel(deadline)}, senão a vaga passa para a reserva.`}
             </p>
           )}
 

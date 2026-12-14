@@ -211,6 +211,8 @@ export const attendance = pgTable(
     // do organizador.
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     usesNewcomerSpot: boolean("uses_newcomer_spot").notNull().default(false),
+    // Racha dos classificados: saiu da lista porque o pagamento não entrou no prazo.
+    unpaidRemovedAt: timestamp("unpaid_removed_at", { withTimezone: true }),
     // A vaga de levantador é bloqueada desde a reserva Pix e permanece
     // identificada depois da confirmação, mesmo se o organizador ajustar a
     // função da pessoa apenas para a formação dos times.

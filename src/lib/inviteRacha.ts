@@ -13,3 +13,14 @@ export function paymentDeadlineLabel(iso: string) {
 export function paymentDeadlinePassed(iso: string, now = Date.now()) {
   return new Date(iso).getTime() < now;
 }
+
+/**
+ * Prazo de cada pessoa (mesma regra de public.invite_payment_due no banco): o
+ * prazo do racha ou 24h depois de entrar na lista, o que for mais tarde, nunca
+ * depois das 19h da véspera. Passou sem pagar, a vaga vai para a reserva.
+ */
+export function paymentDueAt(deadline: string, confirmedAt: string | null, eventDate: string) {
+  const entered = confirmedAt ? new Date(confirmedAt).getTime() + 24 * 60 * 60 * 1000 : 0;
+  const eve = new Date(`${eventDate}T19:00:00-03:00`).getTime() - 24 * 60 * 60 * 1000;
+  return new Date(Math.min(Math.max(new Date(deadline).getTime(), entered), eve)).toISOString();
+}

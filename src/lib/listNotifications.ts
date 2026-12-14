@@ -8,6 +8,16 @@ import { sendPushToProfiles, type PushPayload } from "@/lib/push";
  * (uma vez por racha e tipo, em notification_dispatches), escolhe quem recebe
  * e manda o push.
  */
+/** Racha dos classificados: aviso para uma pessoa só ("invite_called:<id>"). */
+type InviteKind = `invite_called:${string}` | `invite_removed:${string}`;
+
+function describeInviteNotification(kind: InviteKind, event: EventRow): PushPayload {
+  const url = `/racha/${event.id}/confirmar`;
+  return kind.startsWith("invite_called:")
+    ? { title: "Abriu vaga para você! 🏆", body: `Você saiu da reserva para o pré-torneio de ${shortDate(event.date)}. Pague em até 24h para garantir.`, url }
+    : { title: "Sua vaga passou para a reserva", body: `O pagamento do pré-torneio de ${shortDate(event.date)} não entrou no prazo.`, url };
+}
+
 export type ListNotificationKind =
   | "list_opening_soon"
   | "list_open"
@@ -170,7 +180,7 @@ export async function dispatchDueListNotifications(supabase: SupabaseClient) {
   if (error) throw new Error(error.message);
   const sent: { eventId: string; kind: string; recipients: number }[] = [];
 
-  for (const item of (pending ?? []) as { event_id: string; kind: ListNotificationKind }[]) {
+  for (const item of (pending ?? []) as { event_id: string; kind: ListNotificationKind | InviteKind }[]) {
     // Reserva: se outra execução já pegou esse aviso, o insert não volta nada.
     const { data: claimed } = await supabase
       .from("notification_dispatches")
@@ -190,8 +200,16 @@ export async function dispatchDueListNotifications(supabase: SupabaseClient) {
       .eq("event_id", event.id)
       .eq("status", "confirmed");
 
-    const { audience, payload } = describeListNotification(item.kind, event as EventRow, confirmed ?? 0);
-    const ids = await audienceIds(supabase, event as EventRow, audience);
+    let ids: string[];
+    let payload: PushPayload;
+    if (item.kind.startsWith("invite_")) {
+      payload = describeInviteNotification(item.kind as InviteKind, event as EventRow);
+      ids = [item.kind.split(":")[1]];
+    } else {
+      const described = describeListNotification(item.kind as ListNotificationKind, event as EventRow, confirmed ?? 0);
+      payload = described.payload;
+      ids = await audienceIds(supabase, event as EventRow, described.audience);
+    }
     await sendPushToProfiles(supabase, ids, payload);
     await supabase
       .from("notification_dispatches")

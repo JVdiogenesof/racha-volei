@@ -1,5 +1,5 @@
 import { CoinRachaOptions } from "@/components/CoinRachaOptions";
-import { paymentDeadlineLabel } from "@/lib/inviteRacha";
+import { paymentDeadlineLabel, paymentDueAt } from "@/lib/inviteRacha";
 import Link from "@/components/AppLink";
 import { Fragment } from "react";
 import { mergeConfirmedSetterSpots } from "@/lib/eventSetters";
@@ -519,7 +519,7 @@ export default async function ConfirmarPresencaPage({
                 )}
                 {!myPayment?.paid && Boolean(event.price_per_player) && !eventFinished && (
                   <p className="mt-1 text-xs font-bold text-amber-100">
-                    {event.invite_only ? "Você está classificado(a) pelo ranking. " : myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento{event.invite_only && event.payment_deadline ? ` até ${paymentDeadlineLabel(event.payment_deadline)}` : ""}.
+                    {event.invite_only ? "Você está classificado(a) pelo ranking. " : myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento{event.invite_only && event.payment_deadline ? ` até ${paymentDeadlineLabel(paymentDueAt(event.payment_deadline, myAttendance?.confirmed_at ?? null, event.date))}, senão a vaga passa para a reserva` : ""}.
                   </p>
                 )}
               </div>

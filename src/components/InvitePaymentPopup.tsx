@@ -64,7 +64,7 @@ export function InvitePaymentPopup({
         {deadlineLabel && (
           <p className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2.5 text-sm font-black text-amber-100">
             <AlarmClock className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-            {late ? "O prazo encerrou: pague agora ou a vaga passa para a reserva." : `Pague até ${deadlineLabel}.`}
+            {late ? "O prazo encerrou: pague agora, a vaga está passando para a reserva." : `Pague até ${deadlineLabel}, senão a vaga passa para a reserva.`}
           </p>
         )}
         <div className="mt-4 grid gap-2">
