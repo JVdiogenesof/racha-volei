@@ -1,6 +1,9 @@
 
 // Altere para false quando uma encomenda de camisas for encerrada.
 export const SHIRT_ORDERS_OPEN = true;
+// Lote que está recebendo pedidos. Ao abrir uma nova encomenda, some 1: quem já
+// comprou pode pedir de novo e o admin mostra cada lote separado.
+export const SHIRT_BATCH = 2;
 
 export type ShirtModelInfo = {
   label: string;

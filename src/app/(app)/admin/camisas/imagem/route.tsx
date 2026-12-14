@@ -2,7 +2,7 @@ import { organizerCan, type OrganizerScope } from "@/lib/auth";
 import { ImageResponse } from "next/og";
 import { ArtWatermark } from "@/components/ArtWatermark";
 import { createClient } from "@/lib/supabase/server";
-import { getShirtModels, shirtOrderStatusLabel, type ShirtOrderStatus, groupShirtOrders, SHIRT_FITS, SHIRT_PAYMENT_LABELS, shirtPayment, type ShirtFit, SHIRT_MODELS, SHIRT_SIZES, formatShirtNumber, type ShirtModel } from "@/lib/shirts";
+import { getShirtModels, shirtOrderStatusLabel, type ShirtOrderStatus, groupShirtOrders, SHIRT_FITS, SHIRT_PAYMENT_LABELS, shirtPayment, type ShirtFit, SHIRT_MODELS, SHIRT_SIZES, formatShirtNumber, SHIRT_BATCH, type ShirtModel } from "@/lib/shirts";
 import { COMMUNITY_INFO, getActiveCommunity } from "@/lib/community";
 import { VPA_INSTAGRAM_HANDLE } from "@/lib/brand";
 
@@ -40,11 +40,14 @@ export async function GET(request: Request) {
   const filter = params.get("filter") ?? "received";
   if (!["received", "half", "paid", "all"].includes(filter)) return new Response("Filtro inválido", { status: 400 });
   const filterLabel = filter === "all" ? "TODOS OS PEDIDOS" : filter === "half" ? "METADE PAGA" : filter === "paid" ? "QUITADOS" : "COM ENTRADA OU QUITADOS";
+  const batch = Number(params.get("lote") ?? SHIRT_BATCH);
+  if (!Number.isInteger(batch) || batch < 1) return new Response("Lote inválido", { status: 400 });
   let query = supabase
     .from("shirt_orders")
     .select("id, profile_id, community, model, fit, paid, half_paid, fulfillment_status, shirt_name, shirt_number, size, quantity, profiles!shirt_orders_profile_id_fkey(full_name)")
     .eq("community", community)
     .eq("model", model)
+    .eq("batch", batch)
     .order("paid_at", { ascending: true });
   if (filter === "received") query = query.or("paid.eq.true,half_paid.eq.true");
   if (filter === "half") query = query.eq("half_paid", true);
@@ -105,6 +108,6 @@ export async function GET(request: Request) {
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "20px", borderTop: "1px solid rgba(255,255,255,.12)", color: "rgba(255,255,255,.58)", fontSize: "15px", letterSpacing: "1px" }}><span>NOSSA CAMISA. NOSSA HISTÓRIA.</span><span>{VPA_INSTAGRAM_HANDLE}</span></div>
     </div>,
-    { width: 1080, height: imageHeight, headers: { "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="pedidos-vpa-${community}-${model === "tank" ? "regatas" : "com-manga"}-${filter}.png"` } },
+    { width: 1080, height: imageHeight, headers: { "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="pedidos-vpa-lote${batch}-${community}-${model === "tank" ? "regatas" : "com-manga"}-${filter}.png"` } },
   );
 }

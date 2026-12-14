@@ -448,8 +448,8 @@ begin
        (to_jsonb(old) - array['fit','updated_at']) and (old.paid or old.half_paid) then
       raise exception 'Pedido com pagamento: somente a modelagem pode ser alterada.';
     end if;
-    if row(new.id,new.profile_id,new.community,new.model,new.paid,new.half_paid,new.paid_at,new.marked_by,new.created_at)
-      is distinct from row(old.id,old.profile_id,old.community,old.model,old.paid,old.half_paid,old.paid_at,old.marked_by,old.created_at) then
+    if row(new.id,new.profile_id,new.community,new.model,new.batch,new.paid,new.half_paid,new.paid_at,new.marked_by,new.created_at)
+      is distinct from row(old.id,old.profile_id,old.community,old.model,old.batch,old.paid,old.half_paid,old.paid_at,old.marked_by,old.created_at) then
       raise exception 'Somente organizadores podem alterar pagamentos ou a identificação do pedido.';
     end if;
   end if;

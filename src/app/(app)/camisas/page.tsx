@@ -3,7 +3,7 @@ import Link from "@/components/AppLink";
 import { CheckCircle2, CircleAlert, Eye, ShieldCheck, Shirt, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
-import { shirtOrderStatusLabel, type ShirtOrderStatus, SHIRT_FITS, SHIRT_ORDERS_OPEN, SHIRT_PRICES, shirtOrderTotal, type ShirtFit, formatShirtNumber, getShirtCollectionImage, getShirtModels, type ShirtModel } from "@/lib/shirts";
+import { shirtOrderStatusLabel, type ShirtOrderStatus, SHIRT_FITS, SHIRT_ORDERS_OPEN, SHIRT_BATCH, SHIRT_PRICES, shirtOrderTotal, type ShirtFit, formatShirtNumber, getShirtCollectionImage, getShirtModels, type ShirtModel } from "@/lib/shirts";
 import { ShirtProgressBadges } from "@/components/ShirtProgressBadges";
 import { getActiveCommunity } from "@/lib/community";
 import { ShirtOrderForm } from "@/components/ShirtOrderForm";
@@ -12,16 +12,19 @@ import { cancelShirtOrder, saveShirtOrder, updateShirtFit } from "./actions";
 
 import { ActionForm } from "@/components/ActionForm";
 
-type Order = { id: string; model: ShirtModel; shirt_name: string; shirt_number: number; size: string; quantity: number; paid: boolean; half_paid: boolean; fulfillment_status: ShirtOrderStatus; fit: ShirtFit; created_at: string };
+type Order = { id: string; model: ShirtModel; shirt_name: string; shirt_number: number; size: string; quantity: number; paid: boolean; half_paid: boolean; fulfillment_status: ShirtOrderStatus; fit: ShirtFit; batch: number; created_at: string };
 
 export default async function CamisasPage() {
   const profile = await requireProfile();
   const supabase = await createClient();
   const community = await getActiveCommunity();
   const shirtModels = getShirtModels();
-  const { data, error } = await supabase.from("shirt_orders").select("id, model, shirt_name, shirt_number, size, quantity, paid, half_paid, fulfillment_status, fit, created_at").eq("profile_id", profile.id).eq("community", community).order("created_at");
+  const { data, error } = await supabase.from("shirt_orders").select("id, model, shirt_name, shirt_number, size, quantity, paid, half_paid, fulfillment_status, fit, batch, created_at").eq("profile_id", profile.id).eq("community", community).order("created_at");
   if (error) throw new Error(error.message);
-  const orders = (data ?? []) as Order[];
+  const allOrders = (data ?? []) as Order[];
+  // O que vale para o formulário é o lote aberto; os anteriores ficam só para acompanhar.
+  const orders = allOrders.filter((order) => order.batch === SHIRT_BATCH);
+  const previousOrders = allOrders.filter((order) => order.batch !== SHIRT_BATCH);
   const canOrder = profile.status === "approved" && SHIRT_ORDERS_OPEN;
 
   return (
@@ -44,15 +47,15 @@ export default async function CamisasPage() {
         ))}
       </div>
 
-      {orders.length > 0 && (
-        <section className="rounded-2xl border border-white/10 p-4 sm:p-5">
+      {[{ title: "Meu pedido", list: orders }, { title: "Pedido do lote anterior", list: previousOrders }].filter((group) => group.list.length > 0).map(({ title, list }) => (
+        <section key={title} className="rounded-2xl border border-white/10 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><h2 className="text-lg font-bold">Meu pedido</h2>
-              <p className="text-sm text-white/50">{orders.reduce((n, o) => n + o.quantity, 0)} peças · {orders.reduce((sum, order) => sum + shirtOrderTotal(order), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · Quadra</p></div>
+            <div><h2 className="text-lg font-bold">{title}</h2>
+              <p className="text-sm text-white/50">{list.reduce((n, o) => n + o.quantity, 0)} peças · {list.reduce((sum, order) => sum + shirtOrderTotal(order), 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · Quadra</p></div>
             {organizerCan(profile, "admin") && <Link href="/admin/camisas" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-purple-500/10 px-3 text-sm text-purple-200"><ShieldCheck className="h-4 w-4" />Gerenciar todos</Link>}
           </div>
           <ul className="mt-3 divide-y divide-white/10">
-            {orders.map((order) => <li key={order.id} className="py-4">
+            {list.map((order) => <li key={order.id} className="py-4">
               <div className="flex items-start gap-3">
                 <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-black/20">
                   <Image src={shirtModels[order.model].image} alt={shirtModels[order.model].label} fill sizes="80px" className="object-contain" />
@@ -78,7 +81,7 @@ export default async function CamisasPage() {
             </li>)}
           </ul>
         </section>
-      )}
+      ))}
 
       {canOrder ? <ShirtOrderForm action={saveShirtOrder} existingOrders={orders} /> : (
         <section className="rounded-2xl border border-purple-300/15 bg-purple-500/[0.07] p-5 text-center">

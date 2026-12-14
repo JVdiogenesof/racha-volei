@@ -23,7 +23,7 @@ export type ExportShirtOrder = {
   fulfillment_status: ShirtOrderStatus;
 };
 
-export function ShirtOrderExports({ orders, community }: { orders: ExportShirtOrder[]; community: Community }) {
+export function ShirtOrderExports({ orders, community, batch }: { orders: ExportShirtOrder[]; community: Community; batch: number }) {
   const [filter, setFilter] = useState<"received" | "half" | "paid" | "all">("received");
 
   return <section className="rounded-2xl border border-purple-300/20 bg-purple-500/[0.07] p-4 sm:p-5">
@@ -36,18 +36,18 @@ export function ShirtOrderExports({ orders, community }: { orders: ExportShirtOr
     </label>
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
       {(["tank", "sleeve"] as const).map((model) =>
-        <ModelExports key={model + filter} orders={orders} community={community} model={model} filter={filter} />)}
+        <ModelExports key={model + filter} orders={orders} community={community} batch={batch} model={model} filter={filter} />)}
     </div>
   </section>;
 }
 
-function ModelExports({ orders, community, model, filter }: {
-  orders: ExportShirtOrder[]; community: Community; model: ShirtModel; filter: ShirtExportFilter;
+function ModelExports({ orders, community, batch, model, filter }: {
+  orders: ExportShirtOrder[]; community: Community; batch: number; model: ShirtModel; filter: ShirtExportFilter;
 }) {
   const selected = selectShirtExportOrders(orders, model, filter);
   const modelLabel = model === "tank" ? "Regatas" : "Com manga";
   const fileModel = model === "tank" ? "regatas" : "com-manga";
-  const filename = `pedidos-vpa-${community}-${fileModel}-${filter}`;
+  const filename = `pedidos-vpa-lote${batch}-${community}-${fileModel}-${filter}`;
   const empty = selected.length === 0;
   const filterLabel = { received: "Com entrada ou quitados", half: "Metade paga", paid: "Quitados", all: "Todos os pedidos" }[filter];
   const communityLabel = "Quadra";
@@ -95,7 +95,7 @@ function ModelExports({ orders, community, model, filter }: {
   }
 
   async function getImage() {
-    const response = await fetch("/admin/camisas/imagem?" + new URLSearchParams({ filter, model }), { cache: "no-store" });
+    const response = await fetch("/admin/camisas/imagem?" + new URLSearchParams({ filter, model, lote: String(batch) }), { cache: "no-store" });
     if (!response.ok) throw new Error((await response.text()) || "Não foi possível gerar a arte.");
     return response.blob();
   }

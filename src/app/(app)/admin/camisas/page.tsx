@@ -9,7 +9,7 @@ import { ShirtOrderStatusControl } from "@/components/ShirtOrderStatusControl";
 import { shirtGroupMatchesView, type ShirtListView, type ShirtOrderStatus } from "@/lib/shirts";
 import { requireOrganizer } from "@/lib/auth";
 import { todayStringInFortaleza } from "@/lib/today";
-import { SHIRT_MODELS, SHIRT_FITS, SHIRT_SIZES, SHIRT_PAYMENT_LABELS, SHIRT_PRICES, shirtPayment, shirtOrderTotal, groupShirtOrders, formatShirtNumber, type ShirtFit, type ShirtModel } from "@/lib/shirts";
+import { SHIRT_MODELS, SHIRT_FITS, SHIRT_SIZES, SHIRT_PAYMENT_LABELS, SHIRT_PRICES, SHIRT_BATCH, shirtPayment, shirtOrderTotal, groupShirtOrders, formatShirtNumber, type ShirtFit, type ShirtModel } from "@/lib/shirts";
 import { ShirtPaymentButton } from "@/components/ShirtPaymentButton";
 import { ShirtOrderExports, type ExportShirtOrder } from "@/components/ShirtOrderExports";
 import { DeleteShirtOrderButton } from "@/components/DeleteShirtOrderButton";
@@ -22,7 +22,7 @@ import { fetchAll } from "@/lib/fetchAll";
 type OrderRow = {
   fulfillment_status: ShirtOrderStatus;
   id: string; profile_id: string; community: string; model: ShirtModel; fit: ShirtFit;
-  shirt_name: string; shirt_number: number; size: string; quantity: number; paid: boolean; half_paid: boolean;
+  shirt_name: string; shirt_number: number; size: string; quantity: number; paid: boolean; half_paid: boolean; batch: number;
   profiles: { full_name: string; phone: string | null; avatar_url: string | null } | null;
 };
 type ShirtFinanceRow = { id: string; description: string; amount: string | number; transaction_date: string; profile_id: string | null; payment_stage: string; transaction_type: "income" | "expense"; voided_at: string | null; profiles: { full_name: string } | null };
@@ -44,18 +44,25 @@ const TOOLS = {
 type View = ShirtListView | keyof typeof TOOLS | "home";
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export default async function AdminCamisasPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; q?: string }> }) {
+export default async function AdminCamisasPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; q?: string; lote?: string }> }) {
   const params = await searchParams;
   const legacy = params.status === "ordered" || params.status === "delivered" ? params.status : params.status === "awaiting_payment" ? "all" : "home";
   const requested = params.view ?? legacy;
   const view: View = Object.hasOwn(LIST_VIEWS, requested) || Object.hasOwn(TOOLS, requested) ? requested as View : "home";
   const listView = Object.hasOwn(LIST_VIEWS, view) ? view as ShirtListView : null;
   await requireOrganizer("admin");
+  const requestedBatch = Number(params.lote);
+  const batch = Number.isInteger(requestedBatch) && requestedBatch >= 1 && requestedBatch <= SHIRT_BATCH ? requestedBatch : SHIRT_BATCH;
+  const batchQuery = batch === SHIRT_BATCH ? "" : `lote=${batch}`;
+  const adminHref = (query = "") => {
+    const full = [query, batchQuery].filter(Boolean).join("&");
+    return full ? `/admin/camisas?${full}` : "/admin/camisas";
+  };
   const community = await getActiveCommunity();
   const supabase = await createClient();
   const [ordersResult, financeResult] = await Promise.all([
     supabase.from("shirt_orders")
-      .select("id, profile_id, community, model, fit, shirt_name, shirt_number, size, quantity, paid, half_paid, fulfillment_status, profiles!shirt_orders_profile_id_fkey(full_name, phone, avatar_url)")
+      .select("id, profile_id, community, model, fit, shirt_name, shirt_number, size, quantity, paid, half_paid, fulfillment_status, batch, profiles!shirt_orders_profile_id_fkey(full_name, phone, avatar_url)")
       .eq("community", community).order("created_at"),
     view === "finance" ? fetchAll((from, to) => supabase.from("shirt_finance_transactions")
       .select("id, description, amount, transaction_date, profile_id, payment_stage, transaction_type, voided_at, profiles!shirt_finance_transactions_profile_id_fkey(full_name)")
@@ -64,15 +71,17 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
   ]);
   if (ordersResult.error) throw new Error(ordersResult.error.message);
   if (financeResult.error) throw new Error(financeResult.error.message);
-  const orders = (ordersResult.data ?? []) as unknown as OrderRow[];
+  // O caixa é um só; as listas, a produção e as artes são por lote.
+  const allOrders = (ordersResult.data ?? []) as unknown as OrderRow[];
+  const orders = allOrders.filter((order) => order.batch === batch);
   const shirtTransactions = (financeResult.data ?? []) as unknown as ShirtFinanceRow[];
   const groups = groupShirtOrders(orders);
-  const totalOrdered = orders.reduce((sum, order) => sum + shirtOrderTotal(order), 0);
+  const totalOrdered = allOrders.reduce((sum, order) => sum + shirtOrderTotal(order), 0);
   const activeShirtTransactions = shirtTransactions.filter((transaction) => !transaction.voided_at);
   const totalReceived = activeShirtTransactions.filter((transaction) => transaction.transaction_type === "income").reduce((sum, transaction) => sum + Number(transaction.amount), 0);
   const totalSpent = activeShirtTransactions.filter((transaction) => transaction.transaction_type === "expense").reduce((sum, transaction) => sum + Number(transaction.amount), 0);
   const shirtCashTotal = totalReceived - totalSpent;
-  const shirtProfiles = [...new Map(orders.map((order) => [order.profile_id, order.profiles])).entries()]
+  const shirtProfiles = [...new Map(allOrders.map((order) => [order.profile_id, order.profiles])).entries()]
     .map(([id, profile]) => ({ id, fullName: profile?.full_name ?? "Sem nome" })).sort((first, second) => first.fullName.localeCompare(second.fullName, "pt-BR"));
   const today = todayStringInFortaleza();
   const query = (params.q ?? "").trim().toLocaleLowerCase("pt-BR");
@@ -89,7 +98,7 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
   const title = listView ? LIST_VIEWS[listView].label : view === "home" ? "Camisas" : TOOLS[view as keyof typeof TOOLS].label;
   return <div className="space-y-4">
     <header>
-      {view !== "home" && <Link href="/admin/camisas" className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm text-purple-200"><ArrowLeft className="h-4 w-4" />Voltar às camisas</Link>}
+      {view !== "home" && <Link href={adminHref()} className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm text-purple-200"><ArrowLeft className="h-4 w-4" />Voltar às camisas</Link>}
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-purple-200"><Shirt className="h-5 w-5" /></span>
         <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-widest text-purple-300">Camisas VPA · {COMMUNITY_INFO[community].shortLabel}</p>
@@ -98,16 +107,25 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
       <p className="mt-2 text-xs text-white/50">{view === "home" ? `${groups.length} pessoas · ${orders.reduce((sum, o) => sum + o.quantity, 0)} peças. Escolha o que deseja consultar.` : listView ? LIST_VIEWS[listView].description + ". Toque na pessoa para ver e gerenciar o pedido." : TOOLS[view as keyof typeof TOOLS].description}</p>
     </header>
 
+    {view !== "finance" && <nav aria-label="Lote das camisas" className="flex gap-2">
+      {Array.from({ length: SHIRT_BATCH }, (_, index) => SHIRT_BATCH - index).map((number) => {
+        const query = [view === "home" ? "" : `view=${view}`, number === SHIRT_BATCH ? "" : `lote=${number}`].filter(Boolean).join("&");
+        return <Link key={number} href={query ? `/admin/camisas?${query}` : "/admin/camisas"} aria-current={number === batch ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-bold ${number === batch ? "bg-purple-500 text-white" : "bg-white/5 text-white/65 hover:bg-white/10"}`}>
+          Lote {number}{number === SHIRT_BATCH ? " (atual)" : ""}
+        </Link>;
+      })}
+    </nav>}
+
     {view === "home" && <nav aria-label="Áreas das camisas" className="grid grid-cols-3 gap-2 sm:gap-3">
       {(Object.entries(LIST_VIEWS) as [ShirtListView, typeof LIST_VIEWS[ShirtListView]][]).map(([key, config]) => {
         const Icon = config.icon;
         const count = groups.filter((g) => shirtGroupMatchesView(g, key)).length;
         const green = key === "paid" || key === "delivered";
-        return <Link key={key} href={`/admin/camisas?view=${key}`} className={`flex min-h-28 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition hover:bg-white/10 ${green ? "border-emerald-300/20 bg-emerald-500/[0.08] text-emerald-200" : "border-white/10 bg-white/[0.035] text-purple-200"}`}>
+        return <Link key={key} href={adminHref(`view=${key}`)} className={`flex min-h-28 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition hover:bg-white/10 ${green ? "border-emerald-300/20 bg-emerald-500/[0.08] text-emerald-200" : "border-white/10 bg-white/[0.035] text-purple-200"}`}>
           <Icon className="h-6 w-6" /><span className="text-xl font-black">{count}</span><span className="text-xs font-semibold">{config.label}</span>
         </Link>;
       })}
-      {Object.entries(TOOLS).map(([key, config]) => <Link key={key} href={`/admin/camisas?view=${key}`} className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] p-2 text-center text-purple-200 hover:bg-white/10"><config.icon className="h-6 w-6" /><span className="text-xs font-semibold">{config.label}</span></Link>)}
+      {Object.entries(TOOLS).map(([key, config]) => <Link key={key} href={adminHref(`view=${key}`)} className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] p-2 text-center text-purple-200 hover:bg-white/10"><config.icon className="h-6 w-6" /><span className="text-xs font-semibold">{config.label}</span></Link>)}
     </nav>}
 
     {view === "finance" && <section className="space-y-4">
@@ -148,10 +166,11 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
     </details>
 
     </section>}
-    {view === "exports" && <ShirtOrderExports orders={exportOrders} community={community} />}
+    {view === "exports" && <ShirtOrderExports orders={exportOrders} community={community} batch={batch} />}
     {listView && <section className="space-y-3">
       <form action="/admin/camisas" className="flex gap-2">
         <input type="hidden" name="view" value={listView} />
+        <input type="hidden" name="lote" value={batch} />
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar pessoa ou nome na camisa</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />

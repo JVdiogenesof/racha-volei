@@ -5,7 +5,7 @@ import { userError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireMember } from "@/lib/auth";
-import { SHIRT_MODELS, SHIRT_FITS, SHIRT_ORDERS_OPEN, isValidShirtSize, type ShirtFit, type ShirtModel } from "@/lib/shirts";
+import { SHIRT_MODELS, SHIRT_FITS, SHIRT_ORDERS_OPEN, SHIRT_BATCH, isValidShirtSize, type ShirtFit, type ShirtModel } from "@/lib/shirts";
 import { getActiveCommunity } from "@/lib/community";
 
 export type ShirtOrderState = { status: "idle" | "success" | "error"; message: string };
@@ -38,6 +38,7 @@ export async function saveShirtOrder(
     .eq("profile_id", profile.id)
     .eq("model", model)
     .eq("community", community)
+    .eq("batch", SHIRT_BATCH)
     .maybeSingle();
   if (lookupError) return { status: "error", message: lookupError.message };
   if (existing && existing.fulfillment_status !== "awaiting_payment") return { status: "error", message: "Pedido enviado à loja ou entregue. Fale com um organizador para ajustar." };
@@ -53,7 +54,7 @@ export async function saveShirtOrder(
   };
   const result = existing
     ? await supabase.from("shirt_orders").update(values).eq("id", existing.id).eq("profile_id", profile.id).eq("community", community).eq("paid", false).eq("half_paid", false).eq("fulfillment_status", "awaiting_payment").select("id")
-    : await supabase.from("shirt_orders").insert({ ...values, profile_id: profile.id, model, community }).select("id");
+    : await supabase.from("shirt_orders").insert({ ...values, profile_id: profile.id, model, community, batch: SHIRT_BATCH }).select("id");
 
   if (result.error) return { status: "error", message: result.error.message };
   if (!result.data?.length) return { status: "error", message: "O pedido mudou. Atualize a página antes de tentar novamente." };

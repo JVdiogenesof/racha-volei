@@ -1,4 +1,4 @@
-import {
+import { smallint,
   pgTable,
   uuid,
   text,
@@ -334,6 +334,7 @@ export const shirtOrders = pgTable(
     shirtNumber: integer("shirt_number").notNull(),
     size: text("size").notNull(),
     quantity: integer("quantity").notNull().default(1),
+    batch: smallint("batch").notNull().default(1),
     paid: boolean("paid").notNull().default(false),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     markedBy: uuid("marked_by").references(() => profiles.id, { onDelete: "set null" }),
@@ -341,7 +342,7 @@ export const shirtOrders = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("shirt_orders_profile_model_community_unique").on(t.profileId, t.model, t.community),
+    unique("shirt_orders_profile_model_batch_unique").on(t.profileId, t.model, t.community, t.batch),
     index("shirt_orders_community_paid_created_idx").on(t.community, t.paid, t.createdAt),
   ],
 );
