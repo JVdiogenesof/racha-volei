@@ -26,6 +26,7 @@ export type RowEvent = {
   is_pre_torneio: boolean;
   is_mini_torneio: boolean;
   registration_opens_at: string | null;
+  invite_only?: boolean;
   team_size: number;
 };
 
@@ -37,6 +38,7 @@ function listStatus(event: RowEvent): { label: string; className: string; live?:
     const info = EVENT_STATUS_LABELS[event.status];
     return info ? { label: info.label, className: info.className } : null;
   }
+  if (event.invite_only) return { label: "Só classificados", className: "bg-amber-400/15 text-amber-200" };
   if (isRegistrationOpen(event.registration_opens_at, event.official_list_open)) return { label: "Lista aberta", className: "bg-emerald-400/15 text-emerald-300", live: true };
   if (event.registration_opens_at) {
     const when = new Date(event.registration_opens_at).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit" });

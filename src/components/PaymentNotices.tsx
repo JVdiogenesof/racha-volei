@@ -4,6 +4,8 @@ import { CircleDollarSign, Clock3 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Community } from "@/lib/community";
 import { todayStringInFortaleza } from "@/lib/today";
+import { paymentDeadlineLabel, paymentDeadlinePassed } from "@/lib/inviteRacha";
+import { InvitePaymentPopup } from "./InvitePaymentPopup";
 
 type Props = { profileId: string; community: Community };
 
@@ -23,7 +25,7 @@ export async function PaymentNotices({ profileId, community }: Props) {
 
   const { data: rows } = await supabase
     .from("attendance")
-    .select("event_id, events!inner(id, date, status, price_per_player, community)")
+    .select("event_id, events!inner(id, date, status, price_per_player, community, invite_only, payment_deadline)")
     .eq("profile_id", profileId)
     .eq("status", "confirmed")
     .eq("events.community", community)
@@ -31,7 +33,7 @@ export async function PaymentNotices({ profileId, community }: Props) {
     .not("events.price_per_player", "is", null);
 
   const events = (rows ?? [])
-    .map((row) => row.events as unknown as { id: string; date: string; status: string; price_per_player: string | number } | null)
+    .map((row) => row.events as unknown as { id: string; date: string; status: string; price_per_player: string | number; invite_only: boolean; payment_deadline: string | null } | null)
     .filter((event): event is NonNullable<typeof event> => Boolean(event) && event!.status !== "cancelled" && event!.status !== "finished" && Number(event!.price_per_player) > 0);
 
   let pending: typeof events = [];
@@ -66,8 +68,19 @@ export async function PaymentNotices({ profileId, community }: Props) {
         .catch(() => false)
     : false;
 
+  const invited = pending.find((event) => event.invite_only);
+
   return (
     <div className="mb-4 space-y-2">
+      {invited && (
+        <InvitePaymentPopup
+          eventId={invited.id}
+          dayLabel={formatDay(invited.date)}
+          price={money.format(Number(invited.price_per_player))}
+          deadlineLabel={invited.payment_deadline ? paymentDeadlineLabel(invited.payment_deadline) : null}
+          late={invited.payment_deadline ? paymentDeadlinePassed(invited.payment_deadline) : false}
+        />
+      )}
       {reservations.map((reservation) => (
         <Link
           key={reservation.event_id}
@@ -97,7 +110,7 @@ export async function PaymentNotices({ profileId, community }: Props) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-black text-white">Falta pagar seu racha de {formatDay(event.date)}</span>
-            <span className="block text-xs text-emerald-100/70">Sua vaga está confirmada. Toque para pagar {money.format(Number(event.price_per_player))} por Pix{hasCoinOption ? " ou use um racha grátis" : ""}.</span>
+            <span className="block text-xs text-emerald-100/70">Sua vaga está confirmada. Toque para pagar {money.format(Number(event.price_per_player))} por Pix{hasCoinOption ? " ou use um racha grátis" : ""}{event.payment_deadline ? ` até ${paymentDeadlineLabel(event.payment_deadline)}` : ""}.</span>
           </span>
           <span className="shrink-0 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-black text-white">Pagar</span>
         </Link>

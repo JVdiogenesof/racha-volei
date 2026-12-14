@@ -191,6 +191,9 @@ export const events = pgTable("events", {
   // tournamentReservedPlayers).
   isPreTorneio: boolean("is_pre_torneio").notNull().default(false),
   isMiniTorneio: boolean("is_mini_torneio").notNull().default(false),
+  // Racha só para quem a organização colocou na lista ou na reserva (classificados do ranking).
+  inviteOnly: boolean("invite_only").notNull().default(false),
+  paymentDeadline: timestamp("payment_deadline", { withTimezone: true, mode: "string" }),
   createdBy: uuid("created_by").notNull().references(() => profiles.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

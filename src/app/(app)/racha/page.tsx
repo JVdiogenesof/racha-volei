@@ -90,7 +90,7 @@ export default async function RachaListPage({ searchParams }: { searchParams: Pr
     supabase
       .from("events")
       .select(
-        "id, date, time, location, num_teams, team_size, price_per_player, pix_payment_enabled, max_players, newcomer_reserved_spots, newcomer_setter_spots, counts_for_ranking, special_rank_bonus, status, official_list_open, is_pre_torneio, is_mini_torneio, registration_opens_at, first_batch_spots, second_batch_opens_at",
+        "id, date, time, location, num_teams, team_size, price_per_player, pix_payment_enabled, max_players, newcomer_reserved_spots, newcomer_setter_spots, counts_for_ranking, special_rank_bonus, status, official_list_open, is_pre_torneio, is_mini_torneio, registration_opens_at, first_batch_spots, second_batch_opens_at, invite_only",
       )
       .eq("community", community)
       .order("date", { ascending: false }),

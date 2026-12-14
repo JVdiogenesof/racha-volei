@@ -1,4 +1,5 @@
 import { CoinRachaOptions } from "@/components/CoinRachaOptions";
+import { paymentDeadlineLabel } from "@/lib/inviteRacha";
 import Link from "@/components/AppLink";
 import { Fragment } from "react";
 import { mergeConfirmedSetterSpots } from "@/lib/eventSetters";
@@ -95,7 +96,7 @@ export default async function ConfirmarPresencaPage({
     await Promise.all([
       supabase
         .from("events")
-        .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, is_mini_torneio, first_batch_spots, second_batch_opens_at, special_rank_bonus")
+        .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, is_mini_torneio, first_batch_spots, second_batch_opens_at, special_rank_bonus, invite_only, payment_deadline")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -422,7 +423,9 @@ export default async function ConfirmarPresencaPage({
   const canRespond =
     profile.status === "approved" ||
     (profile.status === "guest" && profile.guest_for_event_id === id);
-  const canSeeConfirmados = listOpen || profile.is_organizer;
+  // Racha dos classificados: a lista é pública, mas só entra quem já está nela ou na reserva.
+  const canSeeConfirmados = listOpen || profile.is_organizer || event.invite_only;
+  const reservePosition = event.invite_only ? interessados.findIndex((item) => item.profile_id === profile.id) + 1 : 0;
 
   return (
     <div className={`mx-auto max-w-3xl space-y-3 ${profile.is_organizer ? "pb-40" : ""}`}>
@@ -446,6 +449,7 @@ export default async function ConfirmarPresencaPage({
           {event.special_rank_bonus && <span className="flex items-center gap-1 rounded-full bg-fuchsia-500/25 px-2.5 py-1 text-[11px] font-bold text-fuchsia-100"><Star className="h-3 w-3" strokeWidth={2.5} />Especial · 1º e 2º ganham +5% no ranking</span>}
           {event.is_pre_torneio && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200"><Award className="h-3 w-3" strokeWidth={2} />Pré-torneio · o campeão garante vaga</span>}
           {event.is_mini_torneio && <LigaBadge size="md" />}
+          {event.invite_only && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-amber-950">Só classificados do ranking</span>}
         </div>
         {COPA_ENABLED && (cupQualifierName || cupFinal) && (
           <Link href={COPA_PATH} className="flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20">
@@ -515,11 +519,11 @@ export default async function ConfirmarPresencaPage({
                 )}
                 {!myPayment?.paid && Boolean(event.price_per_player) && !eventFinished && (
                   <p className="mt-1 text-xs font-bold text-amber-100">
-                    {myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento.
+                    {event.invite_only ? "Você está classificado(a) pelo ranking. " : myLockedSpot ? "Sua vaga foi garantida pela organização. " : ""}Falta apenas concluir o pagamento{event.invite_only && event.payment_deadline ? ` até ${paymentDeadlineLabel(event.payment_deadline)}` : ""}.
                   </p>
                 )}
               </div>
-            ) : canRespond && registrationOpen && !eventFinished && !eventCancelled ? (
+            ) : canRespond && registrationOpen && !event.invite_only && !eventFinished && !eventCancelled ? (
               <RachaHowToJoin
                 variant="compact"
                 mode={joinMode({
@@ -612,6 +616,24 @@ export default async function ConfirmarPresencaPage({
             />
           )}
         </div>
+      ) : event.invite_only ? (
+        <div className="space-y-2">
+          <p className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-4 py-4 text-sm text-amber-100">
+            {reservePosition > 0
+              ? `Você é o ${reservePosition}º da reserva. Se um classificado desistir, a vaga é oferecida na ordem da fila e o aviso aparece aqui.`
+              : "Lista fechada: este racha é só para os classificados do ranking e a reserva."}
+          </p>
+          {reservePosition > 0 && (
+            <ActionForm action={setAttendance} successMessage="Você saiu da reserva.">
+              <input type="hidden" name="eventId" value={id} />
+              <input type="hidden" name="status" value="declined" />
+              <button className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white/75 hover:bg-white/10">
+                <X className="h-4 w-4" strokeWidth={2} />
+                Sair da reserva
+              </button>
+            </ActionForm>
+          )}
+        </div>
       ) : !registrationOpen ? (
         null // o cronômetro acima já explica que o botão libera sozinho
       ) : (
@@ -697,7 +719,7 @@ export default async function ConfirmarPresencaPage({
         </div>
       )}
 
-      {canRespond && registrationOpen && !eventFinished && !eventCancelled && event.price_per_player && !event.pix_payment_enabled && myStatus !== "confirmed" && !isFull && (
+      {canRespond && registrationOpen && !event.invite_only && !eventFinished && !eventCancelled && event.price_per_player && !event.pix_payment_enabled && myStatus !== "confirmed" && !isFull && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
           <p className="text-sm text-white/70">
             💰 Pagamento de <strong>R$ {Number(event.price_per_player).toFixed(2)}</strong> via Pix:{" "}
@@ -707,7 +729,7 @@ export default async function ConfirmarPresencaPage({
         </div>
       )}
 
-      {canRespond && profile.status === "approved" && !eventFinished && !eventCancelled && (
+      {canRespond && profile.status === "approved" && !eventFinished && !eventCancelled && (!event.invite_only || myStatus === "confirmed") && (
         <CoinRachaOptions
           eventId={id}
           profileId={profile.id}

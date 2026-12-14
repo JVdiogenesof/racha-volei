@@ -3,6 +3,7 @@ import { Cake, CalendarDays, HandHeart, Megaphone, Scale, Sparkles, Star, Trophy
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
+import { ClassifiedRachaCard } from "@/components/ClassifiedRachaCard";
 import { HomeShortcuts } from "@/components/HomeShortcuts";
 import { canSeeStore } from "@/lib/store";
 import { getMissionStatus } from "@/lib/missions";
@@ -109,7 +110,7 @@ export default async function HomePage() {
     await Promise.all([
       supabase
         .from("events")
-        .select("id, date, time, location, team_size, status, official_list_open, price_per_player, pix_payment_enabled, max_players, newcomer_reserved_spots, newcomer_setter_spots, is_pre_torneio, is_mini_torneio, registration_opens_at, first_batch_spots, second_batch_opens_at, special_rank_bonus")
+        .select("id, date, time, location, team_size, status, official_list_open, price_per_player, pix_payment_enabled, max_players, newcomer_reserved_spots, newcomer_setter_spots, is_pre_torneio, is_mini_torneio, registration_opens_at, first_batch_spots, second_batch_opens_at, special_rank_bonus, invite_only, payment_deadline")
         .eq("community", community)
         .gte("date", today)
         .neq("status", "finished")
@@ -141,7 +142,9 @@ export default async function HomePage() {
     ]);
   // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1: o limite visível sobe.
   const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).filter((event) => event.first_batch_spots != null).map((event) => event.id));
-  const upcomingRachas = (upcomingRachasRaw ?? []).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
+  // O racha fechado dos classificados tem destaque próprio, fora dos cards comuns.
+  const inviteRacha = (upcomingRachasRaw ?? []).find((event) => event.invite_only) ?? null;
+  const upcomingRachas = (upcomingRachasRaw ?? []).filter((event) => !event.invite_only).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
   const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }, { data: homeEventRows }] = await personalData;
   const donationRaised = donationCampaign
     ? Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === donationCampaign.id)?.total ?? 0)
@@ -410,6 +413,8 @@ export default async function HomePage() {
         />
       )}
 
+      {inviteRacha && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
+
       {proximoRacha ? (
         <HomeRachaCard
           event={proximoRacha}
@@ -424,7 +429,7 @@ export default async function HomePage() {
           viewerIsSetter={Boolean(profile.is_setter)}
           action={setAttendance}
         />
-      ) : copaDay ? null : (
+      ) : copaDay || inviteRacha ? null : (
         <section className="copa-frame rounded-3xl">
           <div className="copa-hero theme-ranking copa-shine rounded-[22px]">
             <div className="relative z-10 p-3.5">
