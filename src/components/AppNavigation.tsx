@@ -130,6 +130,19 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   const [pressed, setPressed] = useState<{ href: string; from: string } | null>(null);
   const navRef = useRef<HTMLElement>(null);
   useStickToViewportBottom(navRef);
+  // Garantia da troca de tela: se o toque numa aba não levar a lugar nenhum
+  // (app aberto há muito tempo, atualização no ar, navegação presa), abre a
+  // página do zero em vez de deixar a pessoa parada na tela antiga.
+  const fallback = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(fallback.current), [pathname]);
+  function ensureArrival(href: string) {
+    clearTimeout(fallback.current);
+    if (href === pathname) return;
+    const from = window.location.pathname;
+    fallback.current = setTimeout(() => {
+      if (window.location.pathname === from) window.location.assign(href);
+    }, 5000);
+  }
   const extras = moreItems(isOrganizer, true);
   const moreActive = extras.some((item) => isActive(pathname, item.href));
   const moreBadge = extras.reduce((sum, item) => sum + (badgeByHref[item.href] ?? 0), 0);
@@ -187,7 +200,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
           </div>
         </div>
       )}
-      <nav ref={navRef} data-tap="clean" aria-label="Navegação principal" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] transform-gpu mx-auto max-w-md rounded-full border border-white/15 bg-[#0c0722]/45 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-lg">
+      <nav ref={navRef} data-tap="clean" aria-label="Navegação principal" className="fixed inset-x-3 touch-none bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] transform-gpu mx-auto max-w-md rounded-full border border-white/15 bg-[#0c0722]/45 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-lg">
         <div className="relative grid grid-cols-5">
           {/* Destaque que desliza até a aba tocada */}
           <span
@@ -211,7 +224,10 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                   setPressed({ href: item.href, from: pathname });
                 }}
                 onPointerCancel={() => setPressed(null)}
-                onClick={() => setSheet(false)}
+                onClick={() => {
+                  setSheet(false);
+                  ensureArrival(item.href);
+                }}
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
                 className={tabClass}
               >
