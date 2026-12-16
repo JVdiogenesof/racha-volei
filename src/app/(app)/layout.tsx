@@ -17,7 +17,6 @@ import { BadgeCelebrationGate } from "@/components/BadgeCelebrationGate";
 import { ViewportRecovery } from "@/components/ViewportRecovery";
 import { RulesAcceptance } from "@/components/RulesAcceptance";
 import { RULES_VERSION } from "@/lib/rulesVersion";
-import { TeamSurveyGate } from "@/components/TeamSurveyGate";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const profile = await requireProfile();
@@ -38,7 +37,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {(profile.status === "approved" || profile.is_organizer) && <PushPermissionPrompt />}
       {profile.status === "approved" && <Suspense fallback={null}><BadgeCelebrationGate profileId={profile.id} /></Suspense>}
       {profile.status === "approved" && <ProfileNewsPrompt name={profile.full_name} avatarUrl={profile.avatar_url} />}
-      {profile.status === "approved" && <Suspense fallback={null}><TeamSurveyGate viewer={profile} /></Suspense>}
       <Suspense fallback={<NavBarFallback isOrganizer={profile.is_organizer} />}>
         <NavBar profile={profile} chromeData={chromeData} />
       </Suspense>
