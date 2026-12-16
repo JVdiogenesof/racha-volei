@@ -370,7 +370,7 @@ export function PixCheckoutSheet({
         title={full ? "As vagas acabaram de ser ocupadas" : "Não deu para reservar sua vaga"}
         text={phase.message}
         hint={full
-          ? "Não pague nada por fora. Quem não paga em 5 minutos libera a vaga: vale tentar de novo daqui a pouco."
+          ? "Não pague nada por fora. Quem não paga em 8 minutos libera a vaga: vale tentar de novo daqui a pouco."
           : "Não pague nada por fora: sem vaga reservada, o pagamento não garante lugar."}
         primaryLabel={full ? "Tentar de novo" : "Entendi"}
         onPrimary={full ? onRetry : onClose}

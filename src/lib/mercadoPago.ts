@@ -138,7 +138,7 @@ export async function createPixOrder(input: {
             amount: input.amount,
             payment_method: { id: "pix", type: "bank_transfer" },
             // O Mercado Pago exige pelo menos 30 minutos. A vaga no VPA segue
-            // com expiração própria de 5 minutos.
+            // com expiração própria de 8 minutos.
             expiration_time: "PT30M",
           },
         ],

@@ -33,8 +33,18 @@ function hasValidSignature(request: Request, orderId: string) {
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
-  const orderId = url.searchParams.get("data.id");
-  if (!orderId || !hasValidSignature(request, orderId)) return new Response(null, { status: 401 });
+  let orderId = url.searchParams.get("data.id");
+  if (!orderId) {
+    const body = await request.json().catch(() => null);
+    const bodyId = body?.data?.id ?? body?.id;
+    orderId = typeof bodyId === "string" ? bodyId : null;
+  }
+  // Sem pedido identificável não há o que conferir; 200 evita reenvios inúteis.
+  if (!orderId || !/^[A-Za-z0-9_-]{6,64}$/.test(orderId)) return new Response(null, { status: 200 });
+  // A assinatura não bloqueia mais a baixa: o pedido é sempre conferido direto
+  // no Mercado Pago, então um aviso forjado não paga nada, e um segredo
+  // desatualizado não deixa mais um pagamento verdadeiro sem baixa.
+  if (!hasValidSignature(request, orderId)) console.warn("Mercado Pago webhook: assinatura não confere");
 
   try {
     await settleMercadoPagoOrder(orderId);

@@ -91,7 +91,7 @@ export function RachaForm({
         name="pixPaymentEnabled"
         icon={QrCode}
         title="Pix automático"
-        description="Reserva de 5 minutos e confirmação automática após o pagamento. Exige o valor por jogador."
+        description="Reserva de 8 minutos e confirmação automática após o pagamento. Exige o valor por jogador."
         defaultChecked={defaults.pixPaymentEnabled}
       />
 

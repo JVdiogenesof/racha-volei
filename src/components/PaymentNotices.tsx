@@ -61,7 +61,7 @@ export async function PaymentNotices({ profileId, community }: Props) {
 
   if (!pending.length && !reservations.length) return null;
 
-  // Quem pode pagar com moedas vai para a lista sem o Pix abrir sozinho (Pix aberto trava o racha grátis por 5 min).
+  // Quem pode pagar com moedas vai para a lista sem o Pix abrir sozinho (Pix aberto trava o racha grátis por 8 min).
   const hasCoinOption = pending.length
     ? await Promise.all([getCoinSettings(supabase), getCoinBalance(supabase, profileId), countHeldFreeRachas(supabase, profileId)])
         .then(([settings, balance, held]) => held > 0 || (balance ?? 0) >= settings.free_racha_cost)

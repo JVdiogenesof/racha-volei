@@ -84,7 +84,7 @@ export function ConfirmedCounter({
         )}
         {reserved > 0 && (
           <p className="mb-1.5 text-[11px] leading-snug text-amber-200/85">
-            {showFullCapacity ? `${reserved} ${reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"}` : "Há vagas sendo pagas"} agora. Se o Pix não sair em 5 minutos, volta para a lista.
+            {showFullCapacity ? `${reserved} ${reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"}` : "Há vagas sendo pagas"} agora. Se o Pix não sair em 8 minutos, volta para a lista.
           </p>
         )}
         {showFullCapacity && pct !== null && <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" role="img" aria-label={showFullCapacity || shouldShowAvailability ? `${count} de ${visibleMax} vagas preenchidas` : "Andamento da lista"}><div className={`h-full rounded-full transition-all ${isFull ? "bg-red-400" : "bg-gradient-to-r from-violet-400 to-purple-300"}`} style={{ width: `${pct}%` }} /></div>}
@@ -112,7 +112,7 @@ export function ConfirmedCounter({
       </div>
       {reserved > 0 && (
         <p className="mt-1 text-xs text-amber-200/80">
-          {showFullCapacity ? `${reserved} ${reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"}` : "Há vagas sendo pagas"} agora. Se o Pix não sair em 5 minutos, ela volta para a lista.
+          {showFullCapacity ? `${reserved} ${reserved === 1 ? "vaga está sendo paga" : "vagas estão sendo pagas"}` : "Há vagas sendo pagas"} agora. Se o Pix não sair em 8 minutos, ela volta para a lista.
         </p>
       )}
       {showFullCapacity && setterCapacity !== null && (
