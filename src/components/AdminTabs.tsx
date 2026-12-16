@@ -3,7 +3,7 @@
 import Link from "@/components/AppLink";
 import { usePathname } from "next/navigation";
 import { FINANCE_TAB_ENABLED } from "@/lib/adminFeatures";
-import { Award,CalendarPlus, LayoutDashboard, Phone, Shirt, UsersRound, WalletCards, BarChart3, Medal } from "lucide-react";
+import { Award,CalendarPlus, LayoutDashboard, Phone, Shirt, UsersRound, WalletCards, BarChart3, Medal, Wallet } from "lucide-react";
 
 type TabArea = "lists" | "arts" | "admin";
 const TABS: { href: string; label: string; icon: typeof Phone; exact?: boolean; area: TabArea }[] = [
@@ -13,6 +13,7 @@ const TABS: { href: string; label: string; icon: typeof Phone; exact?: boolean; 
   { href: "/admin/jogadores", label: "Pessoas", icon: UsersRound, area: "admin" },
   { href: "/admin/ranking", label: "Rankings", icon: Award, area: "admin" },
   { href: "/admin/financas", label: "Finanças", icon: WalletCards, area: "admin" },
+  { href: "/admin/saldos", label: "Saldos", icon: Wallet, area: "admin" },
   { href: "/admin/camisas", label: "Camisas", icon: Shirt, area: "admin" },
   { href: "/admin/medalhas", label: "Medalhas", icon: Medal, area: "admin" },
   { href: "/admin/resumo", label: "Resumo", icon: BarChart3, area: "arts" },

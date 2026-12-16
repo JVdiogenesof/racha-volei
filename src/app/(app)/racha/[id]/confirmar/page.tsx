@@ -30,7 +30,7 @@ import { RachaListTabs } from "@/components/RachaListTabs";
 import { RachaHowToJoin, joinMode, type JoinStatus } from "@/components/RachaHowToJoin";
 import { PIX_KEY } from "@/lib/payment";
 import { isListFullFor, setterSpotsFor } from "@/lib/rachaSpots";
-import { acceptSpotOffer, cancelPixAttendance, completePixRefund, declineSpotOffer, demoteToInterested, grantPreTournamentException, joinAsExempt, lockGuaranteedSpot, setGuaranteedSpotBatch, organizerResolvePixAttendance, organizerTransferPixSpot, promoteToConfirmed, releaseGuaranteedSpot, removeAttendance, revokePreTournamentException, setAttendance, setEventSetterRole, setOfficialListOpen, setPaymentStatus } from "./actions";
+import { acceptSpotOffer, cancelPixAttendance, completePixRefund, declineSpotOffer, demoteToInterested, grantPreTournamentException, joinAsExempt, lockGuaranteedSpot, setGuaranteedSpotBatch, organizerResolvePixAttendance, organizerTransferPixSpot, promoteToConfirmed, releaseGuaranteedSpot, removeAttendance, revokePreTournamentException, setAttendance, setEventSetterRole, setOfficialListOpen, setPaymentStatus, payWithBalance, organizerRemoveWithBalance } from "./actions";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { inviteToEvent, endGuestAccess } from "@/app/(app)/admin/reserva/actions";
 import { getActiveCommunity } from "@/lib/community";
@@ -42,6 +42,8 @@ import { reconcileWithinBudget } from "@/lib/mercadoPagoSettle";
 import { PaymentReceiptCard } from "@/components/PaymentReceiptCard";
 import { PixReservationButton } from "@/components/PixReservationButton";
 import { PaymentConfirmedBanner } from "@/components/PaymentConfirmedBanner";
+import { ConfirmActionButton } from "@/components/ConfirmActionButton";
+import { BalanceRachaPanel } from "@/components/BalanceRachaPanel";
 import { ForfeitPixSpotButton } from "@/components/ForfeitPixSpotButton";
 import { ToastFromQuery } from "@/components/ToastFromQuery";
 import { HashDetails } from "@/components/HashDetails";
@@ -420,6 +422,17 @@ export default async function ConfirmarPresencaPage({
   ].join("\n");
 
   const myStatus = myAttendance?.status;
+  // Saldo da própria pessoa: só aparece quando cobre o valor e há como usar agora.
+  const price = Number(event.price_per_player ?? 0);
+  const { data: balanceData } = event.community === "court" && event.pix_payment_enabled && price > 0
+    ? await supabase.rpc("my_player_balance")
+    : { data: 0 };
+  const myBalance = Number(balanceData ?? 0);
+  const canPayWithBalance = price > 0 && myBalance >= price && !isPaymentExempt && !hasOpenReservation &&
+    event.status !== "finished" && event.status !== "cancelled" && event.status !== "in_progress" &&
+    (myStatus === "confirmed"
+      ? !myPayment?.paid
+      : Boolean(myPendingOffer) || (registrationOpen && !event.invite_only && !isFull));
   const canRespond =
     profile.status === "approved" ||
     (profile.status === "guest" && profile.guest_for_event_id === id);
@@ -550,6 +563,10 @@ export default async function ConfirmarPresencaPage({
         myStatus === "confirmed" ? null : <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/70">Esse racha já terminou.</p>
       ) : myStatus === "confirmed" ? (
         <div className="space-y-2.5">
+          {canPayWithBalance && <BalanceRachaPanel eventId={id} balance={myBalance} price={price} confirmed action={payWithBalance} />}
+          {myPayment?.paid && myPayment.payment_source === "balance" && (
+            <p className="text-xs leading-relaxed text-white/75">Pago com saldo. Desistindo até {pixCancellationDeadline.toLocaleDateString("pt-BR")} às {pixDeadlineHour}h, o saldo volta sozinho.</p>
+          )}
           {!myPayment?.paid && event.pix_payment_enabled && event.price_per_player && (
             <div className="flex">
               <div className="min-w-0 flex-1 [&>button]:w-full">
@@ -560,7 +577,7 @@ export default async function ConfirmarPresencaPage({
                   action={setAttendance}
                   guaranteedSpot
                   activeReservation={hasOpenReservation}
-                  autoStart={autoStartPayment}
+                  autoStart={autoStartPayment && !canPayWithBalance}
                   eventLabel={dateLabel}
                 />
               </div>
@@ -662,6 +679,7 @@ export default async function ConfirmarPresencaPage({
               Essa vaga está reservada pra próxima pessoa da fila de interessados. Você só poderá pagar se ela recusar ou o prazo dela vencer.
             </p>
           )}
+        {canPayWithBalance && <BalanceRachaPanel eventId={id} balance={myBalance} price={price} confirmed={false} action={payWithBalance} />}
         <div className="flex flex-col gap-2 [&_button]:w-full [&_button]:justify-center">
           {isPaymentExempt ? (
             <ActionForm action={joinAsExempt} successMessage="Você entrou na lista de confirmados (isento de pagamento).">
@@ -1207,6 +1225,19 @@ export default async function ConfirmarPresencaPage({
                           </ActionForm>
                         )}
                       </div>
+                    </div>
+                  )}
+                  {profile.is_organizer && !eventFinished && !eventCancelled && event.community === "court" && price > 0 && !["pix", "exempt", "coin"].includes(hasPaid ? paymentSource ?? "" : "") && (
+                    <div className="mt-2">
+                      <ConfirmActionButton
+                        action={organizerRemoveWithBalance}
+                        fields={{ eventId: id, profileId: a.profile_id }}
+                        confirmMessage={hasPaid ? `Tirar ${p?.full_name ?? "essa pessoa"} da lista e guardar o valor como saldo?` : `${p?.full_name ?? "Essa pessoa"} está como "falta pagar". Confirme que o pagamento de R$ ${price.toFixed(2).replace(".", ",")} foi recebido: o valor vira saldo e a pessoa sai da lista.`}
+                        successMessage="Removido(a) da lista: o valor virou saldo."
+                        className="min-h-9 w-full rounded-lg border border-emerald-300/20 bg-emerald-400/10 px-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-400/20"
+                      >
+                        Remover → vira saldo
+                      </ConfirmActionButton>
                     </div>
                   )}
                       <div className="grid grid-cols-2 gap-2 pb-0.5 pt-2 sm:flex sm:items-center sm:justify-end">

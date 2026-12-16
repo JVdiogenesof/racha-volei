@@ -549,3 +549,29 @@ export async function removeAttendance(formData: FormData) {
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/times`);
 }
+
+export async function payWithBalance(formData: FormData) {
+  const eventId = String(formData.get("eventId"));
+  await requireEventParticipant(eventId);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("pay_event_with_balance", { p_event_id: eventId });
+  if (error) throw userError(error.message);
+  revalidatePath(`/racha/${eventId}/confirmar`);
+  revalidatePath(`/racha/${eventId}`);
+  revalidatePath("/admin/saldos");
+  revalidatePath("/");
+}
+
+export async function organizerRemoveWithBalance(formData: FormData) {
+  await requireOrganizer();
+  const eventId = String(formData.get("eventId"));
+  const profileId = String(formData.get("profileId"));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("organizer_remove_with_balance", { p_event_id: eventId, p_profile_id: profileId });
+  if (error) throw userError(error.message);
+  await removeFromCurrentTeam(supabase, eventId, profileId);
+  revalidatePath(`/racha/${eventId}/confirmar`);
+  revalidatePath(`/racha/${eventId}`);
+  revalidatePath(`/racha/${eventId}/times`);
+  revalidatePath("/admin/saldos");
+}

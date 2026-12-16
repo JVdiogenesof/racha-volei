@@ -31,7 +31,10 @@ function positiveAmount(formData: FormData) {
   return Math.round(amount * 100) / 100;
 }
 
+const SALDOS_PATH = "/admin/saldos";
+
 function revalidateFinance(eventId?: string) {
+  revalidatePath(SALDOS_PATH);
   revalidatePath("/admin/financas");
   if (eventId) {
     revalidatePath("/");
