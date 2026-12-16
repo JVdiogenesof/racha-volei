@@ -35,7 +35,9 @@ export const loadProfileOverview = cache(async () => {
   };
   const tracks = getAchievementTracks(achievementStats);
   const seen = new Set(extras.seen_unlocks);
-  const newUnlocks = tracks.flatMap((track) =>
+  // Só membro consegue marcar como vista; para os outros a comemoração voltaria
+  // em toda visita (e daria erro ao fechar).
+  const newUnlocks = (profile.status === "approved" ? tracks : []).flatMap((track) =>
     track.levels
       .filter((level) => level.unlocked && !seen.has(level.id))
       .map((level) => ({ levelId: level.id, trackTitle: track.title, glyph: track.glyph, tier: level.tier, rewards: level.rewards })),

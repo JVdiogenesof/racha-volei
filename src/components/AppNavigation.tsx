@@ -4,6 +4,7 @@ import Link from "@/components/AppLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useStickToViewportBottom } from "@/lib/useStickToViewportBottom";
+import { reportError } from "@/lib/reportError";
 import { Award, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, UserRound, Users } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> };
@@ -140,7 +141,9 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
     if (href === pathname) return;
     const from = window.location.pathname;
     fallback.current = setTimeout(() => {
-      if (window.location.pathname === from) window.location.assign(href);
+      if (window.location.pathname !== from) return;
+      reportError("navegacao", `A tela não trocou de ${from} para ${href} em 5s`);
+      window.location.assign(href);
     }, 5000);
   }
   const extras = moreItems(isOrganizer, true);

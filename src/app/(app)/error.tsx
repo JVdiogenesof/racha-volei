@@ -3,11 +3,13 @@
 import { useEffect } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { actionErrorMessage } from "@/lib/userError";
+import { reportError } from "@/lib/reportError";
 
 // Tela de erro das páginas: mostra o motivo em vez de "Application error" com código.
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportError("tela", error);
   }, [error]);
 
   return (

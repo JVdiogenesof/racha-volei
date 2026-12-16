@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Gift, Sparkles } from "lucide-react";
@@ -8,6 +8,8 @@ import { TIER_LABEL, TIER_XP, type AchievementTier, type Reward } from "@/lib/ac
 import { AchievementEmblem, type GlyphId } from "./AchievementEmblem";
 import { TIER_STYLE, rewardText } from "@/lib/achievementStyle";
 import { markUnlocksSeen } from "@/app/(app)/perfil/actions";
+
+const noopSubscribe = () => () => {};
 
 export type NewUnlock = {
   levelId: string;
@@ -26,6 +28,8 @@ export function UnlockCelebration({ unlocks }: { unlocks: NewUnlock[] }) {
   const [open, setOpen] = useState(unlocks.length > 0);
   const [, startTransition] = useTransition();
   const router = useRouter();
+  // O cartão vai para document.body, que não existe no servidor.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   useEffect(() => {
     if (!open) return;
@@ -36,7 +40,7 @@ export function UnlockCelebration({ unlocks }: { unlocks: NewUnlock[] }) {
     };
   }, [open]);
 
-  if (!open || !unlocks.length) return null;
+  if (!mounted || !open || !unlocks.length) return null;
   const current = unlocks[index];
   const last = index === unlocks.length - 1;
   const style = TIER_STYLE[current.tier];
