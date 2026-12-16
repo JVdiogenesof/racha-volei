@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAbsenceStreaks } from "@/lib/attendancePolicy";
 import type { Community } from "@/lib/community";
-import { getConfirmedHighlights } from "@/lib/highlights";
 import { getRankingCounts } from "@/lib/rankings";
 import { getSeasonRanking } from "@/lib/seasonRanking";
 import { sharedRead } from "@/lib/sharedRead";
@@ -31,11 +30,4 @@ export const sharedAbsenceStreaks = (supabase: SupabaseClient, community: Commun
     fresh,
     // Se a presença não veio, todo mundo pareceria faltoso.
     complete: (streaks) => [...streaks.values()].some((streak) => streak === 0),
-  });
-
-/** Muda quando alguém entra ou sai da lista: vale só por 15 segundos. */
-export const sharedConfirmedHighlights = (supabase: SupabaseClient, eventId: string, fresh: boolean) =>
-  sharedRead(`highlights:${eventId}`, 15_000, () => getConfirmedHighlights(supabase, eventId), {
-    fresh,
-    complete: (highlights) => (highlights.topOverall[0]?.overall ?? 0) > 0,
   });

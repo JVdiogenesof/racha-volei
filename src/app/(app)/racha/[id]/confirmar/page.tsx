@@ -10,7 +10,6 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
 import { finalScoresForPlayer, overallScore } from "@/lib/scoring";
-import { sharedConfirmedHighlights } from "@/lib/sharedRanking";
 import { Avatar } from "@/components/Avatar";
 import { ActionForm } from "@/components/ActionForm";
 import { RemoveAttendanceButton } from "@/components/RemoveAttendanceButton";
@@ -94,7 +93,7 @@ export default async function ConfirmarPresencaPage({
   // Confere Pix recém-pagos antes de montar a lista (não depende só do webhook).
   await reconcileWithinBudget(id, profile.is_organizer ? undefined : profile.id);
 
-  const [{ data: event }, { data: attendanceList }, ratingsData, highlights, { data: paymentRows }, { data: setterOverrideRows }, { data: lockedRows }, { data: qualificationExceptions }, { data: qualifiedPlayers }] =
+  const [{ data: event }, { data: attendanceList }, ratingsData, { data: paymentRows }, { data: setterOverrideRows }, { data: lockedRows }, { data: qualificationExceptions }, { data: qualifiedPlayers }] =
     await Promise.all([
       supabase
         .from("events")
@@ -109,7 +108,6 @@ export default async function ConfirmarPresencaPage({
       profile.is_organizer
         ? Promise.all([getAllRatings(supabase), getRatingWeights(supabase)])
         : Promise.resolve(null),
-      sharedConfirmedHighlights(supabase, id, profile.is_organizer),
       profile.is_organizer
         ? supabase.from("payments").select("profile_id, paid, payment_source").eq("event_id", id)
         : Promise.resolve({ data: null }),
@@ -1390,47 +1388,6 @@ export default async function ConfirmarPresencaPage({
         }
       />
 
-      {/* Os destaques só aparecem com a lista publicada: inscrição aberta não basta. */}
-      {listOpen && !eventFinished && !eventCancelled && highlights.topOverall.length > 0 && (
-        <details className="group rounded-xl border border-brand-purple/25 bg-gradient-to-br from-brand-purple/10 to-transparent">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 text-sm font-semibold text-white">
-            <Star className="h-4 w-4 text-purple-300" strokeWidth={2} />
-            Destaques dos confirmados
-            <span className="ml-auto text-xs font-normal text-white/40">{highlights.topOverall.length + highlights.topSetters.length}</span>
-            <ChevronDown className="h-4 w-4 text-white/45 transition group-open:rotate-180" />
-          </summary>
-          <div className="border-t border-white/8 px-3.5 pb-3.5 pt-3">
-            <div className="flex flex-wrap gap-2">
-            {highlights.topOverall.map((h) => (
-              <div
-                key={h.profileId}
-                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
-              >
-                <Avatar src={h.avatarUrl} name={h.fullName} size="sm" />
-                <p className="min-w-0 truncate text-sm font-medium text-white">{h.fullName}</p>
-              </div>
-            ))}
-            </div>
-
-            {highlights.topSetters.length > 0 && (
-              <>
-              <p className="mt-3 text-xs font-medium text-white/60">Levantadores confirmados</p>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {highlights.topSetters.map((h) => (
-                  <div
-                    key={h.profileId}
-                    className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2"
-                  >
-                    <Avatar src={h.avatarUrl} name={h.fullName} size="sm" />
-                    <p className="min-w-0 truncate text-sm font-medium text-white">{h.fullName}</p>
-                  </div>
-                ))}
-              </div>
-              </>
-            )}
-          </div>
-        </details>
-      )}
     </div>
   );
 }
