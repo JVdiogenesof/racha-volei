@@ -416,6 +416,31 @@ a[href]:active svg,
   animation: payment-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Pix: barra de "conferindo" e o certinho de pagamento reconhecido. */
+@keyframes pix-checking {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.animate-pix-checking { animation: pix-checking 1.1s ease-in-out infinite; }
+@keyframes pix-paid-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.animate-pix-paid-pop { animation: pix-paid-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes pix-paid-ring {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.animate-pix-paid-ring { animation: pix-paid-ring 1.2s ease-out 0.3s 2 both; }
+@keyframes pix-paid-check { to { stroke-dashoffset: 0; } }
+.animate-pix-paid-check { stroke-dasharray: 40; stroke-dashoffset: 40; animation: pix-paid-check 0.4s ease-out 0.3s forwards; }
+@keyframes pix-paid-item {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-pix-paid-item { animation: pix-paid-item 0.3s ease-out both; }
+
 /* Barrinha de progresso do banner de pagamento confirmado -- encolhe até
    sumir, no mesmo tempo que o banner fica visível, pra dar uma noção visual
    de quanto falta pra ele se fechar sozinho. */
@@ -430,8 +455,16 @@ a[href]:active svg,
 
 @media (prefers-reduced-motion: reduce) {
   .animate-payment-banner-in,
-  .animate-payment-sheet-in {
+  .animate-payment-sheet-in,
+  .animate-pix-checking,
+  .animate-pix-paid-pop,
+  .animate-pix-paid-ring,
+  .animate-pix-paid-item {
     animation: none;
+  }
+  .animate-pix-paid-check {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 
   .animate-payment-banner-bar {

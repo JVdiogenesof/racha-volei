@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, ChevronDown, Clock3, Copy, ExternalLink, Loader2, Lock, PartyPopper, RefreshCw, Wallet, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Clock3, Copy, ExternalLink, Loader2, Lock, RefreshCw, Wallet, X } from "lucide-react";
 
 export type PixData = {
   qrCode: string;
@@ -183,20 +183,36 @@ function PayingContent({
         </Step>
       </ol>
 
-      <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3" aria-live="polite">
-        <p className="flex items-center gap-2 text-sm font-semibold text-white/85">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-          </span>
-          Aguardando seu pagamento...
-        </p>
-        <button type="button" onClick={onCheckNow} disabled={isChecking} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">
-          {isChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          Já paguei, conferir agora
-        </button>
-        {checkNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-white/65">{checkNotice}</p>}
-      </div>
+      {isChecking ? (
+        <div className="mt-4 rounded-2xl border border-emerald-300/40 bg-emerald-400/10 p-4" aria-live="polite">
+          <div className="flex items-center gap-3">
+            <Loader2 className="h-7 w-7 shrink-0 animate-spin text-emerald-300" />
+            <div className="min-w-0">
+              <p className="text-sm font-black text-white">Conferindo seu pagamento...</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-white/70">Estamos perguntando ao Mercado Pago. Não feche esta tela.</p>
+            </div>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="animate-pix-checking h-full w-1/3 rounded-full bg-emerald-400" />
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3" aria-live="polite">
+          <p className="flex items-center gap-2 text-sm font-semibold text-white/85">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            </span>
+            Aguardando seu pagamento...
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-white/55">Conferimos sozinhos a cada poucos segundos. Assim que o Pix cair, aparece aqui.</p>
+          <button type="button" onClick={onCheckNow} disabled={isChecking} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">
+            <RefreshCw className="h-4 w-4" />
+            Já paguei, conferir agora
+          </button>
+          {checkNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-white/65">{checkNotice}</p>}
+        </div>
+      )}
 
       <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-amber-200/85">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -259,6 +275,42 @@ function MessageContent({
       {secondaryLabel && (
         <button type="button" onClick={onSecondary} className="mt-2 min-h-10 w-full text-sm font-semibold text-white/60 hover:text-white">{secondaryLabel}</button>
       )}
+    </div>
+  );
+}
+
+function PaidContent({ copa, onClose }: { copa: boolean; onClose: () => void }) {
+  const [time] = useState(() => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" }));
+  const items = [
+    "Pix recebido pelo Mercado Pago",
+    copa ? "Presença confirmada na Copa VPA" : "Seu nome entrou na lista",
+    "Não precisa mandar comprovante",
+  ];
+  return (
+    <div className="px-5 pb-6 pt-2 text-center" aria-live="assertive">
+      <span className="relative mx-auto flex h-24 w-24 items-center justify-center">
+        <span className="animate-pix-paid-ring absolute inset-0 rounded-full bg-emerald-400/30" />
+        <span className="animate-pix-paid-pop relative flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-900/50">
+          <svg viewBox="0 0 52 52" className="h-14 w-14" aria-hidden="true">
+            <path className="animate-pix-paid-check" d="M14 27 l8 8 l16 -18" fill="none" stroke="white" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </span>
+      <h2 id="pix-sheet-title" className="mt-4 text-2xl font-black text-white">Pagamento reconhecido!</h2>
+      <p className="mt-1 text-sm text-white/70">Confirmado às {time}</p>
+      <ul className="mx-auto mt-4 max-w-xs space-y-2 text-left">
+        {items.map((item, index) => (
+          <li key={item} className="animate-pix-paid-item flex items-center gap-2.5 text-sm font-semibold text-white/90" style={{ animationDelay: `${0.45 + index * 0.15}s` }}>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
+              <Check className="h-3.5 w-3.5" strokeWidth={3.5} />
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={onClose} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-500 font-bold text-white hover:bg-emerald-400">
+        {copa ? "Fechar" : "Ver a lista"}
+      </button>
     </div>
   );
 }
@@ -340,16 +392,7 @@ export function PixCheckoutSheet({
       />
     );
   } else if (phase.kind === "paid") {
-    content = (
-      <MessageContent
-        icon={<PartyPopper className="h-7 w-7" />}
-        tone="emerald"
-        title="Pagamento confirmado!"
-        text={copa ? "Sua presença na Copa VPA está confirmada." : "Você está na lista do racha."}
-        primaryLabel={copa ? "Fechar" : "Ver a lista"}
-        onPrimary={onClose}
-      />
-    );
+    content = <PaidContent copa={copa} onClose={onClose} />;
   } else if (phase.kind === "credited") {
     content = (
       <MessageContent

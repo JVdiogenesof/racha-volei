@@ -202,19 +202,34 @@ export function CopaConfirmCard({
       const result = document.hidden ? "pending" : await checkStatus();
       if (result === "pending") schedule();
     };
-    const onReturn = () => {
+    // Voltou do app do banco: mostra que está conferindo, pra pessoa ver o
+    // pagamento sendo reconhecido em vez de uma tela parada.
+    const onReturn = async () => {
       if (document.hidden || stopped) return;
       window.clearTimeout(timer);
-      void run();
+      setIsChecking(true);
+      setCheckNotice(null);
+      const startedAt = Date.now();
+      const result = await checkStatus();
+      if (result === "pending") {
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, 1200 - (Date.now() - startedAt))));
+        if (stopped) return;
+        setIsChecking(false);
+        setCheckNotice("Ainda não chegou. Se você acabou de pagar, o banco pode levar alguns segundos: seguimos conferindo sozinhos.");
+        schedule();
+      } else {
+        setIsChecking(false);
+      }
     };
     schedule();
-    document.addEventListener("visibilitychange", onReturn);
-    window.addEventListener("pageshow", onReturn);
+    const onReturnEvent = () => void onReturn();
+    document.addEventListener("visibilitychange", onReturnEvent);
+    window.addEventListener("pageshow", onReturnEvent);
     return () => {
       stopped = true;
       window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onReturn);
-      window.removeEventListener("pageshow", onReturn);
+      document.removeEventListener("visibilitychange", onReturnEvent);
+      window.removeEventListener("pageshow", onReturnEvent);
     };
   }, [payingPix, clockOffset, checkStatus]);
 
