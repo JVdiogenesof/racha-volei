@@ -53,10 +53,20 @@ export async function settleMercadoPagoOrder(orderId: string): Promise<"paid" | 
   return "paid";
 }
 
+// Pix mais antigos que isto só entram na varredura (abaixo), que roda no máximo
+// uma vez a cada 2 minutos por racha e pessoa em cada instância do servidor.
+const RECENT_PIX_MS = 40 * 60 * 1000;
+const OLD_PIX_SWEEP_EVERY_MS = 2 * 60 * 1000;
+const lastOldPixSweep = new Map<string, number>();
+
 /**
  * Confere os Pix ainda abertos de um racha (a cobrança dura 30 minutos no
  * Mercado Pago). Roda quando a tela do racha abre, então o pagamento é
  * reconhecido mesmo se o aviso (webhook) do Mercado Pago não chegar.
+ *
+ * Pix de mais de 40 minutos também são conferidos enquanto o racha está
+ * aberto: quem pagou e saiu da tela, com o aviso do Mercado Pago perdido,
+ * ficava sem baixa para sempre. Quem já está marcado como pago é pulado.
  * Nunca lança erro: uma falha aqui não pode quebrar a página.
  */
 export async function reconcileEventPayments(eventId: string, profileId?: string): Promise<number> {
@@ -66,21 +76,39 @@ export async function reconcileEventPayments(eventId: string, profileId?: string
     const supabase = createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const since = new Date(Date.now() - 40 * 60 * 1000).toISOString();
     let query = supabase
       .from("event_payment_intents")
-      .select("provider_order_id")
+      .select("provider_order_id, profile_id, created_at")
       .eq("event_id", eventId)
       .eq("provider", "mercado_pago")
       .in("status", ["pending", "expired"])
       .not("provider_order_id", "is", null)
-      .gte("created_at", since)
       .order("created_at", { ascending: false })
-      .limit(10);
+      .limit(30);
     if (profileId) query = query.eq("profile_id", profileId);
     const { data } = await query;
+    const rows = data ?? [];
+
+    const recentSince = Date.now() - RECENT_PIX_MS;
+    const recent = rows.filter((row) => new Date(row.created_at).getTime() >= recentSince);
+    let old = rows.filter((row) => new Date(row.created_at).getTime() < recentSince);
+
+    const sweepKey = `${eventId}:${profileId ?? "all"}`;
+    const now = Date.now();
+    if (old.length && now - (lastOldPixSweep.get(sweepKey) ?? 0) >= OLD_PIX_SWEEP_EVERY_MS) {
+      lastOldPixSweep.set(sweepKey, now);
+      const [{ data: event }, { data: paidRows }] = await Promise.all([
+        supabase.from("events").select("status").eq("id", eventId).maybeSingle(),
+        supabase.from("payments").select("profile_id").eq("event_id", eventId).eq("paid", true),
+      ]);
+      const alreadyPaid = new Set((paidRows ?? []).map((row) => row.profile_id));
+      old = event?.status === "open" ? old.filter((row) => !alreadyPaid.has(row.profile_id)) : [];
+    } else {
+      old = [];
+    }
+
     const results = await Promise.all(
-      (data ?? []).map((row) =>
+      [...recent, ...old].map((row) =>
         row.provider_order_id
           ? settleMercadoPagoOrder(row.provider_order_id).catch((error) => {
               console.error("[pix-reconcile] Falha ao conferir pedido", error instanceof Error ? error.message : error);
