@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
 import { ClassifiedRachaCard } from "@/components/ClassifiedRachaCard";
+import { PushInviteSection } from "@/components/PushInviteSection";
 import { HomeShortcuts } from "@/components/HomeShortcuts";
 import { canSeeStore } from "@/lib/store";
 import { getMissionStatus } from "@/lib/missions";
@@ -411,6 +412,12 @@ export default async function HomePage() {
           iAmQualified={copaSummary.iAmQualified}
           payment={copaSummary.iAmQualified ? copaPaymentCta({ ...copaSummary.cup, confirm_deadline: copaSummary.myDeadline }, copaSummary.myConfirmation) : null}
         />
+      )}
+
+      {approved && (
+        <Suspense fallback={null}>
+          <PushInviteSection profileId={profile.id} eventIds={(upcomingRachasRaw ?? []).map((event) => event.id)} />
+        </Suspense>
       )}
 
       {inviteRacha && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
