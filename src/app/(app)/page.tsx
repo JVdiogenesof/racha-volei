@@ -187,6 +187,18 @@ export default async function HomePage() {
   };
   type Spots = ReturnType<Awaited<ReturnType<typeof loadSpots>>>;
 
+  // O card grande do racha fechado é só de quem tem vaga ou está na reserva
+  // dele (e de quem perdeu a vaga por falta de pagamento, para ficar sabendo).
+  const loadInviteViewer = async () => {
+    if (!inviteRacha) return { show: false, mustPay: false };
+    const [{ data: mine }, { data: payment }] = await Promise.all([
+      supabase.from("attendance").select("status, unpaid_removed_at").eq("event_id", inviteRacha.id).eq("profile_id", profile.id).maybeSingle(),
+      supabase.from("payments").select("paid").eq("event_id", inviteRacha.id).eq("profile_id", profile.id).maybeSingle(),
+    ]);
+    const show = mine?.status === "confirmed" || mine?.status === "interested" || Boolean(mine?.unpaid_removed_at);
+    return { show, mustPay: mine?.status === "confirmed" && !payment?.paid && Number(inviteRacha.price_per_player) > 0 };
+  };
+
   const secondaryStateFrom = (event: NonNullable<typeof secondaryRacha>, { status, paid, confirmed: confirmedTotal, newcomers, setters, newcomerSetters }: Spots) => {
     const batchFull = isBlockedByBatch(event, confirmedTotal, setters, Boolean(profile.is_setter));
     const full =
@@ -254,6 +266,7 @@ export default async function HomePage() {
     { count: reserveCount },
     { count: interessadosCount },
     { data: declineRows },
+    inviteViewer,
   ] = await Promise.all([
     loadChampion(),
     loadSpots(),
@@ -273,6 +286,7 @@ export default async function HomePage() {
           .not("cancelled_at", "is", null)
           .gte("cancelled_at", declineWindowStart)
       : Promise.resolve({ data: [] as { profile_id: string; profiles: unknown }[] }),
+    loadInviteViewer(),
   ]);
   const {
     status: myStatus,
@@ -420,7 +434,8 @@ export default async function HomePage() {
         </Suspense>
       )}
 
-      {inviteRacha && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
+      {/* Fica no topo só enquanto falta pagar; depois desce para não tampar o racha aberto. */}
+      {inviteRacha && inviteViewer.mustPay && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
 
       {proximoRacha ? (
         <HomeRachaCard
@@ -436,7 +451,7 @@ export default async function HomePage() {
           viewerIsSetter={Boolean(profile.is_setter)}
           action={setAttendance}
         />
-      ) : copaDay || inviteRacha ? null : (
+      ) : copaDay || inviteViewer.show ? null : (
         <section className="copa-frame rounded-3xl">
           <div className="copa-hero theme-ranking copa-shine rounded-[22px]">
             <div className="relative z-10 p-3.5">
@@ -465,6 +480,8 @@ export default async function HomePage() {
           action={setAttendance}
         />
       )}
+
+      {inviteRacha && inviteViewer.show && !inviteViewer.mustPay && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
 
       {homeEvents.map((event) => (
         <HomeEventCard key={event.id} event={event} raised={Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === event.id)?.total ?? 0)} />
