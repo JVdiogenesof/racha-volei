@@ -997,6 +997,12 @@ export default async function ConfirmarPresencaPage({
                             <button className="min-h-9 rounded-lg border border-cyan-200/25 px-2.5 text-xs font-semibold text-cyan-100 hover:bg-cyan-300/10">{row.batch === 2 ? "Mover p/ Lote 1" : "Mover p/ Lote 2"}</button>
                           </ActionForm>
                         )}
+                        {!confirmedIds.has(row.profile_id) && (
+                          <ActionForm action={promoteToConfirmed} successMessage={`${person?.full_name ?? "Jogador"} confirmado(a)!`}>
+                            <input type="hidden" name="eventId" value={id} /><input type="hidden" name="profileId" value={row.profile_id} />
+                            <button className="min-h-9 rounded-lg bg-emerald-500 px-2.5 text-xs font-bold text-white hover:bg-emerald-400">Confirmar</button>
+                          </ActionForm>
+                        )}
                         <ActionForm action={releaseGuaranteedSpot} successMessage="Vaga garantida liberada.">
                           <input type="hidden" name="eventId" value={id} /><input type="hidden" name="profileId" value={row.profile_id} />
                           <button className="min-h-9 rounded-lg border border-white/15 px-2.5 text-xs font-semibold text-white/70 hover:bg-white/10">Liberar</button>
