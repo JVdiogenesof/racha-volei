@@ -34,6 +34,8 @@ import { AbsenceWarningBanner } from "@/components/AbsenceWarningBanner";
 import { ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
 import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/actions";
 import { HomeEventCard, type HomeEvent } from "@/components/HomeEventCard";
+import { YearRecapLauncher } from "@/components/YearRecap";
+import { canSeeYearRecap, getYearRecap } from "@/lib/yearRecap";
 
 function hoursAgoIso(hours: number) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -393,6 +395,12 @@ export default async function HomePage() {
         </Suspense>
       )}
 
+      {approved && canSeeYearRecap(profile.id, today) && (
+        <Suspense fallback={null}>
+          <YearRecapSection supabase={supabase} profileId={profile.id} />
+        </Suspense>
+      )}
+
       {myPendingOffer && (
         <SpotOfferBanner
           eventId={myPendingOffer.event_id}
@@ -518,6 +526,12 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 type Viewer = Awaited<ReturnType<typeof requireProfile>>;
 
 /** Missões, posição no Índice VPA e Loja: chegam logo depois do card do racha. */
+/** Retrospectiva do ano: card no Início, que abre sozinho na primeira vez. */
+async function YearRecapSection({ supabase, profileId }: { supabase: Supabase; profileId: string }) {
+  const recap = await getYearRecap(supabase, profileId);
+  return recap ? <YearRecapLauncher data={recap.data} autoOpen={!recap.seen} /> : null;
+}
+
 async function HomeShortcutsSection({ supabase, profile, seasonPromise, approvedIds }: {
   supabase: Supabase;
   profile: Viewer;
