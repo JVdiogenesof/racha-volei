@@ -1,5 +1,5 @@
 import Link from "@/components/AppLink";
-import { ArrowRight, CalendarDays, MapPin, Target } from "lucide-react";
+import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { EventLogo } from "@/components/EventLogo";
 import { eventTheme, themedCardStyle } from "@/lib/eventStyle";
 
@@ -22,8 +22,6 @@ export type HomeEvent = {
 /** Card de um evento de apoio (confra etc.) na tela inicial, na cor e com o logo escolhidos. */
 export function HomeEventCard({ event, raised }: { event: HomeEvent; raised: number }) {
   const theme = eventTheme(event.theme_id);
-  const goal = event.goal_amount ? Number(event.goal_amount) : null;
-  const progress = goal ? Math.min(100, Math.round((raised / goal) * 100)) : null;
   const kindLabel = event.kind === "confra" ? "Confra" : event.kind === "evento" ? "Evento" : "Campanha";
   const day = event.event_date
     ? new Date(`${event.event_date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")
@@ -46,17 +44,7 @@ export function HomeEventCard({ event, raised }: { event: HomeEvent; raised: num
         </div>
       </div>
 
-      {progress !== null && (
-        <div className="mt-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-white/65">
-            <span>{money(raised)} arrecadados</span>
-            <span className="inline-flex items-center gap-1"><Target className="h-3 w-3" /> Meta {money(goal!)}</span>
-          </div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${theme.from}, ${theme.accent})` }} />
-          </div>
-        </div>
-      )}
+      <p className="mt-3 text-[11px] font-semibold text-white/65">{money(raised)} arrecadados</p>
 
       <p className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-white" style={{ background: theme.deep, boxShadow: `inset 0 0 0 1.5px ${theme.accent}88` }}>
         {event.min_amount ? `Participar · a partir de ${money(Number(event.min_amount))}` : "Participar · valor livre"} <ArrowRight className="h-4 w-4" strokeWidth={2.25} />

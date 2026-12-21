@@ -375,7 +375,7 @@ export default async function HomePage() {
       href: "/apoiar",
       icon: <HandHeart className="h-[18px] w-[18px] text-pink-200" />,
       title: donationCampaign.title,
-      detail: `${money(donationRaised)}${donationCampaign.goal_amount ? ` de ${money(Number(donationCampaign.goal_amount))}` : ""} · Apoiar`,
+      detail: `${money(donationRaised)} arrecadados · Apoiar`,
     },
     profile.status === "approved" && !profile.nickname_badge && { key: "nickname", href: "/perfil/dados", icon: <Sparkles className="h-[18px] w-[18px]" />, title: "Escolha seu apelido", detail: "Ele aparece do lado do seu nome" },
   ];
