@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, Copy, ExternalLink, HandHeart, Heart, Loader2, MapPin, PartyPopper, Target, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, HandHeart, Heart, Loader2, MapPin, PartyPopper, X } from "lucide-react";
 import { EventLogo } from "@/components/EventLogo";
 import { eventTheme, themedCardStyle } from "@/lib/eventStyle";
 
@@ -73,7 +73,6 @@ export function DonationCard({
   title,
   description,
   total,
-  goal,
   featured = false,
   kind = "campanha",
   logoId = null,
@@ -125,7 +124,6 @@ export function DonationCard({
         ? "O valor máximo por Pix é R$ 5.000,00."
         : null;
   const canPay = amount !== null && !amountError && !Number.isNaN(amount);
-  const progress = goal ? Math.min(100, Math.round((total / goal) * 100)) : null;
 
   async function start() {
     if (!canPay || busy.current || amount === null) return;
@@ -246,17 +244,7 @@ export function DonationCard({
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50">Arrecadado{supporters !== null && supporters > 0 ? ` · ${supporters} ${supporters === 1 ? "pessoa" : "pessoas"}` : ""}</p>
             <p className="text-2xl font-black text-emerald-300">{money.format(total)}</p>
           </div>
-          {goal && (
-            <p className="flex items-center gap-1 pb-1 text-xs font-semibold text-white/60">
-              <Target className="h-3.5 w-3.5" /> Meta {money.format(goal)}
-            </p>
-          )}
         </div>
-        {progress !== null && (
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da meta">
-            <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300" style={{ width: `${progress}%` }} />
-          </div>
-        )}
       </div>
 
       <p className="mt-4 text-sm font-bold text-white">{isEvent ? "Valor da sua participação" : "Quanto você quer dar?"}</p>
