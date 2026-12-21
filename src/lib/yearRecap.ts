@@ -7,17 +7,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export const YEAR_RECAP_YEAR = 2026;
 
-/** Em teste: só JV e Vidal veem. Para liberar a todos, devolver true aqui. */
-const TESTERS = new Set([
-  "ea6c4b3a-a774-4ccd-a705-c14220193812", // JV
-  "8048d01b-6fca-4b92-afb4-22677d392d47", // Vidal
-]);
-
 /** Até quando a retrospectiva fica no Início (data de Fortaleza, AAAA-MM-DD). */
 const SHOW_UNTIL = "2027-01-31";
 
+/** Liberada para todos desde 21/12/2026 (quem não jogou nenhum racha não tem retrospectiva). */
 export function canSeeYearRecap(profileId: string, today: string): boolean {
-  return TESTERS.has(profileId) && today <= SHOW_UNTIL;
+  void profileId;
+  return today <= SHOW_UNTIL;
 }
 
 type Person = { nome: string; foto: string | null };
