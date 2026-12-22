@@ -33,7 +33,7 @@ export function GoldIcon({ name, size = "md" }: { name: string; size?: "md" | "l
   const box = size === "lg" ? "h-9 w-9 rounded-xl" : "h-7 w-7 rounded-lg";
   const glyph = size === "lg" ? "h-5 w-5" : "h-4 w-4";
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-purple-500/70 to-[#2b1170] ring-1 ring-amber-300/45 shadow-[0_0_10px_rgba(251,191,36,0.18)] ${box}`}>
+    <span className={`gold-icon inline-flex shrink-0 items-center justify-center bg-gradient-to-br from-purple-500/70 to-[#2b1170] ring-1 ring-amber-300/45 shadow-[0_0_10px_rgba(251,191,36,0.18)] ${box}`}>
       <Icon className={`${glyph} text-amber-300 drop-shadow-[0_0_3px_rgba(251,191,36,0.6)]`} strokeWidth={2.2} aria-hidden />
     </span>
   );

@@ -14,7 +14,7 @@ export function ThemeTestSwitch() {
   function set(next: boolean) {
     try {
       if (next) localStorage.setItem(KEY, "2027");
-      else localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, "off");
     } catch {}
     document.documentElement.classList.toggle("tema-2027", next);
     window.dispatchEvent(new Event("vpa-tema"));

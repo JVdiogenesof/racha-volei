@@ -69,7 +69,7 @@ export function HomeStatsCard({ stats }: { stats: HomeStats }) {
   }, [index, total]);
 
   return (
-    <NeonCard solid innerClassName="p-3">
+    <NeonCard solid innerClassName="vpa-numeros p-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[14px] font-extrabold text-white">VPA em números</h2>
         <div className="flex items-center gap-2.5">

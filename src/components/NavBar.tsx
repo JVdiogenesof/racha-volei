@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getHeaderLook } from "@/lib/profileCosmetics";
 import { getCoinBalance } from "@/lib/coins";
 import { canSeeStore } from "@/lib/store";
+import { Theme2027Auto } from "@/components/Theme2027Auto";
+import { THEME_2027_TESTERS } from "@/lib/theme2027";
 
 type NavProfile = {
   id: string;
@@ -57,6 +59,7 @@ export async function NavBar({
 
   return (
     <>
+      <Theme2027Auto enabled={THEME_2027_TESTERS.has(profile.id)} />
       <CompactAppHeader
         topBar={
           <HeaderTopBar

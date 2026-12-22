@@ -1536,13 +1536,16 @@ html.tema-2027 {
   --color-purple-50: #f5f2ff; --color-purple-100: #ebe5ff; --color-purple-200: #d9cfff; --color-purple-300: #c6b8ff; --color-purple-400: #b09bff; --color-purple-500: #8f6bff; --color-purple-600: #7247f5; --color-purple-700: #5a30d6; --color-purple-800: #43229f; --color-purple-900: #2e1a6b; --color-purple-950: #1d1430;
   --color-violet-50: #f5f2ff; --color-violet-100: #ebe5ff; --color-violet-200: #d9cfff; --color-violet-300: #c6b8ff; --color-violet-400: #b09bff; --color-violet-500: #8f6bff; --color-violet-600: #7247f5; --color-violet-700: #5a30d6; --color-violet-800: #43229f; --color-violet-900: #2e1a6b; --color-violet-950: #1d1430;
   --background:
-    radial-gradient(60% 40% at 105% -5%, #c6f43233, transparent 60%),
-    radial-gradient(70% 45% at -10% 8%, #8f6bff55, transparent 60%),
-    radial-gradient(70% 40% at -5% 105%, #c6f43226, transparent 60%),
-    radial-gradient(80% 45% at 110% 100%, #5a30d666, transparent 62%),
-    linear-gradient(170deg, #1d1430 0%, #17131f 45%, #120d1c 100%);
-  --app-top-color: #1d1430;
-  background-color: #120d1c;
+    radial-gradient(55% 35% at 100% 0%, #c6f43240, transparent 62%),
+    radial-gradient(75% 45% at 0% 5%, #8f6bff80, transparent 62%),
+    radial-gradient(60% 35% at 50% 48%, #5a30d659, transparent 65%),
+    radial-gradient(65% 40% at 0% 100%, #c6f43233, transparent 62%),
+    radial-gradient(80% 45% at 100% 95%, #7247f580, transparent 62%),
+    linear-gradient(170deg, #2e1a6b 0%, #22144f 35%, #1a1038 70%, #140c26 100%);
+  --brand-navy: #160e2b;
+  --brand-navy-light: #241650;
+  --app-top-color: #2a1866;
+  background-color: #1a1038;
 }
 
 /* "Relevos": manchas borradas roxas e verdes paradas no fundo + granulado, como na retrospectiva. */
@@ -1553,8 +1556,8 @@ html.tema-2027 body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3Cfilter id='b' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='28'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23b)'%3E%3Cellipse cx='420' cy='40' rx='150' ry='38' transform='rotate(-35 420 40)' fill='%23c6f432' opacity='.55'/%3E%3Cellipse cx='360' cy='110' rx='130' ry='30' transform='rotate(-35 360 110)' fill='%238f6bff' opacity='.8'/%3E%3Cellipse cx='-30' cy='160' rx='150' ry='34' transform='rotate(30 -30 160)' fill='%235a30d6' opacity='.8'/%3E%3Cellipse cx='-20' cy='760' rx='160' ry='36' transform='rotate(-30 -20 760)' fill='%23c6f432' opacity='.45'/%3E%3Cellipse cx='60' cy='820' rx='150' ry='32' transform='rotate(-30 60 820)' fill='%238f6bff' opacity='.75'/%3E%3Cellipse cx='430' cy='640' rx='140' ry='30' transform='rotate(35 430 640)' fill='%235a30d6' opacity='.7'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3Cfilter id='b' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='16'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23b)'%3E%3Cellipse cx='410' cy='30' rx='160' ry='34' transform='rotate(-35 410 30)' fill='%23c6f432' opacity='.8'/%3E%3Cellipse cx='350' cy='105' rx='150' ry='28' transform='rotate(-35 350 105)' fill='%238f6bff' opacity='.95'/%3E%3Cellipse cx='300' cy='175' rx='120' ry='20' transform='rotate(-35 300 175)' fill='%23c6f432' opacity='.45'/%3E%3Cellipse cx='-20' cy='150' rx='170' ry='32' transform='rotate(30 -20 150)' fill='%238f6bff' opacity='.95'/%3E%3Cellipse cx='10' cy='230' rx='130' ry='22' transform='rotate(30 10 230)' fill='%23c6f432' opacity='.4'/%3E%3Cellipse cx='420' cy='420' rx='120' ry='22' transform='rotate(-25 420 420)' fill='%235a30d6' opacity='.9'/%3E%3Cellipse cx='-30' cy='520' rx='130' ry='24' transform='rotate(25 -30 520)' fill='%237247f5' opacity='.85'/%3E%3Cellipse cx='-10' cy='750' rx='170' ry='34' transform='rotate(-30 -10 750)' fill='%23c6f432' opacity='.7'/%3E%3Cellipse cx='80' cy='815' rx='160' ry='30' transform='rotate(-30 80 815)' fill='%238f6bff' opacity='.95'/%3E%3Cellipse cx='420' cy='660' rx='150' ry='30' transform='rotate(35 420 660)' fill='%235a30d6' opacity='.95'/%3E%3Cellipse cx='380' cy='740' rx='120' ry='22' transform='rotate(35 380 740)' fill='%23c6f432' opacity='.45'/%3E%3C/g%3E%3C/svg%3E"),
     var(--background);
   background-size: 160px 160px, cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
   background-position: 0 0, center, 0 0, 0 0, 0 0, 0 0, 0 0;
@@ -1566,7 +1569,7 @@ html.tema-2027 .app-header-background {
   background:
     radial-gradient(70% 160% at 100% -40%, rgba(198, 244, 50, 0.16), transparent 62%),
     radial-gradient(80% 170% at 5% -50%, rgba(143, 107, 255, 0.35), transparent 62%),
-    linear-gradient(165deg, rgba(36, 24, 66, 0.97) 0%, rgba(29, 20, 48, 0.98) 100%);
+    linear-gradient(165deg, rgba(52, 30, 122, 0.96) 0%, rgba(38, 22, 92, 0.97) 60%, rgba(29, 17, 70, 0.98) 100%);
 }
 html.tema-2027 .header-neon::before {
   background: linear-gradient(90deg, transparent 0%, #c6f432 14%, #8f6bff 32%, transparent 50%, #c6f432 64%, #8f6bff 82%, transparent 100%);
@@ -1577,4 +1580,93 @@ html.tema-2027 .community-aura-court {
 /* Botões que eram rosa/fúcsia cheios viram limão: texto escuro para dar leitura. */
 html.tema-2027 :is(.bg-fuchsia-300, .bg-fuchsia-400, .bg-fuchsia-500, .bg-pink-300, .bg-pink-400, .bg-pink-500, .bg-cyan-300, .bg-cyan-400, .bg-sky-300, .bg-sky-400).text-white {
   color: #17131f;
+}
+
+/* Visual 2027 (teste), parte 2: os cards grandes (racha, Índice, Copa) e a barra de baixo.
+   Roxo continua a base; o rosa vira verde-limão; fundo com brilhos como na retrospectiva. */
+html.tema-2027 .copa-frame:not(.theme-gold):not(.theme-red):not(.theme-liga) {
+  box-shadow: 0 24px 60px -24px rgb(198 244 50 / 0.35), 0 12px 40px -20px rgb(90 48 214 / 0.7);
+}
+html.tema-2027 .copa-frame:not(.theme-gold):not(.theme-red):not(.theme-liga)::before {
+  background: conic-gradient(from 0deg, transparent 0deg, #c6f432 60deg, #8f6bff 120deg, transparent 180deg, transparent 360deg);
+}
+html.tema-2027 .copa-hero:not(.theme-gold):not(.theme-red):not(.theme-liga),
+html.tema-2027 .neon-solid:not(.theme-gold):not(.theme-red) {
+  background:
+    radial-gradient(55% 70% at 105% -10%, rgb(198 244 50 / 0.42), transparent 62%),
+    radial-gradient(60% 80% at -10% 110%, rgb(198 244 50 / 0.18), transparent 60%),
+    radial-gradient(70% 90% at 0% 0%, rgb(143 107 255 / 0.55), transparent 65%),
+    radial-gradient(80% 90% at 100% 100%, rgb(90 48 214 / 0.75), transparent 70%),
+    linear-gradient(150deg, #3a2386 0%, #2a1866 45%, #1d1430 100%);
+  background-size: 100% 100%;
+}
+html.tema-2027 .copa-title:not(.theme-gold) {
+  background-image: linear-gradient(90deg, #ffffff, #e6ff9a, #c6f432, #ffffff, #d9cfff, #ffffff);
+}
+html.tema-2027 .copa-slot-on {
+  background: linear-gradient(90deg, #e6ff9a, #c6f432);
+  box-shadow: 0 0 10px rgb(198 244 50 / 0.7);
+}
+html.tema-2027 .copa-twinkle { box-shadow: 0 0 8px 2px rgb(198 244 50 / 0.7); }
+
+/* Barra de baixo: o destaque continua roxo, com contorno e brilho limão; aba ativa em limão. */
+html.tema-2027 .tab-indicator-blob {
+  background-image: linear-gradient(135deg, #8f6bff, #5a30d6);
+  box-shadow: inset 0 0 0 1.5px #c6f432, 0 0 16px rgb(198 244 50 / 0.35), 0 8px 20px rgb(29 20 48 / 0.6);
+}
+html.tema-2027 .tab-label.is-active, html.tema-2027 .tab-icon.is-active { color: #e6ff9a; }
+
+/* Campos: foco em limão. */
+html.tema-2027 .field:focus {
+  border-color: rgb(198 244 50 / 0.6);
+  box-shadow: 0 0 0 3px rgb(198 244 50 / 0.16);
+}
+
+/* Números de destaque (atalhos do Início, cartão do perfil) em limão, como na retrospectiva. */
+html.tema-2027 .tema-destaque { color: #c6f432; }
+
+/* Atalho da Loja: neon rosa vira neon verde. */
+html.tema-2027 .loja-card {
+  background-image: linear-gradient(135deg, #4a2bb3, #1f1250) !important;
+  border: 1.5px solid #c6f432 !important;
+  box-shadow: 0 0 10px rgb(198 244 50 / 0.55), 0 0 26px rgb(143 107 255 / 0.45), inset 0 0 16px rgb(198 244 50 / 0.15) !important;
+}
+html.tema-2027 .loja-card .liga-neon {
+  color: #17131f;
+  background: linear-gradient(135deg, #e6ff9a, #c6f432);
+  border-color: #f3ffcc;
+  box-shadow: 0 0 8px #c6f432, 0 0 18px rgb(198 244 50 / 0.5);
+  text-shadow: none;
+}
+html.tema-2027 .loja-card .text-fuchsia-100 { color: #e6ff9a; text-shadow: 0 0 8px rgb(198 244 50 / 0.8) !important; }
+html.tema-2027 .tema-destaque.text-amber-200 { color: rgb(253 230 138); }
+
+/* Rodapé: roxo para preto, sem o azul. */
+html.tema-2027 footer.bg-brand-navy {
+  background: linear-gradient(180deg, rgb(36 22 80 / 0.92) 0%, #120b22 100%);
+  border-top-color: rgb(198 244 50 / 0.18);
+}
+/* Barra de baixo: vidro roxo em vez de azul-escuro. */
+html.tema-2027 nav[aria-label="Navegação principal"] { background-color: rgb(29 18 60 / 0.6); }
+
+/* "VPA em números" e curiosidades: o dourado vira limão (as medalhas 1º/2º/3º continuam). */
+html.tema-2027 .gold-icon {
+  --tw-ring-color: rgb(198 244 50 / 0.5);
+  box-shadow: 0 0 0 1px rgb(198 244 50 / 0.5), 0 0 10px rgb(198 244 50 / 0.2);
+}
+html.tema-2027 .gold-icon > svg { color: #c6f432; filter: drop-shadow(0 0 3px rgb(198 244 50 / 0.6)); }
+html.tema-2027 .vpa-numeros :is(.text-amber-200, .text-amber-300) { color: #d6fb5f; }
+html.tema-2027 .vpa-numeros .text-amber-300\/80 { color: rgb(214 251 95 / 0.8); }
+html.tema-2027 .vpa-numeros .bg-amber-300 { background-color: #c6f432; }
+html.tema-2027 .vpa-numeros .to-amber-400\/10 { --tw-gradient-to: rgb(143 107 255 / 0.12); }
+
+/* Cartões neon (Loja, Liga): o brilho rosa vira roxo com um toque de limão, para combinar. */
+html.tema-2027 .liga-card:not(.loja-card) {
+  border-color: #b09bff !important;
+  box-shadow: 0 0 10px rgb(143 107 255 / 0.7), 0 0 26px rgb(90 48 214 / 0.55), inset 0 0 16px rgb(198 244 50 / 0.08) !important;
+}
+html.tema-2027 .liga-neon:not(.loja-card .liga-neon) {
+  border-color: #c6b8ff;
+  box-shadow: 0 0 6px #7247f5, 0 0 14px rgb(143 107 255 / 0.6), inset 0 0 8px rgb(198 244 50 / 0.2);
+  text-shadow: 0 0 6px rgb(217 207 255 / 0.9);
 }

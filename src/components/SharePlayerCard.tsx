@@ -113,7 +113,7 @@ export function SharePlayerCard({
       <div className="mt-4 grid grid-cols-4 gap-1.5">
         {statItems.map((item) => (
           <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.07] px-1.5 py-2 text-center">
-            <span className="block text-lg font-black leading-none text-white">{item.value}</span>
+            <span className="tema-destaque block text-lg font-black leading-none text-white">{item.value}</span>
             <span className="mt-1 block text-[10px] font-bold text-purple-200">{rankLabel(item.rank)}</span>
             <span className="mt-0.5 block truncate text-[10px] text-white/50">{item.label}</span>
           </div>

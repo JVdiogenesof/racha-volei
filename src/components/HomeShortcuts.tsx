@@ -6,7 +6,7 @@ import { COIN_PATH } from "@/lib/coins";
 const card = "flex min-h-[3.25rem] min-w-0 flex-1 basis-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-1.5 py-1.5 transition active:scale-[0.97] sm:max-w-40";
 const icon = "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white max-[339px]:hidden";
 const label = "block text-[9px] font-black uppercase leading-none tracking-[0.06em]";
-const value = "mt-1 flex items-center gap-1 text-base font-black leading-none tabular-nums";
+const value = "tema-destaque mt-1 flex items-center gap-1 text-base font-black leading-none tabular-nums";
 
 /**
  * Em cima do próximo racha, juntos e do mesmo tamanho: a missão do mês, o
@@ -41,7 +41,7 @@ export function HomeShortcuts({ position, coins, showStore, mission }: {
         </span>
       </Link>
 
-      {showStore && <Link href={COIN_PATH} aria-label={coins !== null ? `Loja VPA: você tem ${coins} moedas` : "Abrir a Loja VPA"} className={`${card} liga-card bg-gradient-to-br from-[#6d28d9] to-[#2e0a66]`}>
+      {showStore && <Link href={COIN_PATH} aria-label={coins !== null ? `Loja VPA: você tem ${coins} moedas` : "Abrir a Loja VPA"} className={`${card} liga-card loja-card bg-gradient-to-br from-[#6d28d9] to-[#2e0a66]`}>
         <span className={`${icon} liga-neon`}><ShoppingBag className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden /></span>
         <span>
           <span className={`${label} text-fuchsia-100 [text-shadow:0_0_8px_#d946ef]`}>Loja</span>
