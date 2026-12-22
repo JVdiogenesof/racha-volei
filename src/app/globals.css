@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Layout de PC do visual 2027 (em teste): só vale com a classe tema-2027 e tela grande. */
+@custom-variant pc {
+  &:where(.tema-2027 *) {
+    @media (width >= 64rem) {
+      @slot;
+    }
+  }
+}
+
 /* Identidade visual: roxo + azul marinho, tema escuro (logo Vôlei Por Amor).
    Fundo em degradê roxo claro -> roxo escuro, inspirado na arte nova do
    Vidal, aplicado globalmente via essa mesma variável --background que já
@@ -1548,28 +1557,18 @@ html.tema-2027 {
   background-color: #1a1038;
 }
 
-/* "Relevos": faixas borradas roxas e verdes na diagonal, como na retrospectiva.
-   Só degradês (sem imagem/SVG): ficam lisos em qualquer tela, inclusive no PC. */
+/* Fundo estilo "Wrapped": formas nítidas (círculo, anel, onda, pontinhos) em
+   desenho vetorial, sem desfoque, liso em qualquer tela. Um para celular, um para PC. */
 html.tema-2027 body::before {
   content: "";
   position: fixed;
-  inset: -30%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  transform: rotate(-28deg);
-  background-color: #1c1240;
-  background-image:
-    radial-gradient(28% 9% at 74% 30%, rgb(198 244 50 / 0.55), transparent 70%),
-    radial-gradient(32% 10% at 64% 36%, rgb(143 107 255 / 0.8), transparent 70%),
-    radial-gradient(32% 10% at 30% 31%, rgb(143 107 255 / 0.75), transparent 70%),
-    radial-gradient(24% 7% at 34% 38%, rgb(198 244 50 / 0.25), transparent 70%),
-    radial-gradient(26% 9% at 76% 52%, rgb(90 48 214 / 0.7), transparent 70%),
-    radial-gradient(26% 9% at 24% 55%, rgb(114 71 245 / 0.6), transparent 70%),
-    radial-gradient(30% 9% at 30% 70%, rgb(198 244 50 / 0.45), transparent 70%),
-    radial-gradient(32% 10% at 42% 76%, rgb(143 107 255 / 0.8), transparent 70%),
-    radial-gradient(30% 10% at 72% 69%, rgb(90 48 214 / 0.85), transparent 70%),
-    radial-gradient(22% 7% at 68% 75%, rgb(198 244 50 / 0.25), transparent 70%),
-    radial-gradient(70% 60% at 50% 50%, #2a1866, #160d33);
+  background: #1c1045 url("/tema-2027/fundo-celular.svg") center / cover no-repeat;
+}
+@media (min-aspect-ratio: 1 / 1) {
+  html.tema-2027 body::before { background-image: url("/tema-2027/fundo-pc.svg"); }
 }
 html.tema-2027 body { background: transparent; }
 html.tema-2027 .community-court { background-color: transparent; background-image: none; }
@@ -1679,3 +1678,16 @@ html.tema-2027 .liga-neon:not(.loja-card .liga-neon) {
   box-shadow: 0 0 6px #7247f5, 0 0 14px rgb(143 107 255 / 0.6), inset 0 0 8px rgb(198 244 50 / 0.2);
   text-shadow: 0 0 6px rgb(217 207 255 / 0.9);
 }
+
+/* Cards menos "vidro": as caixas translúcidas ficam sólidas, para o fundo não atravessar. */
+html.tema-2027 main :is([class~="bg-white/5"], [class*="bg-white/[0.0"])[class*="rounded"] {
+  background-color: #23154e;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 14px 30px -22px rgb(0 0 0 / 0.7);
+}
+html.tema-2027 main :is([class~="bg-white/5"], [class*="bg-white/[0.0"])[class*="rounded"] :is([class~="bg-white/5"], [class*="bg-white/[0.0"])[class*="rounded"] {
+  background-color: #2c1b61;
+  box-shadow: none;
+}
+html.tema-2027 main [class*="backdrop-blur"] { -webkit-backdrop-filter: none; backdrop-filter: none; }

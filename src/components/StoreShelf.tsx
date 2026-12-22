@@ -55,7 +55,7 @@ export function StoreShelf({
         ))}
       </div>
 
-      <ul className="space-y-2.5">
+      <ul className="space-y-2.5 pc:grid pc:grid-cols-2 pc:gap-2.5 pc:space-y-0">
         {items.filter((item) => item.kind === kind).map((item) => {
           const missing = Math.max(0, item.price - balance);
           const tagline = catalog.find((entry) => entry.id === item.refId)?.tagline;

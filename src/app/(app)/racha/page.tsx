@@ -221,7 +221,7 @@ export default async function RachaListPage({ searchParams }: { searchParams: Pr
 
       {showPast && (
         <section>
-          <div className="space-y-2">
+          <div className="space-y-2 pc:grid pc:grid-cols-2 pc:gap-2 pc:space-y-0">
             {!passados.length && <EmptyState compact icon={<CalendarClock className="h-5 w-5" />} title="Nenhum racha passado" description="Os rachas encerrados aparecem aqui." />}
             {passados.map((e) =>
               withOrganizerControls(e, <EventRow key={e.id} event={e} indicator={indicatorFor(e)} />),

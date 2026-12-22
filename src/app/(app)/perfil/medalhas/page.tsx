@@ -15,7 +15,7 @@ export default async function PerfilMedalhasPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4 pc:max-w-5xl">
       <PageHeader eyebrow="Meu perfil" title="Medalhas" description="Tudo o que você já conquistou no VPA." icon={<Medal className="h-5 w-5" />} backHref="/perfil" backLabel="Voltar para Meu perfil" />
       <BadgeShowcase catalog={catalog} earned={earned} featuredIds={extras.featured_badges} />
     </div>

@@ -74,10 +74,11 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
     : [];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-3 pc:grid pc:max-w-6xl pc:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] pc:items-start pc:gap-6 pc:space-y-0">
       <h1 className="sr-only">Meu perfil</h1>
 
-      <div id="cartao-vpa" className="scroll-mt-24">
+      {/* No PC (visual 2027): cartão parado à esquerda, menus à direita. */}
+      <div id="cartao-vpa" className="scroll-mt-24 pc:sticky pc:top-24">
         <SharePlayerCard
           fullName={profile.full_name}
           avatarUrl={profile.avatar_url}
@@ -98,6 +99,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         />
       </div>
 
+      <div className="min-w-0 space-y-3">
       <ProfileMenu title="Meu VPA" items={mine} />
       <ProfileMenu title="Minha conta" items={account} />
 
@@ -116,6 +118,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
           </div>
         </details>
       )}
+      </div>
 
       <UnlockCelebration unlocks={data.newUnlocks} />
     </div>

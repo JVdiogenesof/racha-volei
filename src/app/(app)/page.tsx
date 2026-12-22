@@ -394,6 +394,9 @@ export default async function HomePage() {
         </>
       )}
 
+      {/* No PC (visual 2027): duas colunas -- racha e atalhos à esquerda, novidades e números à direita. */}
+      <div className="space-y-3 pc:grid pc:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] pc:items-start pc:gap-5 pc:space-y-0">
+      <div className="min-w-0 space-y-3">
       {copaSummary && copaDrawLive && (
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
@@ -503,7 +506,9 @@ export default async function HomePage() {
       {homeEvents.map((event) => (
         <HomeEventCard key={event.id} event={event} raised={Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === event.id)?.total ?? 0)} />
       ))}
+      </div>
 
+      <div className="min-w-0 space-y-3">
       <HomeNews items={news} />
 
       {approved && (
@@ -526,6 +531,8 @@ export default async function HomePage() {
           }))}
         />
       )}
+      </div>
+      </div>
     </div>
   );
 }

@@ -85,6 +85,7 @@ export function CoinsView({
 
   const comprar = (
     <>
+      <div className="space-y-3 pc:grid pc:grid-cols-2 pc:items-start pc:gap-3 pc:space-y-0">
       <Perk icon={Gift} tone="bg-emerald-400/15 text-emerald-200" title="Racha grátis" summary="Entra num racha sem pagar" price={settings.free_racha_cost}
         rules="Não garante vaga: vale a mesma lista, lote e fila de sempre. Saindo no prazo, o racha grátis volta a ficar guardado; faltando, perde. Quem usa não ganha as moedas de presença desse racha.">
         {held > 0 && (
@@ -153,6 +154,7 @@ export function CoinsView({
           <p className="mt-2.5 text-xs text-white/45">Dá para ativar quando o próximo racha do ranking for criado.</p>
         )}
       </Perk>
+      </div>
 
       {store && (
         <section className="space-y-2.5 pt-1">
@@ -201,7 +203,7 @@ export function CoinsView({
   );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-3 pc:max-w-5xl">
       <section className="liga-card flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#4b1d9e] via-[#2a0f6b] to-[#12062f] px-4 py-3">
         <CoinImage size={64} className="h-14 w-14 shrink-0 drop-shadow-[0_6px_18px_rgba(246,211,106,0.35)]" />
         <h1 className="min-w-0 flex-1 text-xl font-black uppercase leading-tight tracking-tight text-white [text-shadow:0_0_14px_rgb(216_180_254/0.9)]">{store ? "Loja VPA" : "Moedas VPA"}</h1>
