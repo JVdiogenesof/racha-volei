@@ -7,8 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export const YEAR_RECAP_YEAR = 2026;
 
-/** Até quando a retrospectiva fica no Início (data de Fortaleza, AAAA-MM-DD). */
-const SHOW_UNTIL = "2027-01-31";
+/** Até quando a retrospectiva fica no app (último dia do ano; data de Fortaleza, AAAA-MM-DD). */
+const SHOW_UNTIL = "2026-12-31";
 
 /** Liberada para todos desde 21/12/2026 (quem não jogou nenhum racha não tem retrospectiva). */
 export function canSeeYearRecap(profileId: string, today: string): boolean {
