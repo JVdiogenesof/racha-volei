@@ -1565,10 +1565,14 @@ html.tema-2027 body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url("/tema-2027/grao.png") 0 0 / 200px 200px repeat, #1c1045 url("/tema-2027/fundo-celular.webp") center / cover no-repeat;
+  /* véu escuro por cima da arte: o fundo aparece, mas sem roubar a atenção das telas */
+  background:
+    url("/tema-2027/grao.png") 0 0 / 200px 200px repeat,
+    linear-gradient(rgb(18 10 40 / 0.58), rgb(18 10 40 / 0.58)),
+    #1c1045 url("/tema-2027/fundo-celular.webp") center / cover no-repeat;
 }
 @media (min-aspect-ratio: 1 / 1) {
-  html.tema-2027 body::before { background-image: url("/tema-2027/grao.png"), url("/tema-2027/fundo-pc.webp"); }
+  html.tema-2027 body::before { background-image: url("/tema-2027/grao.png"), linear-gradient(rgb(18 10 40 / 0.58), rgb(18 10 40 / 0.58)), url("/tema-2027/fundo-pc.webp"); }
 }
 html.tema-2027 body { background: transparent; }
 html.tema-2027 .community-court { background-color: transparent; background-image: none; }
