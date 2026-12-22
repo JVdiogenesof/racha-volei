@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CHRISTMAS_CLOSED_EVENT } from "@/lib/christmas";
 import { Share2, Sparkles, X } from "lucide-react";
 import { markYearRecapSeen } from "@/app/(app)/retrospectiva/actions";
 import { shareImageOrSave } from "@/lib/clientImageShare";
@@ -478,8 +479,16 @@ export function YearRecapLauncher({ data, autoOpen }: { data: YearRecapData; aut
 
   useEffect(() => {
     if (!autoOpen) return;
-    const timer = window.setTimeout(show, 400);
-    return () => window.clearTimeout(timer);
+    // Se a mensagem de Natal estiver aberta, a retrospectiva abre logo depois que ela fechar.
+    const onChristmasClosed = () => window.setTimeout(show, 300);
+    const timer = window.setTimeout(() => {
+      if (window.vpaNatalAberto) window.addEventListener(CHRISTMAS_CLOSED_EVENT, onChristmasClosed, { once: true });
+      else show();
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(CHRISTMAS_CLOSED_EVENT, onChristmasClosed);
+    };
   }, [autoOpen, show]);
 
   useEffect(() => {

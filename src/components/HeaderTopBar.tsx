@@ -17,6 +17,9 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LogoMark } from "@/components/Logo";
+import { SantaHat } from "@/components/Christmas";
+import { isChristmasSeason } from "@/lib/christmas";
+import { todayStringInFortaleza } from "@/lib/today";
 import { AchievementEmblem, badgeGlyph, badgeTone } from "@/components/AchievementEmblem";
 import { ProfileBannerArt } from "@/components/ProfileBannerArt";
 import { isBannerId } from "@/lib/cosmetics";
@@ -214,8 +217,12 @@ export function HeaderTopBar({
       {bell}
 
       {/* A logo vai pro canto direito, onde ficava o perfil. */}
-      <Link href="/" aria-label="Ir para o início" className="group shrink-0">
+      <Link href="/" aria-label="Ir para o início" className="group relative shrink-0">
         <LogoMark className={`object-contain transition-all duration-300 group-hover:scale-105 ${compact ? "h-11 w-11" : "h-[3.25rem] w-[3.25rem] lg:h-[4.1rem] lg:w-[4.1rem]"}`} />
+        {/* Natal: gorrinho na logo, só no Início */}
+        {pathname === "/" && isChristmasSeason(todayStringInFortaleza()) && (
+          <SantaHat className="pointer-events-none absolute left-[30%] top-[-22%] w-[58%] rotate-[14deg]" />
+        )}
       </Link>
     </div>
   );

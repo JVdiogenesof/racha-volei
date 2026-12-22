@@ -36,6 +36,8 @@ import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/action
 import { HomeEventCard, type HomeEvent } from "@/components/HomeEventCard";
 import { YearRecapLauncher } from "@/components/YearRecap";
 import { canSeeYearRecap, getYearRecap } from "@/lib/yearRecap";
+import { ChristmasDecor, ChristmasGreeting } from "@/components/Christmas";
+import { isChristmasSeason } from "@/lib/christmas";
 
 function hoursAgoIso(hours: number) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -385,6 +387,13 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-3">
+      {isChristmasSeason(today) && (
+        <>
+          <ChristmasGreeting year={Number(today.slice(0, 4))} firstName={(profile.full_name ?? "").split(" ")[0]} />
+          <ChristmasDecor />
+        </>
+      )}
+
       {copaSummary && copaDrawLive && (
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
       )}
