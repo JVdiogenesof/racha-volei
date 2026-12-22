@@ -1691,3 +1691,13 @@ html.tema-2027 main :is([class~="bg-white/5"], [class*="bg-white/[0.0"])[class*=
   box-shadow: none;
 }
 html.tema-2027 main [class*="backdrop-blur"] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Cards coloridos e transparentes (avisos, Confra): base roxa sólida por baixo do degradê,
+   para o fundo claro não atrapalhar a leitura. */
+html.tema-2027 main :is([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-3xl"])[class~="border"]:is([class*="bg-gradient-to"], [style*="gradient"]) {
+  background-color: #1d1244;
+}
+/* Caixas tingidas dentro de cards: escurece o que fica atrás (sem desfoque). */
+html.tema-2027 main :is([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-3xl"])[class~="border"][class*=" bg-"][class*="/"]:not([class~="bg-white/5"]):not([class*="bg-white/[0.0"]) {
+  -webkit-backdrop-filter: brightness(0.32) saturate(0.85);
+  backdrop-filter: brightness(0.32) saturate(0.85);
+}
