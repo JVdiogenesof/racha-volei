@@ -44,7 +44,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Visual 2027 em teste (página /tema-novo): liga antes de pintar a tela, para não piscar. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem(\"vpa-tema\")===\"2027\")document.documentElement.classList.add(\"tema-2027\")}catch(e){}" }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <TouchActiveFix />
         <ToastProvider>{children}</ToastProvider>
