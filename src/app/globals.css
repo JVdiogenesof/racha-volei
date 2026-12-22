@@ -1557,18 +1557,18 @@ html.tema-2027 {
   background-color: #1a1038;
 }
 
-/* Fundo estilo "Wrapped": formas nítidas (círculo, anel, onda, pontinhos) em
-   desenho vetorial, sem desfoque, liso em qualquer tela. Um para celular, um para PC. */
+/* Fundo fluido com vinco de luz em X e linhas de mapa (gerado por scripts/gerar-fundo-2027.js),
+   roxo + verde-limão com granulado. Um para celular, um para PC. */
 html.tema-2027 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: #1c1045 url("/tema-2027/fundo-celular.svg") center / cover no-repeat;
+  background: url("/tema-2027/grao.png") 0 0 / 200px 200px repeat, #1c1045 url("/tema-2027/fundo-celular.webp") center / cover no-repeat;
 }
 @media (min-aspect-ratio: 1 / 1) {
-  html.tema-2027 body::before { background-image: url("/tema-2027/fundo-pc.svg"); }
+  html.tema-2027 body::before { background-image: url("/tema-2027/grao.png"), url("/tema-2027/fundo-pc.webp"); }
 }
 html.tema-2027 body { background: transparent; }
 html.tema-2027 .community-court { background-color: transparent; background-image: none; }
