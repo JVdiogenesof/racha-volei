@@ -1557,25 +1557,7 @@ html.tema-2027 {
   background-color: #1a1038;
 }
 
-/* Fundo fluido com vinco de luz em X e linhas de mapa (gerado por scripts/gerar-fundo-2027.js),
-   roxo + verde-limão com granulado. Um para celular, um para PC. */
-html.tema-2027 body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  /* véu escuro por cima da arte: o fundo aparece, mas sem roubar a atenção das telas */
-  background:
-    url("/tema-2027/grao.png") 0 0 / 200px 200px repeat,
-    linear-gradient(rgb(18 10 40 / 0.58), rgb(18 10 40 / 0.58)),
-    #1c1045 url("/tema-2027/fundo-celular.webp") center / cover no-repeat;
-}
-@media (min-aspect-ratio: 1 / 1) {
-  html.tema-2027 body::before { background-image: url("/tema-2027/grao.png"), linear-gradient(rgb(18 10 40 / 0.58), rgb(18 10 40 / 0.58)), url("/tema-2027/fundo-pc.webp"); }
-}
-html.tema-2027 body { background: transparent; }
-html.tema-2027 .community-court { background-color: transparent; background-image: none; }
+/* Fundo: o degradê roxo (variável --background acima), liso, sem arte por cima. */
 
 html.tema-2027 .app-header-background {
   background:
@@ -1697,8 +1679,9 @@ html.tema-2027 main :is([class~="bg-white/5"], [class*="bg-white/[0.0"])[class*=
 html.tema-2027 main [class*="backdrop-blur"] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Cards coloridos e transparentes (avisos, Confra): base roxa sólida por baixo do degradê,
    para o fundo claro não atrapalhar a leitura. */
-html.tema-2027 main :is([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-3xl"])[class~="border"]:is([class*="bg-gradient-to"], [style*="gradient"]) {
-  background-color: #1d1244;
+html.tema-2027 main [class*="rounded"]:is([class*="bg-gradient-to"], [style*="gradient"]),
+html.tema-2027 main :is(.copa-hero, .neon-solid) {
+  background-color: #1d1244 !important;
 }
 /* Caixas tingidas dentro de cards: escurece o que fica atrás (sem desfoque). */
 html.tema-2027 main :is([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-3xl"])[class~="border"][class*=" bg-"][class*="/"]:not([class~="bg-white/5"]):not([class*="bg-white/[0.0"]) {
