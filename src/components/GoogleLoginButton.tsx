@@ -20,7 +20,7 @@ export function GoogleLoginButton() {
     <button
       type="button"
       onClick={handleLogin}
-      className="group flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#241457] px-4 py-3 font-bold text-white shadow-lg shadow-[#241457]/20 transition hover:-translate-y-0.5 hover:bg-[#301a70] hover:shadow-xl hover:shadow-[#241457]/25 active:translate-y-0"
+      className="flex min-h-[3.625rem] w-full items-center justify-center gap-3 rounded-[1.125rem] bg-[#c6f432] px-4 py-3 text-[17px] font-extrabold text-[#1b1040] transition-colors hover:bg-[#d6fb5f] active:bg-[#a9d81c] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#1b1040]"
     >
       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm">
         <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" aria-hidden="true">

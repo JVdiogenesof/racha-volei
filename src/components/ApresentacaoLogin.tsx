@@ -22,14 +22,16 @@ export function ApresentacaoLogin() {
 
   function finish() {
     try { window.localStorage.setItem(SEEN_KEY, "1"); } catch {}
+    // A apresentação cobriu a entrada animada do login: ao fechar, ela toca de novo.
+    document.querySelector("main")?.getAnimations({ subtree: true }).forEach((animacao) => { animacao.currentTime = 0; animacao.play(); });
     setOpen(false);
   }
 
   return (
     <>
       {open && <ApresentacaoPlataforma onFinish={finish} />}
-      <button type="button" onClick={() => setOpen(true)} className="mx-auto mb-3 flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/25 bg-[#160536]/55 px-4 text-xs font-bold text-white backdrop-blur hover:bg-[#160536]/75">
-        <PlayCircle className="h-4 w-4 text-fuchsia-200" /> Conheça a plataforma VPA
+      <button type="button" onClick={() => setOpen(true)} className="mx-auto my-1 flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold text-white hover:text-[#c6f432]">
+        <PlayCircle className="h-[1.125rem] w-[1.125rem] text-[#c6f432]" /> Conheça a plataforma VPA
       </button>
     </>
   );
