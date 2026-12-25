@@ -1,7 +1,8 @@
 import Link from "@/components/AppLink";
-import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, MapPin } from "lucide-react";
 import { EventLogo } from "@/components/EventLogo";
 import { eventTheme, themedCardStyle } from "@/lib/eventStyle";
+import type { MyDonation } from "@/lib/myDonations";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -20,7 +21,7 @@ export type HomeEvent = {
 };
 
 /** Card de um evento de apoio (confra etc.) na tela inicial, na cor e com o logo escolhidos. */
-export function HomeEventCard({ event, raised }: { event: HomeEvent; raised: number }) {
+export function HomeEventCard({ event, raised, mine = null }: { event: HomeEvent; raised: number; mine?: MyDonation | null }) {
   const theme = eventTheme(event.theme_id);
   const kindLabel = event.kind === "confra" ? "Confra" : event.kind === "evento" ? "Evento" : "Campanha";
   const day = event.event_date
@@ -46,8 +47,14 @@ export function HomeEventCard({ event, raised }: { event: HomeEvent; raised: num
 
       <p className="mt-3 text-[11px] font-semibold text-white/65">{money(raised)} arrecadados</p>
 
+      {mine && (
+        <p className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-500/20 px-3 py-2 text-sm font-bold text-emerald-100">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" strokeWidth={2.25} /> Você já pagou {money(mine.total)}
+        </p>
+      )}
+
       <p className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-white" style={{ background: theme.deep, boxShadow: `inset 0 0 0 1.5px ${theme.accent}88` }}>
-        {event.min_amount ? `Participar · a partir de ${money(Number(event.min_amount))}` : "Participar · valor livre"} <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+        {mine ? "Pagar de novo, se quiser" : event.min_amount ? `Participar · a partir de ${money(Number(event.min_amount))}` : "Participar · valor livre"} <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
       </p>
     </Link>
   );

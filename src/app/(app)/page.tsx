@@ -34,6 +34,7 @@ import { AbsenceWarningBanner } from "@/components/AbsenceWarningBanner";
 import { ATTENDANCE_ALERT_THRESHOLD } from "@/lib/attendancePolicy";
 import { acceptSpotOffer, declineSpotOffer } from "./racha/[id]/confirmar/actions";
 import { HomeEventCard, type HomeEvent } from "@/components/HomeEventCard";
+import { groupMyDonations } from "@/lib/myDonations";
 import { YearRecapLauncher } from "@/components/YearRecap";
 import { canSeeYearRecap, getYearRecap } from "@/lib/yearRecap";
 import { ChristmasDecor, ChristmasGreeting } from "@/components/Christmas";
@@ -110,6 +111,8 @@ export default async function HomePage() {
       .eq("show_on_home", true)
       .order("created_at", { ascending: false })
       .limit(3),
+    // O que a própria pessoa já pagou, pra o card dizer "você já pagou".
+    supabase.from("donation_intents").select("campaign_id, amount, paid_at").eq("profile_id", profile.id).eq("status", "paid"),
   ]);
   const [{ data: upcomingRachasRaw }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }] =
     await Promise.all([
@@ -150,7 +153,8 @@ export default async function HomePage() {
   // O racha fechado dos classificados tem destaque próprio, fora dos cards comuns.
   const inviteRacha = (upcomingRachasRaw ?? []).find((event) => event.invite_only) ?? null;
   const upcomingRachas = (upcomingRachasRaw ?? []).filter((event) => !event.invite_only).map((event) => withLote2Held(event, lote2HeldByEvent.get(event.id) ?? 0));
-  const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }, { data: homeEventRows }] = await personalData;
+  const [{ data: myPendingOffer }, { data: myExemption }, copaSummary, { data: donationCampaign }, { data: donationTotals }, { data: homeEventRows }, { data: myDonationRows }] = await personalData;
+  const myDonations = groupMyDonations(myDonationRows);
   const donationRaised = donationCampaign
     ? Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === donationCampaign.id)?.total ?? 0)
     : 0;
@@ -504,7 +508,7 @@ export default async function HomePage() {
       {inviteRacha && inviteViewer.show && !inviteViewer.mustPay && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
 
       {homeEvents.map((event) => (
-        <HomeEventCard key={event.id} event={event} raised={Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === event.id)?.total ?? 0)} />
+        <HomeEventCard key={event.id} event={event} mine={myDonations.get(event.id) ?? null} raised={Number(((donationTotals ?? []) as { campaign_id: string; total: number }[]).find((row) => row.campaign_id === event.id)?.total ?? 0)} />
       ))}
       </div>
 

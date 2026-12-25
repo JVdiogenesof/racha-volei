@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, Copy, ExternalLink, HandHeart, Heart, Loader2, MapPin, PartyPopper, X } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, Copy, ExternalLink, HandHeart, Heart, Loader2, MapPin, PartyPopper, X } from "lucide-react";
 import { EventLogo } from "@/components/EventLogo";
 import { eventTheme, themedCardStyle } from "@/lib/eventStyle";
+import type { MyDonation } from "@/lib/myDonations";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const PRESETS = [5, 10, 20, 50];
@@ -82,6 +83,7 @@ export function DonationCard({
   eventTime = null,
   location = null,
   supporters = null,
+  mine = null,
 }: {
   campaignId: string;
   title: string;
@@ -100,6 +102,8 @@ export function DonationCard({
   location?: string | null;
   /** Quantas pessoas já pagaram (sem nomes). */
   supporters?: number | null;
+  /** O que a própria pessoa já pagou aqui (só ela vê). */
+  mine?: MyDonation | null;
 }) {
   const isEvent = kind !== "campanha";
   const themed = isEvent || Boolean(themeId);
@@ -247,7 +251,21 @@ export function DonationCard({
         </div>
       </div>
 
-      <p className="mt-4 text-sm font-bold text-white">{isEvent ? "Valor da sua participação" : "Quanto você quer dar?"}</p>
+      {mine && (
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-emerald-300/40 bg-emerald-500/20 p-3">
+          <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-300" strokeWidth={2.25} />
+          <div className="min-w-0">
+            <p className="text-sm font-black text-white">{isEvent ? "Você já pagou" : "Você já apoiou com"} {money.format(mine.total)}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-emerald-100/85">
+              {mine.count > 1 ? `${mine.count} pagamentos, o último` : "Pagamento confirmado"}
+              {mine.lastPaidAt ? ` em ${new Date(mine.lastPaidAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" })}` : ""}.
+              {isEvent ? " Sua participação está garantida." : " Muito obrigado!"}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <p className="mt-4 text-sm font-bold text-white">{mine ? (isEvent ? "Quer pagar de novo?" : "Quer apoiar de novo?") : isEvent ? "Valor da sua participação" : "Quanto você quer dar?"}</p>
       <p className="text-xs text-white/50">{minAmount ? `Valor mínimo ${money.format(minAmount)}. Pode dar mais se quiser.` : "Valor livre. Dê o que puder."}</p>
       <div className={`mt-2 grid gap-2 ${presets.length >= 4 ? "grid-cols-4" : presets.length === 3 ? "grid-cols-3" : presets.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
         {presets.map((value) => {
@@ -291,7 +309,7 @@ export function DonationCard({
         style={themed ? { background: theme.deep, boxShadow: `inset 0 0 0 1.5px ${theme.accent}88` } : undefined}
       >
         {phase.kind === "generating" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" />}
-        {canPay && amount !== null ? `${isEvent ? "Pagar" : "Apoiar com"} ${money.format(amount)} no Pix` : "Escolha o valor"}
+        {canPay && amount !== null ? `${isEvent ? (mine ? "Pagar mais" : "Pagar") : mine ? "Apoiar com mais" : "Apoiar com"} ${money.format(amount)} no Pix` : "Escolha o valor"}
       </button>
 
       {sheetOpen &&

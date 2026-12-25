@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { EventCreator, type EventFormValues } from "@/components/EventCreator";
 import { EventLogo } from "@/components/EventLogo";
 import { isEventKind } from "@/lib/eventStyle";
+import { groupMyDonations } from "@/lib/myDonations";
 import { createDonationCampaign, setDonationCampaignActive, updateDonationCampaign } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -66,16 +67,18 @@ export default async function ApoiarPage() {
   const isAdmin = organizerCan(profile, "admin");
   const supabase = await createClient();
 
-  const [{ data: campaignRows, error }, { data: totalRows }, donationsResult] = await Promise.all([
+  const [{ data: campaignRows, error }, { data: totalRows }, donationsResult, { data: myDonationRows }] = await Promise.all([
     supabase.from("donation_campaigns").select("id, title, description, goal_amount, is_general, active, created_at, kind, logo_id, theme_id, min_amount, event_date, event_time, location, show_on_home").order("is_general", { ascending: false }).order("created_at", { ascending: false }),
     supabase.rpc("donation_campaign_totals"),
     isAdmin
       ? supabase.from("donation_intents").select("id, campaign_id, amount, paid_at, profiles!donation_intents_profile_id_fkey(full_name)").eq("status", "paid").order("paid_at", { ascending: false }).limit(300)
       : Promise.resolve({ data: [] as Donation[] }),
+    supabase.from("donation_intents").select("campaign_id, amount, paid_at").eq("profile_id", profile.id).eq("status", "paid"),
   ]);
   if (error) throw new Error(error.message);
 
   const campaigns = (campaignRows ?? []) as Campaign[];
+  const myDonations = groupMyDonations(myDonationRows);
   const totals = new Map(((totalRows ?? []) as { campaign_id: string; total: number; donations: number }[]).map((row) => [row.campaign_id, row]));
   const donations = ((donationsResult.data ?? []) as unknown as Donation[]);
   const active = campaigns.filter((campaign) => campaign.active);
@@ -116,6 +119,7 @@ export default async function ApoiarPage() {
             eventDate={campaign.event_date}
             eventTime={campaign.event_time}
             location={campaign.location}
+            mine={myDonations.get(campaign.id) ?? null}
             supporters={Number(totals.get(campaign.id)?.donations ?? 0)}
           />
         ))}
