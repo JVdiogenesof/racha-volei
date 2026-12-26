@@ -1661,3 +1661,89 @@ html.tema-2027 main :is([class*="rounded-xl"], [class*="rounded-2xl"], [class*="
   -webkit-backdrop-filter: brightness(0.32) saturate(0.85);
   backdrop-filter: brightness(0.32) saturate(0.85);
 }
+
+/* ===== Visual 2027 (teste), parte 3: um verde só, e neon só em verde.
+   Regra: limão CHEIO = ação principal, andamento e número de destaque; roxo = todo o resto.
+   Limão transparente por cima do roxo vira cinza/oliva, então os brilhos de fundo são roxos. ===== */
+html.tema-2027 {
+  /* Verde-esmeralda e verde comum -> o mesmo limão. */
+  --color-emerald-50: var(--lime-50); --color-emerald-100: var(--lime-100); --color-emerald-200: var(--lime-200); --color-emerald-300: var(--lime-300); --color-emerald-400: var(--lime-400); --color-emerald-500: var(--lime-400); --color-emerald-600: var(--lime-600); --color-emerald-700: var(--lime-700); --color-emerald-800: var(--lime-800); --color-emerald-900: var(--lime-900); --color-emerald-950: var(--lime-950);
+  --color-green-50: var(--lime-50); --color-green-100: var(--lime-100); --color-green-200: var(--lime-200); --color-green-300: var(--lime-300); --color-green-400: var(--lime-400); --color-green-500: var(--lime-400); --color-green-600: var(--lime-600); --color-green-700: var(--lime-700); --color-green-800: var(--lime-800); --color-green-900: var(--lime-900); --color-green-950: var(--lime-950);
+  /* O roxo dos botões e abas passa a ser o mesmo do resto do visual novo. */
+  --brand-purple: #7247f5;
+  --brand-purple-dark: #5a30d6;
+  --background:
+    radial-gradient(75% 45% at 0% 5%, #8f6bff80, transparent 62%),
+    radial-gradient(55% 35% at 100% 0%, #7247f566, transparent 62%),
+    radial-gradient(60% 35% at 50% 48%, #5a30d659, transparent 65%),
+    radial-gradient(80% 45% at 100% 95%, #7247f580, transparent 62%),
+    linear-gradient(170deg, #2e1a6b 0%, #22144f 35%, #1a1038 70%, #140c26 100%);
+}
+html.tema-2027 .app-header-background {
+  background:
+    radial-gradient(80% 170% at 5% -50%, rgba(143, 107, 255, 0.35), transparent 62%),
+    linear-gradient(165deg, rgba(52, 30, 122, 0.96) 0%, rgba(38, 22, 92, 0.97) 60%, rgba(29, 17, 70, 0.98) 100%);
+}
+
+/* Neon em volta dos cards: verde no lugar do roxo e do rosa. Por dentro o card continua roxo, igual. */
+html.tema-2027 .copa-frame.copa-frame:not(.theme-gold):not(.theme-red) {
+  box-shadow: 0 0 12px rgb(198 244 50 / 0.45), 0 0 30px rgb(198 244 50 / 0.2);
+}
+html.tema-2027 .copa-frame.copa-frame:not(.theme-gold):not(.theme-red)::before {
+  background: conic-gradient(from var(--copa-angle, 0deg), #84ad0f, #c6f432, #f3ffcc, #a9d81c, #84ad0f, #c6f432, #f3ffcc, #a9d81c, #84ad0f);
+}
+html.tema-2027 .copa-hero.theme-liga { box-shadow: none; }
+html.tema-2027 .copa-title:not(.theme-gold) { filter: drop-shadow(0 4px 18px rgb(90 48 214 / 0.45)); }
+html.tema-2027 .liga-card:not(.loja-card) {
+  border-color: #c6f432 !important;
+  box-shadow: 0 0 10px rgb(198 244 50 / 0.5), 0 0 26px rgb(198 244 50 / 0.2) !important;
+}
+html.tema-2027 .liga-neon:not(.loja-card .liga-neon) {
+  background: linear-gradient(135deg, #7247f5, #5a30d6);
+  border-color: #c6f432;
+  box-shadow: 0 0 6px rgb(198 244 50 / 0.6), 0 0 14px rgb(198 244 50 / 0.25);
+  text-shadow: none;
+}
+html.tema-2027 .liga-board ol { border-color: rgb(198 244 50 / 0.5); }
+
+/* Botão principal: limão cheio com texto escuro (antes: ora branco, ora verde, ora roxo). */
+html.tema-2027 main :is(a, button):is(.bg-white, .bg-emerald-400, .bg-emerald-500, .bg-green-500):not([aria-pressed]):not(.copa-hero .bg-white),
+html.tema-2027 main .group span.bg-white:is(.w-full, .min-h-11, .px-3\.5) {
+  background-color: #c6f432;
+  color: #17131f;
+  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.6);
+}
+html.tema-2027 main :is(a, button):is(.bg-white, .bg-emerald-400, .bg-emerald-500, .bg-green-500):not([aria-pressed]):not(.copa-hero .bg-white):hover {
+  background-color: #d6fb5f;
+}
+html.tema-2027 :is(.bg-emerald-400, .bg-emerald-500, .bg-green-500).text-white { color: #17131f; }
+
+/* Degradê limão -> roxo passava por cinza e apagava o texto branco. Botões de salvar: limão
+   cheio. Abas ligadas e bloquinho da data: roxo, como a barra de baixo. */
+html.tema-2027 :is(a, button):not([aria-current]).bg-gradient-to-r.from-fuchsia-500.to-violet-600 {
+  background-image: none;
+  background-color: #c6f432 !important;
+  color: #17131f;
+  box-shadow: none;
+}
+html.tema-2027 main a[aria-current].bg-gradient-to-r.from-fuchsia-500.to-violet-600,
+html.tema-2027 main .bg-gradient-to-br:is(.from-fuchsia-400, .from-fuchsia-400\/90).to-violet-600 {
+  background-image: linear-gradient(135deg, #8f6bff, #5a30d6);
+  box-shadow: none;
+}
+
+/* Barra de vagas em limão: enche conforme a lista enche. */
+html.tema-2027 main .bg-gradient-to-r.from-violet-400:is(.to-purple-200, .to-purple-300):not(.copa-hero *) {
+  background-image: none;
+  background-color: #c6f432 !important;
+}
+
+/* Selos e caixinhas tingidas de verde: fundo roxo escuro (o verde fica no texto e no ícone). */
+html.tema-2027 main :is(
+  [class*=" bg-emerald-300/"], [class*=" bg-emerald-400/"], [class*=" bg-emerald-500/"], [class*=" bg-green-500/"],
+  [class*=" bg-fuchsia-400/"], [class*=" bg-fuchsia-500/"], [class*=" bg-pink-400/"], [class*=" bg-pink-500/"],
+  [class*=" bg-cyan-400/"], [class*=" bg-sky-400/"]):not([class*="blur-"]):not([style*="width"]) {
+  background-color: #1c1142;
+}
+html.tema-2027 main :is([class*=" bg-fuchsia-"], [class*=" bg-pink-"], [class*=" bg-cyan-"])[class*="blur-"] { background-color: rgb(143 107 255 / 0.25); }
+html.tema-2027 main .bg-gradient-to-r.from-fuchsia-500\/20 { background-image: none; }
