@@ -47,6 +47,7 @@ export function HomeRachaCard({
   isFull,
   isOrganizer,
   viewerIsSetter = false,
+  highlighted = false,
   action,
 }: {
   event: HomeRachaEvent;
@@ -59,6 +60,8 @@ export function HomeRachaCard({
   isFull: boolean;
   isOrganizer: boolean;
   viewerIsSetter?: boolean;
+  /** O próximo racha: no visual 2027, só ele tem o neon forte no Início. */
+  highlighted?: boolean;
   action: (formData: FormData) => Promise<void> | void;
 }) {
   const registrationOpen = isRegistrationOpen(event.registration_opens_at, event.official_list_open);
@@ -107,7 +110,7 @@ export function HomeRachaCard({
   const confirmedAndDone = canRespond && status === "confirmed" && !mustPay;
 
   return (
-    <section className={`copa-frame rounded-3xl ${preTorneio ? "theme-gold" : event.is_mini_torneio ? "theme-liga" : ""}`} aria-label={`Racha de ${day.weekdayLong}, ${day.dayMonthLong}`}>
+    <section className={`copa-frame rounded-3xl ${highlighted ? "copa-destaque" : ""} ${preTorneio ? "theme-gold" : event.is_mini_torneio ? "theme-liga" : ""}`} aria-label={`Racha de ${day.weekdayLong}, ${day.dayMonthLong}`}>
       <div className={`copa-hero ${preTorneio ? "theme-gold" : event.is_mini_torneio ? "theme-liga" : "theme-ranking"} copa-shine rounded-[22px]`}>
         <span aria-hidden className="copa-orb -left-10 -top-12 h-40 w-40 bg-fuchsia-400" />
         <span aria-hidden className="copa-orb copa-orb-slow -bottom-16 -right-10 h-44 w-44 bg-violet-500" />
