@@ -1685,13 +1685,37 @@ html.tema-2027 .app-header-background {
     linear-gradient(165deg, rgba(52, 30, 122, 0.96) 0%, rgba(38, 22, 92, 0.97) 60%, rgba(29, 17, 70, 0.98) 100%);
 }
 
-/* Neon em volta dos cards: verde no lugar do roxo e do rosa. Por dentro o card continua roxo, igual. */
+/* Por dentro, só roxo: o limão transparente nos cantos virava uma mancha acinzentada. */
+html.tema-2027 .copa-hero.copa-hero:not(.theme-gold):not(.theme-red):not(.theme-liga),
+html.tema-2027 .neon-solid.neon-solid:not(.theme-gold):not(.theme-red) {
+  background:
+    radial-gradient(70% 90% at 0% 0%, rgb(143 107 255 / 0.5), transparent 65%),
+    radial-gradient(80% 90% at 100% 100%, rgb(114 71 245 / 0.6), transparent 70%),
+    linear-gradient(150deg, #3a2386 0%, #2a1866 45%, #1d1430 100%);
+  background-size: 100% 100%;
+}
+html.tema-2027 .copa-orb:is(.bg-fuchsia-300, .bg-fuchsia-400, .bg-fuchsia-500, .bg-pink-400, .bg-pink-500, .bg-cyan-400, .bg-sky-400) { background-color: #8f6bff; }
+
+/* Neon em volta dos cards: verde no lugar do roxo e do rosa. */
 html.tema-2027 .copa-frame.copa-frame:not(.theme-gold):not(.theme-red) {
   box-shadow: 0 0 12px rgb(198 244 50 / 0.45), 0 0 30px rgb(198 244 50 / 0.2);
 }
 html.tema-2027 .copa-frame.copa-frame:not(.theme-gold):not(.theme-red)::before {
   background: conic-gradient(from var(--copa-angle, 0deg), #84ad0f, #c6f432, #f3ffcc, #a9d81c, #84ad0f, #c6f432, #f3ffcc, #a9d81c, #84ad0f);
 }
+/* No Início, neon forte só no próximo racha (.copa-destaque); os outros ficam com um fio verde. */
+html.tema-2027 .inicio-cards .copa-frame.copa-frame:not(.theme-gold):not(.theme-red):not(.copa-destaque) {
+  box-shadow: 0 12px 28px -18px rgb(0 0 0 / 0.7);
+}
+html.tema-2027 .inicio-cards .copa-frame.copa-frame:not(.theme-gold):not(.theme-red):not(.copa-destaque)::before {
+  background: rgb(198 244 50 / 0.4);
+  animation: none;
+}
+html.tema-2027 .inicio-cards .loja-card.loja-card {
+  border-color: rgb(198 244 50 / 0.45) !important;
+  box-shadow: none !important;
+}
+html.tema-2027 .inicio-cards .loja-card .liga-neon { box-shadow: none; }
 html.tema-2027 .copa-hero.theme-liga { box-shadow: none; }
 html.tema-2027 .copa-title:not(.theme-gold) { filter: drop-shadow(0 4px 18px rgb(90 48 214 / 0.45)); }
 html.tema-2027 .liga-card:not(.loja-card) {
@@ -1707,13 +1731,13 @@ html.tema-2027 .liga-neon:not(.loja-card .liga-neon) {
 html.tema-2027 .liga-board ol { border-color: rgb(198 244 50 / 0.5); }
 
 /* Botão principal: limão cheio com texto escuro (antes: ora branco, ora verde, ora roxo). */
-html.tema-2027 main :is(a, button):is(.bg-white, .bg-emerald-400, .bg-emerald-500, .bg-green-500):not([aria-pressed]):not(.copa-hero .bg-white),
+html.tema-2027 main :is(a, button):is(.bg-white, .bg-emerald-400, .bg-emerald-500, .bg-green-500):not([aria-pressed]),
 html.tema-2027 main .group span.bg-white:is(.w-full, .min-h-11, .px-3\.5) {
   background-color: #c6f432;
   color: #17131f;
   box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.6);
 }
-html.tema-2027 main :is(a, button):is(.bg-white, .bg-emerald-400, .bg-emerald-500, .bg-green-500):not([aria-pressed]):not(.copa-hero .bg-white):hover {
+html.tema-2027 main :is(a, button):is(.bg-white, .bg-emerald-400, .bg-emerald-500, .bg-green-500):not([aria-pressed]):hover {
   background-color: #d6fb5f;
 }
 html.tema-2027 :is(.bg-emerald-400, .bg-emerald-500, .bg-green-500).text-white { color: #17131f; }
