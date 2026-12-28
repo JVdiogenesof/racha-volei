@@ -3,7 +3,7 @@ import type { Community } from "@/lib/community";
 import { getRankingCounts } from "@/lib/rankings";
 import type { SeasonPlayerScore } from "@/lib/seasonRanking";
 import { fetchAllIn } from "@/lib/fetchAll";
-import { sharedRankingCounts } from "@/lib/sharedRanking";
+import { RANKING_KEEP_MS, sharedRankingCounts } from "@/lib/sharedRanking";
 import { sharedRead } from "@/lib/sharedRead";
 
 export type InsightPerson = { id: string; name: string; avatarUrl: string | null };
@@ -51,45 +51,10 @@ export const INSIGHT_COUNT = 7;
 
 type MatchRow = { winning_profile_ids: string[] | null; losing_profile_ids: string[] | null; loser_team_id: string | null };
 
-/** A parte igual para todo mundo: histórico do VPA inteiro, sem nada de quem está vendo. */
-async function loadStatsSource(supabase: SupabaseClient, community: Community, monthKey: string, fresh: boolean) {
-  const [counts, monthCounts, { data: finishedEvents }, { data: joinedRows }] = await Promise.all([
-    sharedRankingCounts(supabase, community, undefined, fresh),
-    getRankingCounts(supabase, community, monthKey),
-    supabase.from("events").select("id").eq("community", community).eq("status", "finished"),
-    supabase.from("profiles").select("id, created_at").eq("status", "approved").contains("communities", [community]),
-  ]);
-  const eventIds = (finishedEvents ?? []).map((event) => event.id);
+type PairCount = { key: string; value: number };
 
-  const matchRows: MatchRow[] = (
-    await fetchAllIn(eventIds, (ids, from, to) =>
-      supabase.from("match_wins").select("winning_profile_ids, losing_profile_ids, loser_team_id").in("event_id", ids).order("id").range(from, to))
-  ).data ?? [];
-  return { counts, monthCounts, eventIds, joinedRows, matchRows };
-}
-
-export async function getHomeStats(
-  supabase: SupabaseClient,
-  community: Community,
-  people: PersonRow[],
-  seasonScores: Map<string, SeasonPlayerScore> | null,
-  viewerId: string,
-  todayKey: string,
-  /** Lê do banco na hora, sem aproveitar a leitura recente de outra pessoa. */
-  fresh = false,
-): Promise<HomeStats> {
-  const byId = new Map<string, InsightPerson>(
-    people.map((person) => [person.id, { id: person.id, name: shortName(person.full_name), avatarUrl: person.avatar_url }]),
-  );
-
-  const monthKey = todayKey.slice(0, 7);
-  const { counts, monthCounts, eventIds, joinedRows, matchRows } = await sharedRead(
-    `home-stats:${community}:${monthKey}`,
-    60_000,
-    () => loadStatsSource(supabase, community, monthKey, fresh),
-    { fresh, complete: (source) => source.counts.attendance.size > 0 && source.matchRows.length > 0 && Boolean(source.joinedRows?.length) },
-  );
-
+/** Rivais, duplas e fregueses: passa por todos os jogos do VPA, então é contado junto com a parte comum e guardado. */
+function countPairs(matchRows: MatchRow[], members: Set<string>) {
   // Quem se enfrentou / jogou junto: só partidas com os dois lados registrados.
   const rivals = new Map<string, number>();
   const duos = new Map<string, number>();
@@ -97,8 +62,8 @@ export async function getHomeStats(
   const beat = new Map<string, number>(); // "quem ganhou|de quem"
   const pairKey = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
   for (const match of matchRows) {
-    const winners = (match.winning_profile_ids ?? []).filter((id: string) => byId.has(id));
-    const losers = (match.losing_profile_ids ?? []).filter((id: string) => byId.has(id));
+    const winners = (match.winning_profile_ids ?? []).filter((id: string) => members.has(id));
+    const losers = (match.losing_profile_ids ?? []).filter((id: string) => members.has(id));
     if (!match.loser_team_id || !winners.length || !losers.length) continue;
     for (const w of winners) {
       for (const l of losers) {
@@ -116,6 +81,54 @@ export async function getHomeStats(
     }
   }
 
+  const top = (map: Map<string, number>, min = 2): PairCount[] =>
+    [...map.entries()]
+      .filter(([, value]) => value >= min)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([key, value]) => ({ key, value }));
+  return { rivals: top(rivals), duos: top(duos), duoWins: top(duoWins), beat: top(beat, 3) };
+}
+
+/** A parte igual para todo mundo: histórico do VPA inteiro, sem nada de quem está vendo. */
+async function loadStatsSource(supabase: SupabaseClient, community: Community, monthKey: string, fresh: boolean) {
+  const [counts, monthCounts, { data: finishedEvents }, { data: joinedRows }] = await Promise.all([
+    sharedRankingCounts(supabase, community, undefined, fresh),
+    getRankingCounts(supabase, community, monthKey),
+    supabase.from("events").select("id").eq("community", community).eq("status", "finished"),
+    supabase.from("profiles").select("id, created_at").eq("status", "approved").contains("communities", [community]),
+  ]);
+  const eventIds = (finishedEvents ?? []).map((event) => event.id);
+
+  const matchRows: MatchRow[] = (
+    await fetchAllIn(eventIds, (ids, from, to) =>
+      supabase.from("match_wins").select("winning_profile_ids, losing_profile_ids, loser_team_id").in("event_id", ids).order("id").range(from, to))
+  ).data ?? [];
+  return { counts, monthCounts, eventIds, joinedRows, matchCount: matchRows.length, pairs: countPairs(matchRows, new Set((joinedRows ?? []).map((row) => row.id as string))) };
+}
+
+export async function getHomeStats(
+  supabase: SupabaseClient,
+  community: Community,
+  people: PersonRow[],
+  seasonScores: Map<string, SeasonPlayerScore> | null,
+  viewerId: string,
+  todayKey: string,
+  /** Lê do banco na hora, sem aproveitar a leitura recente de outra pessoa. */
+  fresh = false,
+): Promise<HomeStats> {
+  const byId = new Map<string, InsightPerson>(
+    people.map((person) => [person.id, { id: person.id, name: shortName(person.full_name), avatarUrl: person.avatar_url }]),
+  );
+
+  const monthKey = todayKey.slice(0, 7);
+  const { counts, monthCounts, eventIds, joinedRows, pairs } = await sharedRead(
+    `home-stats:${community}:${monthKey}`,
+    60_000,
+    () => loadStatsSource(supabase, community, monthKey, fresh),
+    { fresh, keepMs: RANKING_KEEP_MS, complete: (source) => source.counts.attendance.size > 0 && source.matchCount > 0 && Boolean(source.joinedRows?.length) },
+  );
+
   const topList = (map: Map<string, number>, minValue = 1) =>
     [...map.entries()]
       .filter(([id, value]) => byId.has(id) && value >= minValue)
@@ -123,15 +136,13 @@ export async function getHomeStats(
       .slice(0, 3)
       .map(([id, value]) => ({ ...byId.get(id)!, value }));
 
-  const topPairs = (map: Map<string, number>, min = 2) =>
-    [...map.entries()]
-      .filter(([, value]) => value >= min)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([key, value]) => {
-        const [x, y] = key.split("|");
-        return { a: byId.get(x)!, b: byId.get(y)!, value };
-      });
+  const named = (rows: PairCount[]) =>
+    rows.flatMap(({ key, value }) => {
+      const [x, y] = key.split("|");
+      const a = byId.get(x);
+      const b = byId.get(y);
+      return a && b ? [{ a, b, value }] : [];
+    });
 
   const candidates: Insight[] = [];
   const addList = (id: string, title: string, unit: string, rows: (InsightPerson & { value: number })[]) => {
@@ -189,10 +200,10 @@ export async function getHomeStats(
   const addPairs = (id: string, title: string, unit: string, sign: string, rows: { a: InsightPerson; b: InsightPerson; value: number }[]) => {
     if (rows.length) candidates.push({ id, kind: "pairs", title, unit, sign, rows });
   };
-  addPairs("rivais", "Maiores rivais", "jogos", "×", topPairs(rivals));
-  addPairs("duplas", "Mais jogam juntos", "jogos", "&", topPairs(duos));
-  addPairs("duplas-vitorias", "Duplas mais vencedoras", "vitórias", "&", topPairs(duoWins));
-  addPairs("freguesia", "Quem mais ganhou de quem", "vezes", "›", topPairs(beat, 3));
+  addPairs("rivais", "Maiores rivais", "jogos", "×", named(pairs.rivals));
+  addPairs("duplas", "Mais jogam juntos", "jogos", "&", named(pairs.duos));
+  addPairs("duplas-vitorias", "Duplas mais vencedoras", "vitórias", "&", named(pairs.duoWins));
+  addPairs("freguesia", "Quem mais ganhou de quem", "vezes", "›", named(pairs.beat));
 
   const insights = shuffled(candidates).slice(0, INSIGHT_COUNT);
 

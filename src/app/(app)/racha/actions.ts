@@ -4,6 +4,7 @@ import { userError } from "@/lib/userError";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { sendPushToProfiles } from "@/lib/push";
@@ -268,6 +269,7 @@ export async function updateEvent(formData: FormData) {
     .eq("id", eventId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath(`/racha/${eventId}`);
@@ -287,6 +289,7 @@ export async function markAsPreTorneio(formData: FormData) {
     .eq("id", eventId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath(`/racha/${eventId}`);
@@ -301,6 +304,7 @@ export async function cancelEvent(formData: FormData) {
   const { error } = await supabase.from("events").update({ status: "cancelled" }).eq("id", eventId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath(`/racha/${eventId}`);
@@ -315,6 +319,7 @@ export async function deleteEvent(formData: FormData) {
   const { error } = await supabase.from("events").delete().eq("id", eventId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/rachas");
   revalidatePath("/racha");
   revalidatePath("/");

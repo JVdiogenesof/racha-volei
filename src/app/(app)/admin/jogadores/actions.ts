@@ -3,6 +3,7 @@
 import { userError } from "@/lib/userError";
 
 import { revalidatePath } from "next/cache";
+import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { SKILL_CATEGORIES } from "@/lib/scoring";
@@ -124,6 +125,7 @@ export async function removeMember(formData: FormData) {
 
   const { error } = await supabase.from("profiles").update({ status: "removed" }).eq("id", profileId);
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/jogadores");
   revalidatePath("/jogadores");
   revalidatePath("/ranking");
@@ -152,6 +154,7 @@ export async function restoreMember(formData: FormData) {
   if (error) throw userError(error.message);
   if (!restored) throw userError("Essa pessoa não está mais removida ou suspensa.");
 
+  expireSharedRanking();
   revalidatePath("/admin/jogadores");
   revalidatePath("/jogadores");
   revalidatePath("/ranking");

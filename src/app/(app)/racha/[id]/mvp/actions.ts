@@ -3,6 +3,7 @@
 import { userError } from "@/lib/userError";
 
 import { revalidatePath } from "next/cache";
+import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { sendPushToProfiles } from "@/lib/push";
@@ -56,6 +57,7 @@ export async function setMvp(formData: FormData) {
     },
   );
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/mvp`);
   revalidatePath(`/racha/${eventId}/resumo`);
   revalidatePath("/ranking");
@@ -71,6 +73,7 @@ export async function clearMvp(formData: FormData) {
 
   const { error } = await supabase.from("events").update({ [column]: null }).eq("id", eventId);
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/mvp`);
   revalidatePath(`/racha/${eventId}/resumo`);
   revalidatePath("/ranking");
