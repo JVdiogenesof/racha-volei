@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { ActionForm } from "@/components/ActionForm";
 import { CopaTeamLogo } from "@/components/CopaTeamLogo";
 import { CopaAutoRefresh } from "@/components/CopaAutoRefresh";
+import { copaSignature } from "@/lib/copaSignature";
 import { ARRIVAL_TONE, MATCH_ARRIVAL_LABEL, matchArrival } from "@/lib/copaChamada";
 import { saveScore } from "../sorteio/actions";
 
@@ -56,7 +57,10 @@ export default async function CopaJogosPage() {
 
   return (
     <div className="space-y-5">
-      <CopaAutoRefresh />
+      <CopaAutoRefresh
+        cupId={cup.id}
+        shown={copaSignature({ matches, checkins: checkins ?? [], members: revealed })}
+      />
       <Link href="/torneios-vpa/copa" className="inline-flex items-center gap-1 text-xs font-semibold text-purple-300 hover:underline">
         <ArrowLeft className="h-3.5 w-3.5" /> Copa VPA
       </Link>

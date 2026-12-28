@@ -4,6 +4,7 @@ import { userError } from "@/lib/userError";
 
 import { withConfirmedSetterSpots } from "@/lib/eventSetters";
 import { revalidatePath } from "next/cache";
+import { expireSharedRanking } from "@/lib/sharedRead";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
@@ -110,6 +111,7 @@ async function persistTeamGeneration(
     { title: "Os times já estão prontos!", body: `Confira os times do racha de ${dateLabel}.`, url: `/racha/${eventId}/times` },
   );
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
 
   revalidatePath(`/racha/${eventId}/confrontos`);
@@ -329,6 +331,7 @@ export async function cancelTeams(formData: FormData) {
   const { error: statusError } = await supabase.from("events").update({ status: "open" }).eq("id", eventId);
   if (statusError) throw userError(statusError.message);
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath(`/racha/${eventId}/confrontos`);
@@ -479,6 +482,7 @@ export async function addToTeam(formData: FormData) {
   const { error } = await supabase.from("team_members").insert({ team_id: teamId, profile_id: profileId });
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/confirmar`);
   revalidatePath(`/racha/${eventId}/times`);
@@ -509,6 +513,7 @@ export async function moveMember(formData: FormData) {
     .eq("id", teamMemberId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath(`/racha/${eventId}/confrontos`);
 }
@@ -539,6 +544,7 @@ export async function swapMembers(formData: FormData) {
   const { error: e2 } = await supabase.from("team_members").update({ team_id: a.team_id }).eq("id", b.id);
   if (e2) throw userError(e2.message);
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
 
   revalidatePath(`/racha/${eventId}/confrontos`);
@@ -558,6 +564,7 @@ export async function replaceMember(formData: FormData) {
   const { error } = await supabase.from("team_members").update({ profile_id: newProfileId }).eq("id", teamMemberId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath(`/racha/${eventId}/confrontos`);
 }
@@ -574,6 +581,7 @@ export async function removeFromTeam(formData: FormData) {
   const { error } = await supabase.from("team_members").delete().eq("id", teamMemberId);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath(`/racha/${eventId}/confrontos`);
 }
@@ -653,6 +661,7 @@ export async function recordNormalMatch(formData: FormData) {
   });
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/ranking");
@@ -680,6 +689,7 @@ export async function undoNormalMatch(formData: FormData) {
 
   const { error } = await supabase.from("match_wins").delete().eq("id", confrontation.id);
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
   revalidatePath(`/racha/${eventId}/confrontos`);
   revalidatePath("/ranking");
@@ -916,6 +926,7 @@ export async function recordTournamentMatchScore(formData: FormData) {
     await qualifyCupChampions(supabase, eventId, winningProfileIds, organizer.id);
   }
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
 
   revalidatePath(`/racha/${eventId}/confrontos`);
@@ -959,6 +970,7 @@ export async function resetGroupStage(formData: FormData) {
     .insert(pairs.map(([teamAId, teamBId]) => ({ event_id: eventId, team_a_id: teamAId, team_b_id: teamBId, stage: "group" })));
   if (error) throw userError(error.message);
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
 
   revalidatePath(`/racha/${eventId}/confrontos`);
@@ -998,6 +1010,7 @@ export async function undoFinal(formData: FormData) {
     .in("stage", ["final", "third_place"]);
   if (error) throw userError(error.message);
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}/times`);
 
   revalidatePath(`/racha/${eventId}/confrontos`);

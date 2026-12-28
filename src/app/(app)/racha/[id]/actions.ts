@@ -3,6 +3,7 @@
 import { userError } from "@/lib/userError";
 
 import { revalidatePath } from "next/cache";
+import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { sendPushToProfiles } from "@/lib/push";
@@ -74,6 +75,7 @@ export async function finishEvent(formData: FormData) {
     { title: "Racha finalizado!", body: "Escolha o Jogador Destaque.", url: `/racha/${eventId}/mvp` },
   );
 
+  expireSharedRanking();
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/mvp`);
   revalidatePath("/racha");

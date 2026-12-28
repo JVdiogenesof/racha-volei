@@ -3,6 +3,7 @@
 import { userError } from "@/lib/userError";
 
 import { revalidatePath } from "next/cache";
+import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { getActiveCommunity } from "@/lib/community";
@@ -34,6 +35,7 @@ export async function adjustRanking(formData: FormData) {
   });
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/ranking");
   revalidatePath("/", "layout");
 }
@@ -46,11 +48,13 @@ export async function deleteRankingAdjustment(formData: FormData) {
   const { error } = await supabase.from("ranking_adjustments").delete().eq("id", id);
 
   if (error) throw userError(error.message);
+  expireSharedRanking();
   revalidatePath("/admin/ranking");
   revalidatePath("/", "layout");
 }
 
 function revalidateRanking(profileId?: string) {
+  expireSharedRanking();
   revalidatePath("/admin/ranking");
   if (profileId) revalidatePath(`/admin/ranking/${profileId}`);
   // Ranking em tempo real: atualiza todas as telas que mostram ranking.

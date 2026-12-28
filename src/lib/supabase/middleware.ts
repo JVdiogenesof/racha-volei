@@ -21,7 +21,38 @@ export const NEXT_PATH_COOKIE = "vpa_next";
 const ONBOARDING_PATHS = ["/cadastro", "/aguardando-aprovacao"];
 const RESERVE_PATH = "/lista-de-reserva";
 
+/** Tem cookie de login do Supabase? Só diz se vale a pena conferir; quem valida é o getClaims. */
+function hasSessionCookie(request: NextRequest) {
+  return request.cookies.getAll().some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
+}
+
+function redirectToLogin(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const url = request.nextUrl.clone();
+  url.pathname = "/login";
+  url.search = "";
+  const redirect = NextResponse.redirect(url);
+  // Link mandado no grupo (ex.: tela do sorteio): depois do login com o
+  // Google a pessoa volta para onde ia, não para o início.
+  const wanted = `${pathname}${request.nextUrl.search}`;
+  if (request.method === "GET" && pathname !== "/" && !pathname.startsWith("/api/")) {
+    redirect.cookies.set(NEXT_PATH_COOKIE, wanted, { path: "/", maxAge: 60 * 15, sameSite: "lax", httpOnly: true, secure: true });
+  }
+  return redirect;
+}
+
 export async function updateSession(request: NextRequest) {
+  // Só o proxy preenche estes dois; o que vier de fora é descartado.
+  request.headers.delete(USER_ID_HEADER);
+  request.headers.delete(PROFILE_HEADER);
+
+  const { pathname } = request.nextUrl;
+  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+
+  // Sem cookie de login não há o que conferir: robôs e visitantes de fora são
+  // respondidos aqui, sem gastar processamento montando o cliente do banco.
+  if (!hasSessionCookie(request)) return isPublic ? NextResponse.next({ request }) : redirectToLogin(request);
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -50,21 +81,8 @@ export async function updateSession(request: NextRequest) {
   const { data: claimsData } = await supabase.auth.getClaims();
   const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
 
-  const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
-
   if (!user && !isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    const redirect = NextResponse.redirect(url);
-    // Link mandado no grupo (ex.: tela do sorteio): depois do login com o
-    // Google a pessoa volta para onde ia, não para o início.
-    const wanted = `${pathname}${request.nextUrl.search}`;
-    if (request.method === "GET" && pathname !== "/" && !pathname.startsWith("/api/")) {
-      redirect.cookies.set(NEXT_PATH_COOKIE, wanted, { path: "/", maxAge: 60 * 15, sameSite: "lax", httpOnly: true, secure: true });
-    }
-    return redirect;
+    return redirectToLogin(request);
   }
 
   if (user && !isPublic) {
