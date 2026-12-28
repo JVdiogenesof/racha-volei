@@ -128,7 +128,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   const pathname = usePathname();
   const [sheet, setSheet] = useState(false);
   // O destaque anda já no toque, sem esperar a página nova carregar.
-  const [pressed, setPressed] = useState<{ href: string; from: string } | null>(null);
+  const [pressed, setPressed] = useState<{ href: string; from: string; clicked: boolean } | null>(null);
   const navRef = useRef<HTMLElement>(null);
   useStickToViewportBottom(navRef);
   // Garantia da troca de tela: se o toque numa aba não levar a lugar nenhum
@@ -145,6 +145,28 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
       reportError("navegacao", `A tela não trocou de ${from} para ${href} em 5s`);
       window.location.assign(href);
     }, 5000);
+  }
+  // Encostou na aba e soltou fora dela (ou deslizou o dedo): o navegador não
+  // conta como toque e nenhuma tela abre. Sem desfazer, o destaque ficava preso
+  // na aba errada. O clique de verdade vem logo depois de soltar e cancela isto.
+  const release = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const undo = () => {
+      clearTimeout(release.current);
+      release.current = setTimeout(() => setPressed((current) => (current?.clicked ? current : null)), 250);
+    };
+    window.addEventListener("pointerup", undo);
+    window.addEventListener("pointercancel", undo);
+    return () => {
+      clearTimeout(release.current);
+      window.removeEventListener("pointerup", undo);
+      window.removeEventListener("pointercancel", undo);
+    };
+  }, []);
+  function follow(href: string) {
+    setSheet(false);
+    setPressed({ href, from: pathname, clicked: true });
+    ensureArrival(href);
   }
   const extras = moreItems(isOrganizer, true);
   const moreActive = extras.some((item) => isActive(pathname, item.href));
@@ -163,7 +185,9 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
   }, [sheet]);
 
   const routeIndex = moreActive ? MAIN.length : MAIN.findIndex((item) => isActive(pathname, item.href));
-  const pendingIndex = pendingHref ? MAIN.findIndex((item) => item.href === pendingHref) : -1;
+  const pendingMain = MAIN.findIndex((item) => item.href === pendingHref);
+  // Tela aberta pelo "Mais": o destaque continua nele enquanto ela carrega.
+  const pendingIndex = pendingHref && pendingMain < 0 ? MAIN.length : pendingMain;
   const activeIndex = sheet ? MAIN.length : pendingIndex >= 0 ? pendingIndex : routeIndex;
   // Tocou numa aba e a tela nova ainda não chegou: o destaque mostra que está carregando.
   const loading = !sheet && pendingIndex >= 0 && pendingIndex !== routeIndex;
@@ -190,7 +214,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setSheet(false)}
+                  onClick={() => follow(item.href)}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
                   className={`tab-item relative flex min-h-[4.5rem] touch-manipulation flex-col items-center justify-center gap-1.5 rounded-3xl px-1 py-2.5 text-center active:bg-white/15 ${isActive(pathname, item.href) ? "bg-purple-500/30" : "bg-white/[0.06]"}`}
                 >
@@ -224,13 +248,10 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                 href={item.href}
                 onPointerDown={() => {
                   buzz();
-                  setPressed({ href: item.href, from: pathname });
+                  setPressed({ href: item.href, from: pathname, clicked: false });
                 }}
                 onPointerCancel={() => setPressed(null)}
-                onClick={() => {
-                  setSheet(false);
-                  ensureArrival(item.href);
-                }}
+                onClick={() => follow(item.href)}
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
                 className={tabClass}
               >
