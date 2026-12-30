@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAbsenceStreaks } from "@/lib/attendancePolicy";
+import { getActiveBoosts } from "@/lib/coins";
 import type { Community } from "@/lib/community";
 import { getRankingCounts } from "@/lib/rankings";
 import { getSeasonRanking } from "@/lib/seasonRanking";
@@ -35,3 +36,6 @@ export const sharedAbsenceStreaks = (supabase: SupabaseClient, community: Commun
     // Se a presença não veio, todo mundo pareceria faltoso.
     complete: (streaks) => [...streaks.values()].some((streak) => streak === 0),
   });
+
+/** Bônus ativos para o Início (só a posição): a mesma conta para todos, guardada por 1 minuto na memória. */
+export const sharedActiveBoosts = (supabase: SupabaseClient) => sharedRead("bonus-ativos", MINUTE, () => getActiveBoosts(supabase));

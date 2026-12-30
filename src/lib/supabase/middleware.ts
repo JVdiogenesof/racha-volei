@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { busyResponse, LOGIN_CHECK_TIMEOUT_MS } from "./busy-response";
 import { PROFILE_COLUMNS, USER_ID_HEADER, PROFILE_HEADER } from "./session-headers";
 
 const PUBLIC_PATHS = [
@@ -78,7 +79,12 @@ export async function updateSession(request: NextRequest) {
 
   // getClaims valida o token localmente (chaves públicas em cache) em vez de
   // ir ao servidor de autenticação a cada navegação; renova a sessão se preciso.
-  const { data: claimsData } = await supabase.auth.getClaims();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  // Login recusado por excesso de pedidos (429) ou serviço fora do ar não quer
+  // dizer que a pessoa saiu da conta.
+  if (claimsError && (claimsError.status === 429 || claimsError.name === "AuthRetryableFetchError")) {
+    return busyResponse(request);
+  }
   const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
 
   if (!user && !isPublic) {
@@ -86,12 +92,21 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && !isPublic) {
-    const { data: profile } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
+    const deadline = AbortSignal.timeout(LOGIN_CHECK_TIMEOUT_MS);
+    const { data: profile, error: profileError, status: profileStatus } = await supabase
+      .from("profiles")
+      .select(PROFILE_COLUMNS)
+      .eq("id", user.id)
+      .abortSignal(deadline)
+      .maybeSingle();
+    // Banco sem resposta não é "sem cadastro": sem esta checagem, o membro caía na tela de cadastro.
+    if (profileError) return profileStatus === 401 ? redirectToLogin(request) : busyResponse(request);
     // A reserva só precisa ser consultada quando o usuário ainda não possui
     // perfil. Para membros, isso remove uma chamada ao banco em toda tela.
-    const { data: reserveEntry } = profile
-      ? { data: null }
-      : await supabase.from("reserve_list").select("id").eq("auth_user_id", user.id).maybeSingle();
+    const { data: reserveEntry, error: reserveError } = profile
+      ? { data: null, error: null }
+      : await supabase.from("reserve_list").select("id").eq("auth_user_id", user.id).abortSignal(deadline).maybeSingle();
+    if (reserveError) return busyResponse(request);
 
     // Repassa o perfil já carregado pros Server Components via header, pra
     // NavBar/NotificationCenter/requireProfile() não refazerem a mesma consulta

@@ -44,7 +44,7 @@ export function BatchStatus({
   brief = false,
   showNumbers = false,
 }: Props) {
-  const live = useLiveSpots(eventId ?? null);
+  const live = useLiveSpots(eventId ?? null, registrationOpensAt);
   const maxPlayers = live?.capacity ?? initialMaxPlayers;
   const firstBatchSpots = live ? live.firstBatchSpots : initialFirstBatchSpots;
   const secondBatchOpensAt = live ? live.secondBatchOpensAt : initialSecondBatchOpensAt;

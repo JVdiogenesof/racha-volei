@@ -1,5 +1,6 @@
 import { Gift, TrendingUp } from "lucide-react";
 import { ConfirmActionButton } from "./ConfirmActionButton";
+import { OpensAtGate } from "./OpensAtGate";
 
 type Action = (formData: FormData) => Promise<string | void>;
 
@@ -10,6 +11,7 @@ export function CoinRachaPanel({
   eventId,
   balance,
   free,
+  freeOpensAt,
   boost,
   redeemAction,
   activateAction,
@@ -18,11 +20,32 @@ export function CoinRachaPanel({
   eventId: string;
   balance: number;
   free: { held: number; cost: number; confirmed: boolean; blockedByFullList: boolean } | null;
+  freeOpensAt: string | null;
   boost: { active: boolean; cost: number; percent: number } | null;
   redeemAction: Action;
   activateAction: Action;
   cancelBoostAction: Action;
 }) {
+  const freeBlock = free && (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl bg-black/25 p-3">
+      <Gift className="h-5 w-5 shrink-0 text-emerald-300" />
+      <p className="min-w-0 flex-1 basis-40 text-sm font-bold leading-snug text-white">
+        {free.held > 0 ? `Você tem ${free.held} racha${free.held > 1 ? "s" : ""} grátis guardado${free.held > 1 ? "s" : ""}` : "Você já pode entrar de graça"}
+        {free.blockedByFullList && <span className="block text-xs font-semibold text-white/60">A lista está cheia. Dá para usar se abrir uma vaga.</span>}
+      </p>
+      {!free.blockedByFullList && (
+        <ConfirmActionButton
+          action={redeemAction}
+          fields={{ eventId }}
+          confirmMessage={`${free.held > 0 ? "Usar seu racha grátis" : `Usar ${free.cost} moedas num racha grátis`}${free.confirmed ? " para pagar sua vaga" : " e confirmar sua vaga"} neste racha?`}
+          successMessage="Racha grátis usado! Você está confirmado(a)."
+          className={`${button} bg-emerald-400 text-emerald-950`}
+        >
+          {free.held > 0 ? (free.confirmed ? "Pagar com racha grátis" : "Entrar com racha grátis") : `${free.confirmed ? "Pagar" : "Entrar"} grátis (${free.cost} moedas)`}
+        </ConfirmActionButton>
+      )}
+    </div>
+  );
   return (
     <section aria-label="Moedas VPA neste racha" className="rounded-2xl border border-amber-300/35 bg-gradient-to-br from-[#3a2285]/80 to-[#160b3a] p-3">
       <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-amber-200">
@@ -31,26 +54,7 @@ export function CoinRachaPanel({
         Moedas VPA · saldo {balance}
       </p>
 
-      {free && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl bg-black/25 p-3">
-          <Gift className="h-5 w-5 shrink-0 text-emerald-300" />
-          <p className="min-w-0 flex-1 basis-40 text-sm font-bold leading-snug text-white">
-            {free.held > 0 ? `Você tem ${free.held} racha${free.held > 1 ? "s" : ""} grátis guardado${free.held > 1 ? "s" : ""}` : "Você já pode entrar de graça"}
-            {free.blockedByFullList && <span className="block text-xs font-semibold text-white/60">A lista está cheia. Dá para usar se abrir uma vaga.</span>}
-          </p>
-          {!free.blockedByFullList && (
-            <ConfirmActionButton
-              action={redeemAction}
-              fields={{ eventId }}
-              confirmMessage={`${free.held > 0 ? "Usar seu racha grátis" : `Usar ${free.cost} moedas num racha grátis`}${free.confirmed ? " para pagar sua vaga" : " e confirmar sua vaga"} neste racha?`}
-              successMessage="Racha grátis usado! Você está confirmado(a)."
-              className={`${button} bg-emerald-400 text-emerald-950`}
-            >
-              {free.held > 0 ? (free.confirmed ? "Pagar com racha grátis" : "Entrar com racha grátis") : `${free.confirmed ? "Pagar" : "Entrar"} grátis (${free.cost} moedas)`}
-            </ConfirmActionButton>
-          )}
-        </div>
-      )}
+      {freeOpensAt ? <OpensAtGate at={freeOpensAt} eventId={eventId}>{freeBlock}</OpensAtGate> : freeBlock}
 
       {boost && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-black/25 p-3">

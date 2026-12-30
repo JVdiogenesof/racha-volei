@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlarmClock } from "lucide-react";
-import { scheduleOpeningRefresh } from "@/lib/openingRefresh";
 
 type Remaining = { days: number; hours: number; minutes: number; seconds: number };
 
@@ -20,19 +18,14 @@ function remainingUntil(opensAt: string): Remaining | null {
 }
 
 export function RegistrationCountdown({ opensAt, compact = false, label = "Inscrições abrem em" }: { opensAt: string; compact?: boolean; label?: string }) {
-  const router = useRouter();
   const [remaining, setRemaining] = useState<Remaining | null | undefined>(undefined);
 
   useEffect(() => {
     const update = () => setRemaining(remainingUntil(opensAt));
     update();
     const interval = window.setInterval(update, 1_000);
-    const cancelRefresh = scheduleOpeningRefresh(opensAt, () => router.refresh());
-    return () => {
-      window.clearInterval(interval);
-      cancelRefresh();
-    };
-  }, [opensAt, router]);
+    return () => window.clearInterval(interval);
+  }, [opensAt]);
 
   if (remaining === undefined) return <div className={`${compact ? "h-20" : "h-28"} animate-pulse rounded-2xl bg-white/5`} aria-hidden="true" />;
   if (remaining === null) return null;
