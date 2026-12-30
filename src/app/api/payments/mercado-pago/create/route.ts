@@ -18,8 +18,10 @@ export async function POST(request: Request) {
     eventId = body.eventId;
 
     const supabase = await createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user?.email) return Response.json({ error: "Entre na sua conta novamente.", blocked: true }, { status: 401 });
+    // Confere o login sem ir ao servidor de autenticação (igual ao proxy).
+    const { data: auth } = await supabase.auth.getClaims();
+    const user = auth?.claims;
+    if (!user?.email) return Response.json({ error: "Entre na sua conta novamente.", blocked: true }, { status: 401 });
 
     const { data: reservation, error: reservationError } = await supabase.rpc("begin_event_payment_reservation", {
       p_event_id: body.eventId,
@@ -49,7 +51,7 @@ export async function POST(request: Request) {
       : await createPixOrder({
           amount: Number(storedIntent.amount).toFixed(2),
           externalReference,
-          payerEmail: auth.user.email,
+          payerEmail: user.email,
           idempotencyKey: storedIntent.id,
         });
 

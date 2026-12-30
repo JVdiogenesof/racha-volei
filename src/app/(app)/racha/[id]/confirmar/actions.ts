@@ -4,7 +4,8 @@ import { userError } from "@/lib/userError";
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireEventParticipant, requireOrganizer } from "@/lib/auth";
+import { requireEventParticipant, requireOrganizer, requireProfile } from "@/lib/auth";
+import { BUSY_MESSAGE } from "@/lib/busy";
 import { removeFromCurrentTeam } from "@/lib/teamCleanup";
 import { sendPushToProfiles } from "@/lib/push";
 import { isRegistrationOpen } from "@/lib/registrationSchedule";
@@ -94,6 +95,40 @@ export async function setAttendance(formData: FormData) {
   revalidatePath(`/racha/${eventId}/confirmar`);
   revalidatePath(`/racha/${eventId}`);
   revalidatePath(`/racha/${eventId}/times`);
+}
+
+/**
+ * "Quero jogar" que segue direto para o Pix. É o toque que quase todo mundo dá
+ * no mesmo minuto, então faz só o necessário: não refaz a tela atual (o Pix
+ * abre por cima dela, ou a tela da lista carrega em seguida) e não mexe em quem
+ * já está confirmado.
+ */
+export async function joinInterest(formData: FormData) {
+  const eventId = String(formData.get("eventId"));
+  const profile = await requireProfile();
+  const supabase = await createClient();
+  const [{ data: event, error: eventError }, { data: previous, error: previousError }] = await Promise.all([
+    supabase.from("events").select("community, status, official_list_open, registration_opens_at").eq("id", eventId).maybeSingle(),
+    supabase.from("attendance").select("status").eq("event_id", eventId).eq("profile_id", profile.id).maybeSingle(),
+  ]);
+  if (eventError || previousError) throw userError(BUSY_MESSAGE);
+  const canParticipate =
+    event && ((profile.status === "approved" && profile.communities.includes(event.community)) || (profile.status === "guest" && profile.guest_for_event_id === eventId));
+  if (!canParticipate) throw userError("Você não tem acesso para participar desse racha.");
+  if (event.status === "finished") throw userError("Esse racha já terminou, não dá mais pra responder.");
+  if (event.status === "cancelled") throw userError("Esse racha foi cancelado, não dá mais pra responder.");
+  if (!isRegistrationOpen(event.registration_opens_at, event.official_list_open)) {
+    throw userError("As inscrições desse racha ainda não abriram. Aguarde o fim da contagem regressiva.");
+  }
+  if (previous?.status === "confirmed" || previous?.status === "interested") return;
+
+  const { error } = await supabase
+    .from("attendance")
+    .upsert(
+      { event_id: eventId, profile_id: profile.id, status: "interested", confirmed_at: new Date().toISOString(), cancelled_at: null },
+      { onConflict: "event_id,profile_id" },
+    );
+  if (error) throw userError(error.message);
 }
 
 /**

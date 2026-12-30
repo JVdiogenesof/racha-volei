@@ -1,7 +1,7 @@
 import { CoinRachaOptions } from "@/components/CoinRachaOptions";
 import { paymentDeadlineLabel, paymentDueAt } from "@/lib/inviteRacha";
 import Link from "@/components/AppLink";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { mergeConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { notFound } from "next/navigation";
@@ -29,7 +29,7 @@ import { RachaListTabs } from "@/components/RachaListTabs";
 import { RachaHowToJoin, joinMode, type JoinStatus } from "@/components/RachaHowToJoin";
 import { PIX_KEY } from "@/lib/payment";
 import { isListFullFor, setterSpotsFor } from "@/lib/rachaSpots";
-import { acceptSpotOffer, cancelPixAttendance, completePixRefund, declineSpotOffer, demoteToInterested, grantPreTournamentException, joinAsExempt, lockGuaranteedSpot, setGuaranteedSpotBatch, organizerResolvePixAttendance, organizerTransferPixSpot, promoteToConfirmed, releaseGuaranteedSpot, removeAttendance, revokePreTournamentException, setAttendance, setEventSetterRole, setOfficialListOpen, setPaymentStatus, payWithBalance, organizerRemoveWithBalance } from "./actions";
+import { acceptSpotOffer, cancelPixAttendance, completePixRefund, declineSpotOffer, demoteToInterested, grantPreTournamentException, joinAsExempt, lockGuaranteedSpot, setGuaranteedSpotBatch, organizerResolvePixAttendance, organizerTransferPixSpot, promoteToConfirmed, releaseGuaranteedSpot, removeAttendance, revokePreTournamentException, joinInterest, setAttendance, setEventSetterRole, setOfficialListOpen, setPaymentStatus, payWithBalance, organizerRemoveWithBalance } from "./actions";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { inviteToEvent, endGuestAccess } from "@/app/(app)/admin/reserva/actions";
 import { getActiveCommunity } from "@/lib/community";
@@ -38,6 +38,9 @@ import { getLote2HeldByEvent } from "@/lib/lote2Held";
 import { BatchStatus } from "@/components/BatchStatus";
 import { RegistrationCountdown } from "@/components/RegistrationCountdown";
 import { reconcileWithinBudget } from "@/lib/mercadoPagoSettle";
+import { assertRead } from "@/lib/busy";
+import { canShare, readEventList, shareResult } from "@/lib/sharedLists";
+import { OpensAtGate } from "@/components/OpensAtGate";
 import { PaymentReceiptCard } from "@/components/PaymentReceiptCard";
 import { PixReservationButton } from "@/components/PixReservationButton";
 import { PaymentConfirmedBanner } from "@/components/PaymentConfirmedBanner";
@@ -91,27 +94,37 @@ export default async function ConfirmarPresencaPage({
   const supabase = await createClient();
   const selectedCommunity = await getActiveCommunity();
   // Confere Pix recém-pagos antes de montar a lista (não depende só do webhook).
-  await reconcileWithinBudget(id, profile.is_organizer ? undefined : profile.id);
+  // Para o jogador, uma leitura das próprias cobranças responde tudo (Pix aberto,
+  // comprovante) e só vai ao Mercado Pago quem tem Pix sem baixa.
+  const readMyIntents = () =>
+    supabase
+      .from("event_payment_intents")
+      .select("status, reservation_expires_at, provider_order_id, provider_payment_id, paid_at")
+      .eq("event_id", id)
+      .eq("profile_id", profile.id);
+  let { data: myIntents } = await readMyIntents();
+  const hasUnsettledPix = (myIntents ?? []).some((intent) => intent.provider_order_id && (intent.status === "pending" || intent.status === "expired"));
+  if (profile.is_organizer || hasUnsettledPix) {
+    await reconcileWithinBudget(id, profile.is_organizer ? undefined : profile.id);
+    ({ data: myIntents } = await readMyIntents());
+  }
+  const share = canShare(profile);
 
-  const [{ data: event }, { data: attendanceList }, ratingsData, { data: paymentRows }, { data: setterOverrideRows }, { data: lockedRows }, { data: qualificationExceptions }, { data: qualifiedPlayers }] =
+  const [{ data: event, error: eventError }, { data: attendanceList, error: listError }, ratingsData, { data: paymentRows }, { data: setterOverrideRows }, { data: lockedRows }, { data: qualificationExceptions }, { data: qualifiedPlayers }] =
     await Promise.all([
-      supabase
+      shareResult(share, `racha:${id}`, () => supabase
         .from("events")
         .select("id, date, time, location, status, official_list_open, price_per_player, pix_payment_enabled, max_players, team_size, num_teams, newcomer_reserved_spots, newcomer_setter_spots, community, registration_opens_at, is_pre_torneio, is_mini_torneio, first_batch_spots, second_batch_opens_at, special_rank_bonus, invite_only, payment_deadline")
         .eq("id", id)
-        .maybeSingle(),
-      supabase
-        .from("attendance")
-        .select("profile_id, status, confirmed_at, uses_newcomer_spot, uses_setter_spot, profiles(full_name, avatar_url, avatar_frame, is_setter, status)")
-        .eq("event_id", id)
-        .order("confirmed_at", { ascending: true }),
+        .maybeSingle()),
+      readEventList(supabase, share, id, profile.id),
       profile.is_organizer
         ? Promise.all([getAllRatings(supabase), getRatingWeights(supabase)])
         : Promise.resolve(null),
       profile.is_organizer
         ? supabase.from("payments").select("profile_id, paid, payment_source").eq("event_id", id)
         : Promise.resolve({ data: null }),
-      supabase.from("event_setter_overrides").select("profile_id, is_setter").eq("event_id", id),
+      shareResult(share, `levantadores:${id}`, () => supabase.from("event_setter_overrides").select("profile_id, is_setter").eq("event_id", id)),
       supabase.from("event_locked_players").select("profile_id, note, batch, profiles!event_locked_players_profile_id_fkey(full_name, avatar_url)").eq("event_id", id).order("locked_at", { ascending: true }),
       profile.is_organizer
         ? supabase.from("pre_tournament_eligibility_exceptions").select("profile_id, reason, profiles!pre_tournament_eligibility_exceptions_profile_id_fkey(full_name)").eq("event_id", id)
@@ -120,6 +133,9 @@ export default async function ConfirmarPresencaPage({
         ? supabase.from("tournament_reserved_players").select("profile_id, profiles!tournament_reserved_players_profile_id_profiles_id_fk(full_name)").eq("community", selectedCommunity)
         : Promise.resolve({ data: null }),
     ]);
+
+  // Banco sem resposta não é "racha não encontrado" nem lista vazia.
+  assertRead(eventError, listError);
 
   // A lista completa já foi lida acima: a situação da pessoa sai dela.
   const myAttendance = (attendanceList ?? []).find((row) => row.profile_id === profile.id) ?? null;
@@ -138,7 +154,7 @@ export default async function ConfirmarPresencaPage({
     // ou o próprio dono dela -- esse RPC é só um booleano, pra qualquer
     // interessado saber que a vaga está reservada pra outra pessoa agora,
     // sem revelar pra quem.
-    supabase.rpc("has_active_spot_offer", { p_event_id: id }),
+    shareResult(share, `oferta:${id}`, () => supabase.rpc("has_active_spot_offer", { p_event_id: id })),
     // Sem lotes não há o que segurar (withLote2Held ignora o número).
     getLote2HeldByEvent(supabase, event?.first_batch_spots != null ? [id] : []),
   ]);
@@ -174,27 +190,6 @@ export default async function ConfirmarPresencaPage({
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
     supabase.from("payment_exempt_profiles").select("profile_id").eq("profile_id", profile.id).maybeSingle(),
-    // Reserva em aberto: reabre o código Pix sozinho quando a pessoa volta do
-    // app do banco, mesmo que o celular tenha recarregado a tela.
-    supabase
-      .from("event_payment_intents")
-      .select("id")
-      .eq("event_id", id)
-      .eq("profile_id", profile.id)
-      .eq("status", "pending")
-      .gt("reservation_expires_at", new Date().toISOString())
-      .limit(1)
-      .maybeSingle(),
-    // Código do Pix pago, para o comprovante "Minha vaga".
-    supabase
-      .from("event_payment_intents")
-      .select("provider_order_id, provider_payment_id")
-      .eq("event_id", id)
-      .eq("profile_id", profile.id)
-      .eq("status", "paid")
-      .order("paid_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
   ]);
 
   const eventIsOpen = Boolean(event?.official_list_open);
@@ -212,14 +207,20 @@ export default async function ConfirmarPresencaPage({
   const [
     [{ data: pendingSpotOffer }, { data: hasActiveSpotOffer }, lote2HeldByEvent],
     [{ data: approvedProfiles }, { data: reserveEntries }, { data: guestProfiles }],
-    [{ data: myPayment }, { data: refundRequests }, { data: expiredPixAttempts }, { data: myExemption }, { data: myOpenReservation }, { data: myPaidIntent }],
+    [{ data: myPayment }, { data: refundRequests }, { data: expiredPixAttempts }, { data: myExemption }],
     [rachaLevel, finishSummary, { data: cupQualifier }, { data: cupFinal }, { data: winnerRows }],
   ] = await Promise.all([spotsRead, organizerRead, paymentsRead, lateRead]);
   const myPendingOffer = pendingSpotOffer?.profile_id === profile.id ? pendingSpotOffer : null;
 
   if (!event) notFound();
   if (event.community !== selectedCommunity) notFound();
-  const hasOpenReservation = Boolean(myOpenReservation);
+  // Reserva em aberto: reabre o código Pix sozinho quando a pessoa volta do app
+  // do banco, mesmo que o celular tenha recarregado a tela.
+  const readAt = new Date().getTime();
+  const hasOpenReservation = (myIntents ?? []).some((intent) => intent.status === "pending" && new Date(intent.reservation_expires_at).getTime() > readAt);
+  // Código do Pix pago, para o comprovante "Minha vaga".
+  const myPaidIntent =
+    (myIntents ?? []).filter((intent) => intent.status === "paid").sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
   const isPaymentExempt = Boolean(myExemption);
 
   // Dispara o banner de "pagamento confirmado" só se o Pix foi concluído há
@@ -238,6 +239,11 @@ export default async function ConfirmarPresencaPage({
   const eventCancelled = event.status === "cancelled";
   const listOpen = event.official_list_open;
   const registrationOpen = isRegistrationOpen(event.registration_opens_at, event.official_list_open);
+  // Ainda fechada, com hora marcada: os botões já vão prontos e aparecem na hora
+  // (OpensAtGate), sem todo mundo recarregar a tela junto.
+  const opensLaterAt = !registrationOpen && !eventFinished && !eventCancelled ? event.registration_opens_at : null;
+  const canJoinNowOrSoon = registrationOpen || Boolean(opensLaterAt);
+  const atOpening = (content: ReactNode) => (opensLaterAt ? <OpensAtGate at={opensLaterAt} eventId={id}>{content}</OpensAtGate> : content);
   const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR");
   // Mesma regra do banco (event_cancellation_deadline): racha de sábado até 10h do próprio
   // sábado; os demais até 20h (horário de Fortaleza) do dia anterior.
@@ -430,7 +436,7 @@ export default async function ConfirmarPresencaPage({
     event.status !== "finished" && event.status !== "cancelled" && event.status !== "in_progress" &&
     (myStatus === "confirmed"
       ? !myPayment?.paid
-      : Boolean(myPendingOffer) || (registrationOpen && !event.invite_only && !isFull));
+      : Boolean(myPendingOffer) || (canJoinNowOrSoon && !event.invite_only && !isFull));
   const canRespond =
     profile.status === "approved" ||
     (profile.status === "guest" && profile.guest_for_event_id === id);
@@ -496,6 +502,7 @@ export default async function ConfirmarPresencaPage({
                   secondBatchOpensAt={event.second_batch_opens_at}
                   initialConfirmedCount={confirmados.length}
                   initialSetterCount={setterConfirmedCount}
+                  opensAt={event.registration_opens_at}
                   showFullCapacity={profile.is_organizer}
                   compact
                 />
@@ -534,7 +541,7 @@ export default async function ConfirmarPresencaPage({
                   </p>
                 )}
               </div>
-            ) : canRespond && registrationOpen && !event.invite_only && !eventFinished && !eventCancelled ? (
+            ) : canRespond && canJoinNowOrSoon && !event.invite_only && !eventFinished && !eventCancelled ? atOpening(
               <RachaHowToJoin
                 variant="compact"
                 mode={joinMode({
@@ -649,9 +656,7 @@ export default async function ConfirmarPresencaPage({
             </ActionForm>
           )}
         </div>
-      ) : !registrationOpen ? (
-        null // o cronômetro acima já explica que o botão libera sozinho
-      ) : (
+      ) : atOpening( // antes da hora, o cronômetro acima já explica que o botão libera sozinho
         <div className="space-y-2">
           {batchSettersFull && (
             <p className="flex items-start gap-2 rounded-xl border border-cyan-300/25 bg-cyan-400/10 px-3.5 py-3 text-sm leading-relaxed text-cyan-100">
@@ -710,9 +715,10 @@ export default async function ConfirmarPresencaPage({
                   ? "Essa vaga está reservada pra próxima pessoa da fila de interessados."
                   : null
               }
-              action={setAttendance}
+              action={joinInterest}
               activeReservation={hasOpenReservation}
-              autoStart={autoStartPayment}
+              // Com a lista ainda fechada, o Pix não pode abrir sozinho na virada da hora.
+              autoStart={autoStartPayment && registrationOpen}
               eventLabel={dateLabel}
             />
           ) : (
@@ -735,7 +741,7 @@ export default async function ConfirmarPresencaPage({
         </div>
       )}
 
-      {canRespond && registrationOpen && !event.invite_only && !eventFinished && !eventCancelled && event.price_per_player && !event.pix_payment_enabled && myStatus !== "confirmed" && !isFull && (
+      {canRespond && canJoinNowOrSoon && !event.invite_only && !eventFinished && !eventCancelled && event.price_per_player && !event.pix_payment_enabled && myStatus !== "confirmed" && !isFull && atOpening(
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
           <p className="text-sm text-white/70">
             💰 Pagamento de <strong>R$ {Number(event.price_per_player).toFixed(2)}</strong> via Pix:{" "}
@@ -750,11 +756,12 @@ export default async function ConfirmarPresencaPage({
           eventId={id}
           profileId={profile.id}
           canUseFreeRacha={
-            Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && registrationOpen && !isPaymentExempt &&
+            Boolean(event.pix_payment_enabled) && Number(event.price_per_player) > 0 && canJoinNowOrSoon && !isPaymentExempt &&
             !(myStatus === "confirmed" && myPayment?.paid) && !hasOpenReservation
           }
           confirmed={myStatus === "confirmed"}
           blockedByFullList={myStatus !== "confirmed" && isFull && !myPendingOffer}
+          opensAt={opensLaterAt}
         />
       )}
 

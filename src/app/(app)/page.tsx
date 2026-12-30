@@ -17,7 +17,7 @@ import { CopaDrawLiveCard } from "@/components/CopaDrawLiveCard";
 import { CopaDayHomeCard } from "@/components/CopaDayHomeCard";
 import { getCopaDayHome } from "@/lib/copaDay";
 import { OrganizerPanel } from "@/components/OrganizerPanel";
-import { setAttendance } from "./racha/[id]/confirmar/actions";
+import { joinInterest, setAttendance } from "./racha/[id]/confirmar/actions";
 import { isBlockedByBatch, withLote2Held } from "@/lib/registrationSchedule";
 import { getLote2HeldByEvent } from "@/lib/lote2Held";
 import { isListFullFor } from "@/lib/rachaSpots";
@@ -25,8 +25,10 @@ import { HomeStatsCard } from "@/components/HomeStatsCard";
 import { getHomeStats } from "@/lib/homeInsights";
 import { birthdaysThisMonth } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
-import { sharedAbsenceStreaks, sharedSeasonRanking } from "@/lib/sharedRanking";
-import { boostedIndex, getActiveBoosts, getCoinBalance, getCoinSettings } from "@/lib/coins";
+import { assertRead } from "@/lib/busy";
+import { SLOW_TTL_MS, canShare, shareResult } from "@/lib/sharedLists";
+import { sharedAbsenceStreaks, sharedActiveBoosts, sharedSeasonRanking } from "@/lib/sharedRanking";
+import { boostedIndex, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import { todayStringInFortaleza } from "@/lib/today";
 import { SpotOfferBanner } from "@/components/SpotOfferBanner";
 import { hasPendingSurvey } from "@/lib/teamSurveyData";
@@ -65,6 +67,8 @@ export default async function HomePage() {
   const community = await getActiveCommunity();
   const today = todayStringInFortaleza();
   const approved = profile.status === "approved";
+  // O que é igual para todos os membros vem de uma cópia de poucos segundos.
+  const share = canShare(profile);
   // Ranking, faltas, moedas e missões são as leituras mais demoradas e só
   // alimentam partes que chegam depois (ver os blocos em Suspense no fim): o
   // card do racha não espera por elas. Todo mundo, organização inclusive,
@@ -92,7 +96,7 @@ export default async function HomePage() {
     supabase.from("payment_exempt_profiles").select("profile_id").eq("profile_id", profile.id).maybeSingle(),
     (COPA_ENABLED ? getCopaHomeSummary(supabase, community, profile.id).catch(() => null) : Promise.resolve(null)),
     // Campanha de doação aberta (aba Apoiar): aparece num card discreto na Início.
-    supabase
+    shareResult(share, "inicio-campanha", () => supabase
       .from("donation_campaigns")
       .select("id, title, goal_amount")
       .eq("active", true)
@@ -100,23 +104,23 @@ export default async function HomePage() {
       .eq("show_on_home", false)
       .order("created_at", { ascending: false })
       .limit(1)
-      .maybeSingle(),
-    supabase.rpc("donation_campaign_totals"),
+      .maybeSingle(), SLOW_TTL_MS),
+    shareResult(share, "campanhas-totais", () => supabase.rpc("donation_campaign_totals"), SLOW_TTL_MS),
     // Eventos de apoio (confra etc.) que a organização marcou para aparecer na Início, com logo e cor.
-    supabase
+    shareResult(share, "inicio-eventos", () => supabase
       .from("donation_campaigns")
       .select("id, kind, title, description, logo_id, theme_id, min_amount, goal_amount, event_date, event_time, location")
       .eq("active", true)
       .eq("is_general", false)
       .eq("show_on_home", true)
       .order("created_at", { ascending: false })
-      .limit(3),
+      .limit(3), SLOW_TTL_MS),
     // O que a própria pessoa já pagou, pra o card dizer "você já pagou".
     supabase.from("donation_intents").select("campaign_id, amount, paid_at").eq("profile_id", profile.id).eq("status", "paid"),
   ]);
-  const [{ data: upcomingRachasRaw }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }] =
+  const [{ data: upcomingRachasRaw, error: upcomingError }, { data: avisos }, { data: birthdayProfiles }, { data: recentFinal }] =
     await Promise.all([
-      supabase
+      shareResult(share, `inicio-rachas:${community}:${today}`, () => supabase
         .from("events")
         .select("id, date, time, location, team_size, status, official_list_open, price_per_player, pix_payment_enabled, max_players, newcomer_reserved_spots, newcomer_setter_spots, is_pre_torneio, is_mini_torneio, registration_opens_at, first_batch_spots, second_batch_opens_at, special_rank_bonus, invite_only, payment_deadline")
         .eq("community", community)
@@ -125,17 +129,17 @@ export default async function HomePage() {
         .neq("status", "cancelled")
         .order("date", { ascending: true })
         .order("time", { ascending: true })
-        .limit(6),
-      supabase
+        .limit(6)),
+      shareResult(share, `inicio-aviso:${community}`, () => supabase
         .from("announcements")
         .select("id, title, body, image_url, created_at, profiles(full_name)")
         .eq("community", community)
         .order("created_at", { ascending: false })
-        .limit(1),
-      supabase.from("profiles").select("id, full_name, birthdate, avatar_url").eq("status", "approved").contains("communities", [community]),
+        .limit(1), SLOW_TTL_MS),
+      shareResult(share, `inicio-membros:${community}`, () => supabase.from("profiles").select("id, full_name, birthdate, avatar_url").eq("status", "approved").contains("communities", [community]), SLOW_TTL_MS),
       // Card do time campeão do pré-torneio -- some sozinho 48h depois da
       // final ser decidida (ver hoursAgoIso acima).
-      supabase
+      shareResult(share, `inicio-final:${community}`, () => supabase
         .from("tournament_matches")
         .select("team_a_id, team_b_id, score_a, score_b, events!inner(date, community, is_pre_torneio)")
         .eq("events.community", community)
@@ -146,8 +150,10 @@ export default async function HomePage() {
         .gte("played_at", hoursAgoIso(48))
         .order("played_at", { ascending: false })
         .limit(1)
-        .maybeSingle(),
+        .maybeSingle(), SLOW_TTL_MS),
     ]);
+  // Banco sem resposta não é "nenhum racha marcado".
+  assertRead(upcomingError);
   // Garantidos do Lote 2 já estão na lista, mas não gastam o Lote 1: o limite visível sobe.
   const lote2HeldByEvent = await getLote2HeldByEvent(supabase, (upcomingRachasRaw ?? []).filter((event) => event.first_batch_spots != null).map((event) => event.id));
   // O racha fechado dos classificados tem destaque próprio, fora dos cards comuns.
@@ -177,7 +183,7 @@ export default async function HomePage() {
   const loadSpots = async () => {
     if (!shownEventIds.length) return () => ({ status: undefined, paid: false, confirmed: 0, newcomers: 0, setters: 0, newcomerSetters: 0 });
     const [{ data: confirmedRows }, { data: mine }, { data: payments }] = await Promise.all([
-      supabase.from("attendance").select("event_id, uses_newcomer_spot, uses_setter_spot").in("event_id", shownEventIds).eq("status", "confirmed"),
+      shareResult(share, `inicio-vagas:${shownEventIds.join()}`, () => supabase.from("attendance").select("event_id, uses_newcomer_spot, uses_setter_spot").in("event_id", shownEventIds).eq("status", "confirmed")),
       supabase.from("attendance").select("event_id, status").in("event_id", shownEventIds).eq("profile_id", profile.id),
       supabase.from("payments").select("event_id, paid").in("event_id", shownEventIds).eq("profile_id", profile.id),
     ]);
@@ -475,6 +481,7 @@ export default async function HomePage() {
           isOrganizer={profile.is_organizer}
           viewerIsSetter={Boolean(profile.is_setter)}
           action={setAttendance}
+          pixAction={joinInterest}
         />
       ) : copaDay || inviteViewer.show ? null : (
         <section className="copa-frame rounded-3xl">
@@ -503,6 +510,7 @@ export default async function HomePage() {
           isOrganizer={profile.is_organizer}
           viewerIsSetter={Boolean(profile.is_setter)}
           action={setAttendance}
+          pixAction={joinInterest}
         />
       )}
 
@@ -562,7 +570,7 @@ async function HomeShortcutsSection({ supabase, profile, seasonPromise, approved
   const [seasonScores, rankBoosts, coins, missions] = await Promise.all([
     // Sem o ranking, o card só mostra "—" na posição.
     seasonPromise.catch(() => null),
-    getActiveBoosts(supabase),
+    sharedActiveBoosts(supabase),
     getCoinBalance(supabase, profile.id).catch(() => null),
     // Se a leitura falhar, o Início só fica sem o mini card das missões.
     getCoinSettings(supabase).then(async (settings) => ({ settings, status: await getMissionStatus(supabase, profile, settings) })).catch(() => null),

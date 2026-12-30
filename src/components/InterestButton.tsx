@@ -16,6 +16,7 @@ export function InterestButton({
   batchSettersFull = false,
   pixPaymentEnabled = false,
   action,
+  pixAction,
   className,
 }: {
   eventId: string;
@@ -29,6 +30,8 @@ export function InterestButton({
   /** Racha com Pix automático: marca o interesse e já abre o pagamento na tela da lista. */
   pixPaymentEnabled?: boolean;
   action: (formData: FormData) => Promise<void> | void;
+  /** Marca o interesse sem refazer a tela atual, para quem vai direto ao Pix. */
+  pixAction?: (formData: FormData) => Promise<void> | void;
   className?: string;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -58,7 +61,7 @@ export function InterestButton({
 
     startTransition(async () => {
       try {
-        await action(formData);
+        await (goesToPix && pixAction ? pixAction : action)(formData);
         if (goesToPix) {
           router.push(`/racha/${eventId}/confirmar?pagar=1`);
         } else {

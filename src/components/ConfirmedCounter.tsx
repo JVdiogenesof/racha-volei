@@ -12,6 +12,7 @@ export function ConfirmedCounter({
   initialSetterCount = 0,
   firstBatchSpots: initialFirstBatchSpots = null,
   secondBatchOpensAt: initialSecondBatchOpensAt = null,
+  opensAt = null,
   compact = false,
   showFullCapacity = false,
   hideSetterSpots = false,
@@ -23,13 +24,15 @@ export function ConfirmedCounter({
   /** Lotes: até secondBatchOpensAt o público só vê as vagas do Lote 1. */
   firstBatchSpots?: number | null;
   secondBatchOpensAt?: string | null;
+  /** Abertura das inscrições: antes dela o contador quase não consulta o banco. */
+  opensAt?: string | null;
   compact?: boolean;
   /** Organizadores acompanham a ocupação completa; participantes só veem as últimas vagas. */
   showFullCapacity?: boolean;
   /** Quem não é levantador não conta como livre a vaga que sobrou só para levantador. */
   hideSetterSpots?: boolean;
 }) {
-  const live = useLiveSpots(eventId);
+  const live = useLiveSpots(eventId, opensAt);
   const [tick, setTick] = useState(() => Date.now());
 
   // Relógio do servidor: celular com a hora errada não pode antecipar nem atrasar o Lote 2.

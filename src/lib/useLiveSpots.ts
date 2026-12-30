@@ -25,7 +25,11 @@ export type LiveSpots = {
   clockOffset: number;
 };
 
-const POLL_MS = 4000;
+const POLL_MS = 6000;
+/** Inscrições ainda fechadas: nada muda na lista, então quase não confere. */
+const BEFORE_OPENING_POLL_MS = 45_000;
+/** Na abertura, cada aparelho faz a primeira conferência num momento diferente. */
+const OPENING_SPREAD_MS = 3_000;
 /** Lista cheia e parada há um tempo: confere mais devagar. Qualquer mudança volta ao ritmo normal. */
 const CALM_POLL_MS = 12_000;
 const CALM_AFTER_MS = 2 * 60_000;
@@ -37,6 +41,7 @@ type Entry = {
   loading: boolean;
   /** Quando os números mudaram pela última vez. */
   changedAt: number;
+  opensAt: number;
 };
 
 // Um só polling por racha, mesmo com vários componentes na tela.
@@ -71,7 +76,9 @@ async function load(eventId: string, entry: Entry) {
 
 const COUNTED = ["confirmed", "confirmedSetters", "reserved", "reservedSetters", "capacity", "firstBatchSpots", "secondBatchOpensAt"] as const;
 
-function nextDelay({ data, changedAt }: Entry) {
+function nextDelay({ data, changedAt, opensAt }: Entry) {
+  const untilOpening = opensAt - (Date.now() + (data?.clockOffset ?? 0));
+  if (untilOpening > 0) return Math.min(BEFORE_OPENING_POLL_MS, untilOpening + Math.random() * OPENING_SPREAD_MS);
   const full = data?.capacity != null && data.reserved === 0 && data.confirmed >= data.capacity;
   return full && Date.now() - changedAt > CALM_AFTER_MS ? CALM_POLL_MS : POLL_MS;
 }
@@ -92,22 +99,27 @@ function wake(eventId: string) {
 }
 
 /**
- * Vagas do racha ao vivo: lê a cada 4s com a tela aberta (12s com a lista cheia e parada) e na hora em que o
+ * Vagas do racha ao vivo: lê a cada 6s com a tela aberta (12s com a lista cheia e parada) e na hora em que o
  * app volta do segundo plano, da rede ou do banco (voltar do app do banco).
+ * Antes da abertura (opensAt) confere só a cada 45s.
  */
-export function useLiveSpots(eventId: string | null): LiveSpots | null {
+export function useLiveSpots(eventId: string | null, opensAt: string | null = null): LiveSpots | null {
   const [data, setData] = useState<LiveSpots | null>(() => (eventId ? (entries.get(eventId)?.data ?? null) : null));
 
   useEffect(() => {
     if (!eventId) return;
     let entry = entries.get(eventId);
     if (!entry) {
-      entry = { data: null, listeners: new Set(), timer: undefined, loading: false, changedAt: Date.now() };
+      entry = { data: null, listeners: new Set(), timer: undefined, loading: false, changedAt: Date.now(), opensAt: 0 };
       entries.set(eventId, entry);
     }
+    if (opensAt) entry.opensAt = new Date(opensAt).getTime() || 0;
     const listener = (next: LiveSpots) => setData(next);
     entry.listeners.add(listener);
-    void load(eventId, entry);
+    // Acabou de abrir com todo mundo na tela: espalha a primeira conferência.
+    const sinceOpening = Date.now() - entry.opensAt;
+    const first = sinceOpening >= 0 && sinceOpening < 5_000 ? window.setTimeout(() => wake(eventId), Math.random() * OPENING_SPREAD_MS) : undefined;
+    if (first === undefined) void load(eventId, entry);
     schedule(eventId, entry);
 
     const onWake = () => wake(eventId);
@@ -116,6 +128,7 @@ export function useLiveSpots(eventId: string | null): LiveSpots | null {
     window.addEventListener("online", onWake);
     window.addEventListener("pageshow", onWake);
     return () => {
+      window.clearTimeout(first);
       entry.listeners.delete(listener);
       document.removeEventListener("visibilitychange", onWake);
       window.removeEventListener("focus", onWake);
@@ -126,7 +139,7 @@ export function useLiveSpots(eventId: string | null): LiveSpots | null {
         entries.delete(eventId);
       }
     };
-  }, [eventId]);
+  }, [eventId, opensAt]);
 
   return data;
 }

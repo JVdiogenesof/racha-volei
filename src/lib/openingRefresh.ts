@@ -1,11 +1,12 @@
 /**
- * Recarrega a tela quando algo abre na hora marcada (inscrições, Lote 2).
+ * Recarrega a tela quando algo abre na hora marcada (Lote 2).
+ * A abertura das inscrições não passa por aqui: ver OpensAtGate.
  * - Vários avisos na mesma tela pedem a mesma recarga: só a primeira vale.
- * - Cada aparelho recarrega com uma diferença de até 0,7 s, para não chegarem
+ * - Cada aparelho recarrega com uma diferença de até 2,5 s, para não chegarem
  *   todos no mesmo instante.
  * - Se o aviso continuar na tela (relógio do aparelho adiantado), tenta mais uma vez.
  */
-const SPREAD_MS = 700;
+const SPREAD_MS = 2_500;
 const SAME_REFRESH_MS = 2_000;
 const RETRY_MS = 5_000;
 /** setTimeout não aceita atrasos acima de ~24 dias. */

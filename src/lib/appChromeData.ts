@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Community } from "@/lib/community";
 import type { NotificationItem } from "@/lib/notifications";
+import { canShare, shareResult } from "@/lib/sharedLists";
+
+/** Cabeçalho: rachas e avisos recentes podem ter até 15 segundos para quem não é da organização. */
+const CHROME_TTL_MS = 15_000;
 
 type ChromeProfile = {
   id: string;
@@ -40,19 +44,20 @@ export async function getAppChromeData(
   const threeDaysAgo = new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString();
   const tomorrow = new Date(now + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+  const share = canShare(profile);
   const [{ data: events }, { count: newAvisosCount }] = await Promise.all([
-    supabase
+    shareResult(share, `topo-rachas:${community}:${twoWeeksAgo}`, () => supabase
       .from("events")
       .select("id, date, time, status, official_list_open, mvp_profile_id, mvp_profile_id_2")
       .eq("community", community)
       .gte("date", twoWeeksAgo)
       .order("date", { ascending: true })
-      .order("time", { ascending: true }),
-    supabase
+      .order("time", { ascending: true }), CHROME_TTL_MS),
+    shareResult(share, `topo-avisos:${community}`, () => supabase
       .from("announcements")
       .select("id", { count: "exact", head: true })
       .eq("community", community)
-      .gte("created_at", threeDaysAgo),
+      .gte("created_at", threeDaysAgo), CHROME_TTL_MS),
   ]);
 
   const rows = (events ?? []) as ChromeEvent[];

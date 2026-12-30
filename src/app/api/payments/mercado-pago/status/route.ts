@@ -12,21 +12,23 @@ export async function POST(request: Request) {
     if (!body.eventId) return Response.json({ error: "Racha inválido." }, { status: 400 });
 
     const supabase = await createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return Response.json({ error: "Entre na sua conta novamente." }, { status: 401 });
+    // Confere o login sem ir ao servidor de autenticação (igual ao proxy).
+    const { data: auth } = await supabase.auth.getClaims();
+    const user = auth?.claims;
+    if (!user) return Response.json({ error: "Entre na sua conta novamente." }, { status: 401 });
 
-    await reconcileEventPayments(body.eventId, auth.user.id);
+    await reconcileEventPayments(body.eventId, user.sub);
 
     // Olha o resultado salvo, e não só o que esta chamada conferiu: o aviso
     // (webhook) do Mercado Pago pode ter confirmado a vaga um instante antes.
     const [{ data: payment }, { data: attendance }, { data: latestIntent }] = await Promise.all([
-      supabase.from("payments").select("paid").eq("event_id", body.eventId).eq("profile_id", auth.user.id).maybeSingle(),
-      supabase.from("attendance").select("status").eq("event_id", body.eventId).eq("profile_id", auth.user.id).maybeSingle(),
+      supabase.from("payments").select("paid").eq("event_id", body.eventId).eq("profile_id", user.sub).maybeSingle(),
+      supabase.from("attendance").select("status").eq("event_id", body.eventId).eq("profile_id", user.sub).maybeSingle(),
       supabase
         .from("event_payment_intents")
         .select("status")
         .eq("event_id", body.eventId)
-        .eq("profile_id", auth.user.id)
+        .eq("profile_id", user.sub)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),

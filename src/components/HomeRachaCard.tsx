@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, Clock, MapPin, Star, ThumbsUp, Trophy, User
 import { InterestButton } from "./InterestButton";
 import { ConfirmedCounter } from "./ConfirmedCounter";
 import { BatchStatus } from "./BatchStatus";
+import { OpensAtGate } from "./OpensAtGate";
 import { RegistrationOpensNotice } from "./RegistrationOpensNotice";
 import { joinMode, type JoinStatus } from "./RachaHowToJoin";
 import { formatBatchOpening, isRegistrationOpen, waitingForSecondBatch } from "@/lib/registrationSchedule";
@@ -49,6 +50,7 @@ export function HomeRachaCard({
   viewerIsSetter = false,
   highlighted = false,
   action,
+  pixAction,
 }: {
   event: HomeRachaEvent;
   myStatus: string | undefined;
@@ -63,6 +65,7 @@ export function HomeRachaCard({
   /** O próximo racha: no visual 2027, só ele tem o neon forte no Início. */
   highlighted?: boolean;
   action: (formData: FormData) => Promise<void> | void;
+  pixAction?: (formData: FormData) => Promise<void> | void;
 }) {
   const registrationOpen = isRegistrationOpen(event.registration_opens_at, event.official_list_open);
   const isInProgress = event.status === "in_progress";
@@ -108,6 +111,75 @@ export function HomeRachaCard({
             : { text: "Você ainda não está na lista.", dot: "bg-white/50" };
   const rachaUrl = `/racha/${event.id}`;
   const confirmedAndDone = canRespond && status === "confirmed" && !mustPay;
+
+  // Inscrições abertas: antes da hora já vai pronto, e o OpensAtGate troca na tela sem recarregar.
+  const openContent = (
+    <>
+      <ConfirmedCounter
+        eventId={event.id}
+        maxPlayers={event.max_players}
+        firstBatchSpots={event.first_batch_spots}
+        secondBatchOpensAt={event.second_batch_opens_at}
+        opensAt={event.registration_opens_at}
+        initialConfirmedCount={confirmedCount}
+        initialSetterCount={setterConfirmedCount}
+        compact
+        showFullCapacity={isOrganizer}
+        hideSetterSpots={!isOrganizer && !viewerIsSetter}
+      />
+      <BatchStatus brief eventId={event.id} maxPlayers={event.max_players} firstBatchSpots={event.first_batch_spots} secondBatchOpensAt={event.second_batch_opens_at} registrationOpensAt={event.registration_opens_at} confirmedCount={confirmedCount} setterCount={setterConfirmedCount} showNumbers={isOrganizer} />
+      <p className="flex items-start gap-2 text-sm font-bold leading-snug text-white">
+        <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${myLine.dot}`} />
+        {myLine.text}
+      </p>
+      {confirmedAndDone ? (
+        <Link href={rachaUrl} className={`${PRIMARY_BUTTON} w-full`}>
+          <Zap className="h-4 w-4" strokeWidth={2.75} />
+          Abrir racha
+        </Link>
+      ) : (
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          {!canRespond ? (
+            <Link href={rachaUrl} className={PRIMARY_BUTTON}>
+              <Users className="h-4 w-4" strokeWidth={2.25} />
+              Acompanhar
+            </Link>
+          ) : status === "confirmed" ? (
+            <Link href={mode === "pix" ? payUrl : confirmUrl} className={PRIMARY_BUTTON}>
+              <ThumbsUp className="h-4 w-4" strokeWidth={2.5} />
+              {mode === "pix" ? "Pagar o Pix da vaga" : "Ver como pagar"}
+            </Link>
+          ) : status === "interested" ? (
+            <Link href={mode === "pix" && !isFull ? payUrl : confirmUrl} className={PRIMARY_BUTTON}>
+              <ThumbsUp className="h-4 w-4" strokeWidth={2.5} />
+              {/* No Pix automático, quem só está interessado ainda não pagou esta vaga, mesmo com um pagamento antigo de quando desistiu. */}
+              {mode === "pix" && !isFull ? "Pagar o Pix da vaga" : mode === "manual" && !paid && !isFull ? "Ver como pagar" : "Ver minha vaga"}
+            </Link>
+          ) : isPaymentExempt ? (
+            <Link href={confirmUrl} className={PRIMARY_BUTTON}>
+              <CheckCircle2 className="h-4 w-4" strokeWidth={2.5} />
+              Entrar na lista
+            </Link>
+          ) : (
+            <InterestButton
+              eventId={event.id}
+              price={price}
+              isFull={isFull}
+              secondBatchOpensLabel={isFull && event.first_batch_spots != null && event.second_batch_opens_at ? formatBatchOpening(event.second_batch_opens_at) : null}
+              pixPaymentEnabled={event.pix_payment_enabled}
+              action={action}
+              pixAction={pixAction}
+              className={`${PRIMARY_BUTTON} w-full disabled:opacity-60`}
+            />
+          )}
+          <Link href={rachaUrl} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white/15 px-3.5 text-center text-sm font-bold text-white hover:bg-white/20">
+            Ver racha
+            <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+          </Link>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <section className={`copa-frame rounded-3xl ${highlighted ? "copa-destaque" : ""} ${preTorneio ? "theme-gold" : event.is_mini_torneio ? "theme-liga" : ""}`} aria-label={`Racha de ${day.weekdayLong}, ${day.dayMonthLong}`}>
@@ -165,77 +237,22 @@ export function HomeRachaCard({
           )}
 
           {!registrationOpen && event.registration_opens_at ? (
-            <>
-              <RegistrationOpensNotice opensAt={event.registration_opens_at} label={formatRegistrationOpening(event.registration_opens_at)} />
-              <Link href={rachaUrl} className="inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-white/15 px-3 text-sm font-bold text-white hover:bg-white/20">
-                Ver racha
-                <ChevronRight className="h-4 w-4" strokeWidth={2.25} />
-              </Link>
-            </>
-          ) : (
-            <>
-              <ConfirmedCounter
-                eventId={event.id}
-                maxPlayers={event.max_players}
-                firstBatchSpots={event.first_batch_spots}
-                secondBatchOpensAt={event.second_batch_opens_at}
-                initialConfirmedCount={confirmedCount}
-                initialSetterCount={setterConfirmedCount}
-                compact
-                showFullCapacity={isOrganizer}
-                hideSetterSpots={!isOrganizer && !viewerIsSetter}
-              />
-              <BatchStatus brief eventId={event.id} maxPlayers={event.max_players} firstBatchSpots={event.first_batch_spots} secondBatchOpensAt={event.second_batch_opens_at} registrationOpensAt={event.registration_opens_at} confirmedCount={confirmedCount} setterCount={setterConfirmedCount} showNumbers={isOrganizer} />
-              <p className="flex items-start gap-2 text-sm font-bold leading-snug text-white">
-                <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${myLine.dot}`} />
-                {myLine.text}
-              </p>
-              {confirmedAndDone ? (
-                <Link href={rachaUrl} className={`${PRIMARY_BUTTON} w-full`}>
-                  <Zap className="h-4 w-4" strokeWidth={2.75} />
-                  Abrir racha
-                </Link>
-              ) : (
-                <div className="grid grid-cols-[1fr_auto] gap-2">
-                  {!canRespond ? (
-                    <Link href={rachaUrl} className={PRIMARY_BUTTON}>
-                      <Users className="h-4 w-4" strokeWidth={2.25} />
-                      Acompanhar
-                    </Link>
-                  ) : status === "confirmed" ? (
-                    <Link href={mode === "pix" ? payUrl : confirmUrl} className={PRIMARY_BUTTON}>
-                      <ThumbsUp className="h-4 w-4" strokeWidth={2.5} />
-                      {mode === "pix" ? "Pagar o Pix da vaga" : "Ver como pagar"}
-                    </Link>
-                  ) : status === "interested" ? (
-                    <Link href={mode === "pix" && !isFull ? payUrl : confirmUrl} className={PRIMARY_BUTTON}>
-                      <ThumbsUp className="h-4 w-4" strokeWidth={2.5} />
-                      {/* No Pix automático, quem só está interessado ainda não pagou esta vaga, mesmo com um pagamento antigo de quando desistiu. */}
-                      {mode === "pix" && !isFull ? "Pagar o Pix da vaga" : mode === "manual" && !paid && !isFull ? "Ver como pagar" : "Ver minha vaga"}
-                    </Link>
-                  ) : isPaymentExempt ? (
-                    <Link href={confirmUrl} className={PRIMARY_BUTTON}>
-                      <CheckCircle2 className="h-4 w-4" strokeWidth={2.5} />
-                      Entrar na lista
-                    </Link>
-                  ) : (
-                    <InterestButton
-                      eventId={event.id}
-                      price={price}
-                      isFull={isFull}
-                      secondBatchOpensLabel={isFull && event.first_batch_spots != null && event.second_batch_opens_at ? formatBatchOpening(event.second_batch_opens_at) : null}
-                      pixPaymentEnabled={event.pix_payment_enabled}
-                      action={action}
-                      className={`${PRIMARY_BUTTON} w-full disabled:opacity-60`}
-                    />
-                  )}
-                  <Link href={rachaUrl} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white/15 px-3.5 text-center text-sm font-bold text-white hover:bg-white/20">
+            <OpensAtGate
+              at={event.registration_opens_at}
+              before={
+                <>
+                  <RegistrationOpensNotice label={formatRegistrationOpening(event.registration_opens_at)} />
+                  <Link href={rachaUrl} className="inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-white/15 px-3 text-sm font-bold text-white hover:bg-white/20">
                     Ver racha
-                    <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+                    <ChevronRight className="h-4 w-4" strokeWidth={2.25} />
                   </Link>
-                </div>
-              )}
-            </>
+                </>
+              }
+            >
+              {openContent}
+            </OpensAtGate>
+          ) : (
+            openContent
           )}
         </div>
       </div>

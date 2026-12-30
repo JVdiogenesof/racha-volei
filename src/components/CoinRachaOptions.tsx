@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { COIN_PATH, countHeldFreeRachas, getCoinBalance, getCoinSettings } from "@/lib/coins";
 import { activateBoost, cancelBoost, redeemFreeRacha } from "@/app/(app)/perfil/moedas/actions";
 import { CoinRachaPanel } from "./CoinRachaPanel";
+import { OpensAtGate } from "./OpensAtGate";
 import { canSeeStore } from "@/lib/store";
 
 /** Na tela do racha: entrar com racha grátis e ativar o bônus de ranking. */
@@ -12,6 +13,7 @@ export async function CoinRachaOptions({
   canUseFreeRacha,
   confirmed,
   blockedByFullList,
+  opensAt = null,
 }: {
   eventId: string;
   profileId: string;
@@ -20,6 +22,8 @@ export async function CoinRachaOptions({
   confirmed: boolean;
   /** Lista cheia e sem oferta de vaga para esta pessoa. */
   blockedByFullList: boolean;
+  /** Inscrições ainda fechadas: o racha grátis só aparece nesta hora. */
+  opensAt?: string | null;
 }) {
   const supabase = await createClient();
   // Qualquer falha aqui só esconde o quadro das moedas: o resto da lista segue normal.
@@ -41,11 +45,12 @@ export async function CoinRachaOptions({
   const showBoost = isNextRanking && (boostActive || (!next?.special_rank_bonus && balance! >= settings.boost_cost));
   if (!showFree && !showBoost) return null;
 
-  return (
+  const panel = (
     <div className="space-y-2">
       <CoinRachaPanel
         eventId={eventId}
         balance={balance!}
+        freeOpensAt={showBoost ? opensAt : null}
         free={showFree ? { held, cost: settings.free_racha_cost, confirmed, blockedByFullList } : null}
         boost={showBoost ? { active: boostActive, cost: settings.boost_cost, percent: settings.boost_percent } : null}
         redeemAction={redeemFreeRacha}
@@ -57,4 +62,5 @@ export async function CoinRachaOptions({
       </Link>
     </div>
   );
+  return opensAt && !showBoost ? <OpensAtGate at={opensAt} eventId={eventId}>{panel}</OpensAtGate> : panel;
 }
