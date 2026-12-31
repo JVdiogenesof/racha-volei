@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "@/components/AppLink";
-import { Fragment, useState, type ReactNode } from "react";
-import { BarChart3, ChevronDown, ChevronUp, CheckCircle2, Crown, Minus, TrendingDown, TrendingUp, Trophy, Volleyball } from "lucide-react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { BarChart3, ChevronDown, ChevronUp, CheckCircle2, Minus, TrendingDown, TrendingUp, Trophy } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { AnimatedMetric } from "./AnimatedMetric";
 import { EmptyState } from "./EmptyState";
 import { getTournamentZone } from "@/lib/tournamentQualification";
+import { anton } from "@/lib/displayFont";
+import { largePhoto } from "@/lib/photoUrl";
+import css from "./RankingPoster.module.css";
 
 /** Chip de estatística: quebra linha em vez de ser cortado no meio. */
 export type RankingStat = { label: string; value: string; tone?: "default" | "good" | "bad" };
@@ -152,13 +155,6 @@ function ProfileCardLink({ profileId, className = "" }: { profileId: string; cla
   );
 }
 
-// Pedestais do pódio: altura, cor da barra e cor do número de cada colocação.
-const PODIUM_STYLE = [
-  { height: "h-16", medal: "from-yellow-200 to-yellow-500 text-yellow-950" },
-  { height: "h-12", medal: "from-slate-100 to-slate-400 text-slate-900" },
-  { height: "h-10", medal: "from-orange-200 to-orange-500 text-orange-950" },
-];
-
 /** Variação em pontos com uma casa; some quando é praticamente zero (evita "+0.0"). */
 function pointsChangeOf(entry: RankingEntry) {
   const points = entry.indexChange;
@@ -197,6 +193,34 @@ function TrendBadge({ entry }: { entry: RankingEntry }) {
   );
 }
 
+/** Linha pequena da faixa: você, classificação, subida ou queda e bônus. */
+function PosterTags({ entry, isMe, qualified }: { entry: RankingEntry; isMe: boolean; qualified: boolean }) {
+  const places = Math.abs(entry.positionChange ?? 0);
+  const trend = entry.trend === "new" ? "Novo" : entry.trend === "up" ? `Subiu ${places}` : entry.trend === "down" ? `Caiu ${places}` : null;
+  if (!isMe && !qualified && !trend && !entry.boost) return null;
+  return (
+    <span className={css.tags}>
+      {isMe && <span>Você</span>}
+      {qualified && <span><CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden /> Classificado</span>}
+      {trend && <span>{trend}</span>}
+      {entry.boost ? <span>+{entry.boost}% bônus</span> : null}
+    </span>
+  );
+}
+
+/** O que abre ao tocar numa das três faixas. */
+function PosterDetails({ entry }: { entry: RankingEntry }) {
+  return (
+    <div className={css.details}>
+      <p className="text-sm font-bold text-white">{entry.fullName}</p>
+      {entry.stats?.length ? <StatChips stats={entry.stats} glass className="mt-1.5" /> : null}
+      {!entry.stats?.length && entry.detail ? <p className="mt-1 break-words text-xs leading-tight text-white/75">{entry.detail}</p> : null}
+      {entry.breakdown && <BreakdownPanel breakdown={entry.breakdown} trendText={trendSentence(entry)} />}
+      <ProfileCardLink profileId={entry.profileId} className="mt-2" />
+    </div>
+  );
+}
+
 export function Leaderboard({
   title,
   icon,
@@ -213,7 +237,7 @@ export function Leaderboard({
   /** Linha pequena acima do título do topo (ex.: "Quadra · 8 rachas"). */
   eyebrow: string;
   badge?: string;
-  /** Mostrado dentro do topo, abaixo do pódio (ex.: "Sua posição"). */
+  /** Mostrado dentro do topo, abaixo dos três primeiros (ex.: "Sua posição"). */
   footer?: ReactNode;
   /** Mostrado depois da lista (ex.: faixa de resumo e "como funciona"). */
   belowList?: ReactNode;
@@ -245,117 +269,57 @@ export function Leaderboard({
   const defaultRestCount = cutoffIndexInRest ? Math.max(7, cutoffIndexInRest + 2) : 7;
   const rest = showAll ? remainingEntries : remainingEntries.slice(0, defaultRestCount);
   const hasMore = remainingEntries.length > defaultRestCount;
-  const podiumOrder = [podium[1], podium[0], podium[2]];
-  const podiumExpanded = podium.find((entry) => entry?.profileId === expandedId) ?? null;
   const cutoffScore = cutoffPosition !== null ? rankedEntries[cutoffPosition - 1].count : null;
   const leaderCount = Math.max(0.0001, rankedEntries[0]?.count ?? 0);
 
   return (
     <div className="space-y-2">
-      <header className="copa-frame rounded-[28px]">
-        <div className="copa-hero theme-ranking copa-shine rounded-[26px] px-3 pb-3 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
-          <span aria-hidden className="copa-orb -left-10 -top-12 h-40 w-40 bg-fuchsia-400" />
-          <span aria-hidden className="copa-orb copa-orb-slow -bottom-16 -right-10 h-48 w-48 bg-violet-500" />
-          {["left-[10%] top-[16%]", "left-[84%] top-[10%]", "left-[70%] top-[50%]", "left-[18%] top-[62%]"].map((position, index) => (
-            <span key={position} aria-hidden className={`copa-twinkle absolute h-1.5 w-1.5 rounded-full bg-white ${position}`} style={{ animationDelay: `${index * 0.5}s` }} />
-          ))}
-
-          <div className="relative z-10 px-1">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-fuchsia-100/90">
-                <Volleyball className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
-                {eyebrow}
-              </p>
-              {badge && <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white">{badge}</span>}
-            </div>
-            <h1 className="copa-title mt-1.5 text-[28px] font-black uppercase leading-[1.05] tracking-tight sm:text-5xl">{title}</h1>
-          </div>
-
-          {podium.length > 0 && (
-            <div className={`relative z-10 grid grid-cols-[repeat(3,minmax(0,1fr))] items-end gap-1.5 sm:gap-3 ${podium.some((entry) => entry?.avatarFrame) ? "mt-4 pt-10" : "mt-4"}`}>
-              {podiumOrder.map((entry, slot) => {
-                if (!entry) return <div key={slot} />;
-                const place = podium.indexOf(entry);
-                const isFirst = place === 0;
-                const style = PODIUM_STYLE[place];
-                const podiumTier = tierFor(place + 1, zoneEnd, entry.guaranteed);
-                const insideCutoff = podiumTier === "green" || podiumTier === "blue";
-                const isMe = entry.profileId === currentProfileId;
-                const podiumHasMore = hasMoreDetails(entry);
-                const podiumOpen = expandedId === entry.profileId;
-                const Wrapper = podiumHasMore ? "button" : "div";
-                return (
-                  <Wrapper
-                    key={entry.profileId}
-                    {...(podiumHasMore
-                      ? {
-                          type: "button" as const,
-                          onClick: () => setExpandedId((id) => (id === entry.profileId ? null : entry.profileId)),
-                          "aria-expanded": expandedId === entry.profileId,
-                          "aria-label": `Ver mais de ${entry.fullName}`,
-                        }
-                      : {})}
-                    className={`podium-avatar flex min-w-0 flex-col items-center text-center ${isFirst ? "podium-avatar-first" : ""} ${podiumHasMore ? "cursor-pointer rounded-xl transition hover:bg-white/[0.06]" : ""}`}
-                  >
-                    <div className="relative">
-                      {isFirst && (
-                        <span className={`copa-float absolute left-1/2 -translate-x-1/2 ${entry.avatarFrame ? "-top-14" : "-top-6"}`}>
-                          <Crown className="h-6 w-6 text-yellow-200 drop-shadow-[0_0_10px_rgba(253,224,71,0.9)]" strokeWidth={2} fill="currentColor" fillOpacity={0.25} />
-                        </span>
-                      )}
-                      <Avatar
-                        src={entry.avatarUrl}
-                        name={entry.fullName}
-                        size={isFirst ? "lg" : "md"}
-                        frame={entry.avatarFrame}
-                        ring={podiumTier ? TIER_STYLE[podiumTier].ring : "ring-transparent"}
-                      />
-                    </div>
-                    <p className="mt-1.5 w-full break-words px-0.5 text-[12px] font-bold leading-tight text-white sm:text-sm">
-                      {entry.fullName}
-                      {isMe && <span className="ml-1 align-middle text-[8px] font-black text-fuchsia-200">VOCÊ</span>}
-                    </p>
-                    {entry.boost ? <BoostBadge percent={entry.boost} /> : null}
-                    <p className="mt-0.5 text-[12px] font-black tabular-nums text-white sm:text-sm">
-                      <AnimatedMetric value={entry.displayValue ?? `${entry.count} ${unit}`} />
-                    </p>
-                    {podiumHasMore && (
-                      <span className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/75">
-                        {podiumOpen ? "Ver menos" : "Ver mais"}
-                        <ChevronDown className={`h-3 w-3 transition-transform ${podiumOpen ? "rotate-180" : ""}`} strokeWidth={2.5} />
-                      </span>
-                    )}
-                    <TrendBadge entry={entry} />
-                    <div
-                      className={`mt-1.5 flex w-full items-start justify-center gap-1.5 rounded-t-xl border border-b-0 border-white/20 bg-gradient-to-b from-white/25 to-white/5 pt-1.5 ${style.height}`}
-                    >
-                      <span className={`flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-br px-1 text-[11px] font-black ${style.medal}`}>
-                        <AnimatedMetric value={`${place + 1}º`} />
-                      </span>
-                      {insideCutoff && podiumTier && (
-                        <CheckCircle2 className={`mt-1 h-4 w-4 ${TIER_STYLE[podiumTier].text}`} strokeWidth={2.5} aria-label="Classificado" />
-                      )}
-                    </div>
-                  </Wrapper>
-                );
-              })}
-            </div>
-          )}
-
-          {podiumExpanded && hasMoreDetails(podiumExpanded) && (
-            <div className="relative z-10 mt-3 rounded-xl bg-black/20 px-2.5 pb-2.5 pt-2">
-              <p className="text-[11px] font-bold text-white/80">{podiumExpanded.fullName}</p>
-              {podiumExpanded.stats?.length ? <StatChips stats={podiumExpanded.stats} glass className="mt-1.5" /> : null}
-              {!podiumExpanded.stats?.length && podiumExpanded.detail ? (
-                <p className="mt-1 break-words text-[11px] leading-tight text-white/70">{podiumExpanded.detail}</p>
-              ) : null}
-              {podiumExpanded.breakdown && <BreakdownPanel breakdown={podiumExpanded.breakdown} trendText={trendSentence(podiumExpanded)} />}
-              <ProfileCardLink profileId={podiumExpanded.profileId} className="mt-2" />
-            </div>
-          )}
-
-          {footer && <div className="relative z-10 mt-2.5">{footer}</div>}
+      <header className={css.poster}>
+        <div className={css.head}>
+          <p className={css.eyebrow}>
+            <span>{eyebrow}</span>
+            {badge && <span>{badge}</span>}
+          </p>
+          <h1 className={anton.className}>{title}</h1>
         </div>
+
+        {podium.map((entry, place) => {
+          const [firstName, ...restOfName] = entry.fullName.trim().split(/\s+/);
+          const tier = tierFor(place + 1, zoneEnd, entry.guaranteed);
+          const isOpen = expandedId === entry.profileId;
+          const photo = largePhoto(entry.avatarUrl);
+          return (
+            <Fragment key={entry.profileId}>
+              <button
+                type="button"
+                onClick={() => setExpandedId((id) => (id === entry.profileId ? null : entry.profileId))}
+                aria-expanded={isOpen}
+                aria-label={`${place + 1}º lugar: ${entry.fullName}, ${entry.displayValue ?? `${entry.count} ${unit}`}. ${isOpen ? "Ver menos" : "Ver mais"}`}
+                className={`${css.strip} ${[`${css.first} ${css.firstBox}`, css.second, css.third][place]}`}
+              >
+                <span className={css.photo}>
+                  {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photo} alt="" referrerPolicy="no-referrer" decoding="async" />
+                  ) : (
+                    <span className={`${css.initial} ${anton.className}`}>{firstName[0]?.toUpperCase()}</span>
+                  )}
+                </span>
+                <span className={css.text}>
+                  <span className={`${css.name} ${anton.className}`} style={{ "--len": Math.max(3, firstName.length) } as CSSProperties}>{firstName}</span>
+                  {restOfName.length > 0 && <span className={css.surname}>{restOfName.join(" ")}</span>}
+                  <span className={`${css.place} ${anton.className}`}>
+                    {place + 1}º lugar, <AnimatedMetric value={entry.displayValue ?? `${entry.count} ${unit}`} />
+                  </span>
+                  <PosterTags entry={entry} isMe={entry.profileId === currentProfileId} qualified={tier === "green" || tier === "blue"} />
+                </span>
+              </button>
+              {isOpen && <PosterDetails entry={entry} />}
+            </Fragment>
+          );
+        })}
+
+        {footer && <div className={css.foot}>{footer}</div>}
       </header>
 
     <section className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]">

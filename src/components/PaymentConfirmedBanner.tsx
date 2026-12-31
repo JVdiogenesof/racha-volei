@@ -1,30 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { anton } from "@/lib/displayFont";
+import { SaveReceiptImageButton } from "./SaveReceiptImageButton";
+import { VagaTicket, type VagaTicketData } from "./VagaTicket";
+import css from "./VagaTicket.module.css";
 
-const VISIBLE_MS = 7000;
+/** Quanto tempo a confirmação fica sozinha antes de o ingresso sair. */
+const CONFIRM_MS = 1600;
 const SEEN_KEY = "vpa-pix-confirmed-seen";
 
 /**
- * Comemoração de "pagamento confirmado" -- cobre tanto quem fica na tela vendo
- * o Pix confirmar sozinho quanto quem paga no banco e só volta depois: nos dois
- * casos a página server-side manda um `dedupeKey` (o `paid_at` do pagamento)
- * só quando ele é recente.
+ * Depois do pagamento: primeiro "Pagamento confirmado", depois o ingresso da
+ * vaga saindo. Cobre tanto quem fica na tela vendo o Pix confirmar sozinho
+ * quanto quem paga no banco e só volta depois: nos dois casos a página
+ * server-side manda um `dedupeKey` (o `paid_at` do pagamento) só quando ele é
+ * recente.
  *
  * O `key={dedupeKey}` no filho monta uma instância nova a cada pagamento novo.
  * O registro no sessionStorage evita repetir a comemoração se a tela recarregar.
  */
-export function PaymentConfirmedBanner({ dedupeKey }: { dedupeKey: string | null }) {
+export function PaymentConfirmedBanner({ dedupeKey, eventId, ticket }: { dedupeKey: string | null; eventId: string; ticket: VagaTicketData | null }) {
   if (!dedupeKey) return null;
-  return <PaymentConfirmedBannerContent key={dedupeKey} dedupeKey={dedupeKey} />;
+  return <PaymentConfirmedBannerContent key={dedupeKey} dedupeKey={dedupeKey} eventId={eventId} ticket={ticket} />;
 }
 
-function PaymentConfirmedBannerContent({ dedupeKey }: { dedupeKey: string }) {
-  const [visible, setVisible] = useState(false);
+function PaymentConfirmedBannerContent({ dedupeKey, eventId, ticket }: { dedupeKey: string; eventId: string; ticket: VagaTicketData | null }) {
+  const [step, setStep] = useState<"hidden" | "confirmed" | "ticket">("hidden");
+  const panel = useRef<HTMLDivElement>(null);
+  const visible = step !== "hidden";
 
   useEffect(() => {
-    let hideTimer: number | undefined;
+    let ticketTimer: number | undefined;
     const showTimer = window.setTimeout(() => {
       try {
         if (window.sessionStorage.getItem(SEEN_KEY) === dedupeKey) return;
@@ -32,40 +40,57 @@ function PaymentConfirmedBannerContent({ dedupeKey }: { dedupeKey: string }) {
       } catch {
         // Sem acesso ao armazenamento: só não evita a repetição.
       }
-      setVisible(true);
-      hideTimer = window.setTimeout(() => setVisible(false), VISIBLE_MS);
+      setStep("confirmed");
+      ticketTimer = window.setTimeout(() => setStep("ticket"), CONFIRM_MS);
     }, 0);
     return () => {
       window.clearTimeout(showTimer);
-      window.clearTimeout(hideTimer);
+      window.clearTimeout(ticketTimer);
     };
   }, [dedupeKey]);
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (!visible) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panel.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setStep("hidden");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [visible]);
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-5 backdrop-blur-sm" onClick={() => setVisible(false)} role="presentation">
-      <div
-        role="status"
-        className="animate-payment-sheet-in w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-300/30 bg-gradient-to-br from-emerald-600 to-emerald-900 text-center shadow-2xl shadow-emerald-950/50"
-      >
-        <div className="px-6 pb-5 pt-7">
-          <span className="relative mx-auto flex h-20 w-20 items-center justify-center">
-            <span className="absolute inset-0 rounded-full bg-white/25 motion-safe:animate-ping" style={{ animationIterationCount: 2 }} />
-            <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-white text-emerald-700">
-              <Check className="h-11 w-11" strokeWidth={3.5} />
-            </span>
+  if (!visible) return null;
+  const printed = step === "ticket" && ticket !== null;
+
+  return createPortal(
+    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="pagamento-confirmado" className={`${css.overlay} outline-none`}>
+      <div className={css.stage}>
+        <div className={`${css.done} ${printed ? css.printed : ""}`}>
+          <span className={css.check} aria-hidden>
+            <svg viewBox="0 0 52 52" width="60" height="60" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"><path d="M14 27l8 8 16-18" /></svg>
           </span>
-          <p className="mt-4 text-2xl font-black text-white">Pagamento confirmado!</p>
-          <p className="mt-1 text-sm font-medium leading-snug text-emerald-50/90">Seu nome já está na lista. Bom racha! 🏐</p>
-          <button type="button" onClick={() => setVisible(false)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white font-bold text-emerald-800 hover:bg-emerald-50">
-            Ver a lista
-          </button>
+          <h2 id="pagamento-confirmado" className={anton.className}>Pagamento confirmado!</h2>
+          <p>{printed ? "Sua vaga está aqui. Bom racha!" : "Seu nome já está na lista."}</p>
         </div>
-        <div className="h-1 w-full bg-white/25">
-          <div className="animate-payment-banner-bar h-full bg-white" style={{ animationDuration: `${VISIBLE_MS}ms` }} />
-        </div>
+        {printed && (
+          <div className={css.printer}>
+            <div className={css.slot} aria-hidden />
+            <div className={css.paper}><VagaTicket ticket={ticket} /></div>
+          </div>
+        )}
+        {step === "ticket" && (
+          <div className={css.actions}>
+            {ticket && <SaveReceiptImageButton eventId={eventId} story />}
+            <button type="button" onClick={() => setStep("hidden")} className={css.list}>Ver a lista</button>
+          </div>
+        )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

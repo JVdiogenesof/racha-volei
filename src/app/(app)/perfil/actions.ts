@@ -11,6 +11,8 @@ import { AVATAR_FRAMES, isAvatarFrameId } from "@/lib/avatarFrames";
 import { PROFILE_BANNERS, PROFILE_EFFECTS, isBannerId, isEffectId, isUnlocked } from "@/lib/cosmetics";
 import { getAchievementTracks } from "@/lib/achievements";
 import { getProfileExtras } from "@/lib/profileCosmetics";
+import { getActiveCommunity } from "@/lib/community";
+import { ALBUM_KEY, nextAlbumMark, sharedAlbumRachas } from "@/lib/album";
 
 export async function updateProfileData(formData: FormData) {
   const profile = await requireMember();
@@ -173,6 +175,19 @@ export async function markUnlocksSeen(levelIds: string[]) {
   const merged = [...new Set([...extras.seen_unlocks, ...incoming])].slice(-200);
   const { error } = await supabase.from("profiles").update({ seen_unlocks: merged }).eq("id", profile.id);
   if (error) throw userError(error.message);
+}
+
+/** Guarda que a pessoa já abriu os pacotinhos do álbum até agora (uma chave só, sempre trocada). */
+export async function markAlbumOpened() {
+  const profile = await requireMember();
+  const supabase = await createClient();
+  const [rachas, extras] = await Promise.all([sharedAlbumRachas(supabase, await getActiveCommunity()), getProfileExtras(supabase, profile.id)]);
+  const mark = nextAlbumMark(rachas, profile.id);
+  if (!mark || extras.seen_unlocks.includes(mark)) return;
+  const merged = [...extras.seen_unlocks.filter((key) => !key.startsWith(ALBUM_KEY)), mark].slice(-200);
+  const { error } = await supabase.from("profiles").update({ seen_unlocks: merged }).eq("id", profile.id);
+  if (error) throw userError(error.message);
+  revalidatePath("/perfil", "layout");
 }
 
 // ── Avisos de novidade (uma vez por pessoa; fica gravado em seen_unlocks) ──────
