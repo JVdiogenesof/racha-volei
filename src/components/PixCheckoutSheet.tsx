@@ -57,11 +57,11 @@ async function copyText(text: string) {
 function Step({ number, done, title, children }: { number: number; done?: boolean; title: string; children?: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-black transition-colors ${done ? "bg-emerald-400 text-emerald-950" : "bg-white/12 text-white"}`}>
+      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-black transition-colors ${done ? "bg-emerald-700 text-[#1b0b47]" : "bg-[#1b0b47] text-[#ffd23f]"}`}>
         {done ? <Check className="h-4 w-4" strokeWidth={3.5} /> : number}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold leading-snug text-white">{title}</p>
+        <p className="text-sm font-bold leading-snug text-[#1b0b47]">{title}</p>
         {children}
       </div>
     </li>
@@ -101,28 +101,28 @@ function PayingContent({
   if (secondsLeft === 0) {
     return (
       <div className="px-5 pb-6 pt-1 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-400/15 text-amber-300">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/55 text-[#1b0b47]">
           <Clock3 className="h-7 w-7" />
         </span>
-        <h2 id="pix-sheet-title" className="mt-3 text-xl font-black text-white">{guaranteedSpot ? "O prazo deste código terminou" : "O prazo da reserva terminou"}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">
+        <h2 id="pix-sheet-title" className="mt-3 text-xl font-black text-[#1b0b47]">{guaranteedSpot ? "O prazo deste código terminou" : "O prazo da reserva terminou"}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#1b0b47]/75">
           {guaranteedSpot ? "Sua vaga garantida continua sua. Se ainda não pagou, é só gerar um novo código." : "A vaga voltou para a lista porque o pagamento não chegou a tempo."}
         </p>
-        <div className="mt-4 rounded-2xl border border-amber-300/25 bg-amber-400/10 p-3 text-left">
-          <p className="text-sm font-bold text-amber-100">Já pagou? Não gere outro código.</p>
-          <p className="mt-1 text-xs leading-relaxed text-amber-50/75">
+        <div className="mt-4 rounded-2xl border border-[#1b0b47]/25 bg-white/55 p-3 text-left">
+          <p className="text-sm font-bold text-[#1b0b47]">Já pagou? Não gere outro código.</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#1b0b47]">
             {guaranteedSpot ? "Continuamos conferindo por aqui e o pagamento aparece assim que for reconhecido." : "Continuamos conferindo por aqui. Se ainda houver vaga, você entra na lista. Se não houver, o valor vira saldo para outro racha."}
           </p>
-          <button type="button" onClick={onCheckNow} disabled={isChecking} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/20 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">
+          <button type="button" onClick={onCheckNow} disabled={isChecking} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#1b0b47]/25 text-sm font-bold text-[#1b0b47] hover:bg-white/40 disabled:opacity-60">
             {isChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             Conferir meu pagamento
           </button>
-          {checkNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-amber-50/80">{checkNotice}</p>}
+          {checkNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-[#1b0b47]">{checkNotice}</p>}
         </div>
-        <button type="button" onClick={onRetry} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-500 font-bold text-white hover:bg-emerald-400">
+        <button type="button" onClick={onRetry} className="mt-3 inline-flex min-h-12 w-full items-center justify-center mz-botao">
           {guaranteedSpot ? "Ainda não paguei: gerar novo código" : "Ainda não paguei: reservar de novo"}
         </button>
-        <button type="button" onClick={onClose} className="mt-2 min-h-10 w-full text-sm font-semibold text-white/60 hover:text-white">Fechar</button>
+        <button type="button" onClick={onClose} className="mt-2 min-h-10 w-full text-sm font-semibold text-[#1b0b47]/75 hover:text-[#1b0b47]">Fechar</button>
       </div>
     );
   }
@@ -134,26 +134,26 @@ function PayingContent({
 
   return (
     <div className="px-5 pb-6 pt-1">
-      <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">{guaranteedSpot ? "Vaga garantida · falta o pagamento" : "Falta só o pagamento"}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-[#1b0b47]">{guaranteedSpot ? "Vaga garantida · falta o pagamento" : "Falta só o pagamento"}</p>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <h2 id="pix-sheet-title" className="text-3xl font-black tabular-nums text-white">{money.format(pix.amount)}</h2>
-        {eventLabel && <p className="pb-1 text-right text-xs font-medium text-white/60">{copa ? eventLabel : `Racha de ${eventLabel}`}</p>}
+        <h2 id="pix-sheet-title" className="mz-titulo text-6xl tabular-nums">{money.format(pix.amount)}</h2>
+        {eventLabel && <p className="pb-1 text-right text-xs font-medium text-[#1b0b47]/75">{copa ? eventLabel : `Racha de ${eventLabel}`}</p>}
       </div>
 
-      <div className={`mt-3 rounded-2xl border p-3 ${urgent ? "border-red-300/30 bg-red-500/10" : warning ? "border-amber-300/25 bg-amber-400/10" : "border-white/10 bg-white/5"}`}>
+      <div className={`mt-3 rounded-2xl p-3.5 text-white ${urgent ? "bg-[#a3122b]" : "bg-[#1b0b47]"}`}>
         <div className="flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/85">
             <Lock className="h-3.5 w-3.5" /> {guaranteedSpot ? "Este código vale por" : "Sua vaga está guardada por"}
           </span>
-          <span className={`text-xl font-black tabular-nums ${urgent ? "text-red-200" : warning ? "text-amber-200" : "text-white"}`} role="timer">{formatTimer(secondsLeft)}</span>
+          <span className={`text-3xl font-black tabular-nums ${urgent ? "text-white" : warning ? "text-[#ffd23f]" : "text-[#c6f432]"}`} role="timer">{formatTimer(secondsLeft)}</span>
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${urgent ? "bg-red-400" : warning ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${percent}%` }} />
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
+          <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${urgent ? "bg-red-400" : warning ? "bg-amber-400" : "bg-[#c6f432]"}`} style={{ width: `${percent}%` }} />
         </div>
       </div>
 
       {pix.fellBackToRegular && (
-        <p className="mt-3 rounded-xl border border-cyan-300/25 bg-cyan-400/10 px-3 py-2 text-xs leading-relaxed text-cyan-100">
+        <p className="mt-3 rounded-xl border border-[#1b0b47]/25 bg-white/55 px-3 py-2 text-xs leading-relaxed text-[#1b0b47]">
           As vagas de levantador já estavam cheias: essa reserva é como jogador comum (atacante).
         </p>
       )}
@@ -163,64 +163,64 @@ function PayingContent({
           <button
             type="button"
             onClick={handleCopy}
-            className={`mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-bold text-white transition ${copied ? "border border-emerald-300/40 bg-emerald-500/20" : "bg-emerald-500 shadow-lg shadow-emerald-950/40 hover:bg-emerald-400"}`}
+            className={`mz-botao mt-2 inline-flex w-full items-center justify-center gap-2 transition ${copied ? "mz-botao-claro" : ""}`}
           >
             {copied ? <Check className="h-5 w-5" strokeWidth={3} /> : <Copy className="h-5 w-5" />}
             {copied ? "Código copiado! Copiar de novo" : "Copiar código Pix"}
           </button>
           {copyState === "failed" && (
             <div className="mt-2">
-              <p className="text-xs font-semibold text-amber-200">Seu navegador não deixou copiar. Toque no código abaixo, selecione tudo e copie:</p>
-              <textarea readOnly value={pix.qrCode} rows={3} onFocus={(event) => event.currentTarget.select()} className="mt-1 w-full resize-none rounded-xl bg-black/30 p-2 font-mono text-[11px] leading-snug text-white/85" />
+              <p className="text-xs font-semibold text-[#1b0b47]">Seu navegador não deixou copiar. Toque no código abaixo, selecione tudo e copie:</p>
+              <textarea readOnly value={pix.qrCode} rows={3} onFocus={(event) => event.currentTarget.select()} className="mt-1 w-full resize-none rounded-xl bg-white/70 p-2 font-mono text-[11px] leading-snug text-[#1b0b47]/85" />
             </div>
           )}
         </Step>
         <Step number={2} title="Pague no app do seu banco">
-          <p className="mt-0.5 text-xs leading-relaxed text-white/65">Entre em Pix, escolha <strong className="text-white/90">Pix Copia e Cola</strong>, cole o código e confirme.</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#1b0b47]/75">Entre em Pix, escolha <strong className="text-[#1b0b47]/90">Pix Copia e Cola</strong>, cole o código e confirme.</p>
         </Step>
         <Step number={3} title="Volte aqui">
-          <p className="mt-0.5 text-xs leading-relaxed text-white/65">{copa ? "Sua presença na Copa é confirmada sozinha, em poucos segundos. Não precisa mandar comprovante." : "Seu nome entra na lista sozinho, em poucos segundos. Não precisa mandar comprovante."}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#1b0b47]/75">{copa ? "Sua presença na Copa é confirmada sozinha, em poucos segundos. Não precisa mandar comprovante." : "Seu nome entra na lista sozinho, em poucos segundos. Não precisa mandar comprovante."}</p>
         </Step>
       </ol>
 
       {isChecking ? (
-        <div className="mt-4 rounded-2xl border border-emerald-300/40 bg-emerald-400/10 p-4" aria-live="polite">
+        <div className="mt-4 rounded-2xl border border-[#1b0b47]/25 bg-white/55 p-4" aria-live="polite">
           <div className="flex items-center gap-3">
-            <Loader2 className="h-7 w-7 shrink-0 animate-spin text-emerald-300" />
+            <Loader2 className="h-7 w-7 shrink-0 animate-spin text-[#1b0b47]" />
             <div className="min-w-0">
-              <p className="text-sm font-black text-white">Conferindo seu pagamento...</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-white/70">Estamos perguntando ao Mercado Pago. Não feche esta tela.</p>
+              <p className="text-sm font-black text-[#1b0b47]">Conferindo seu pagamento...</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-[#1b0b47]/75">Estamos perguntando ao Mercado Pago. Não feche esta tela.</p>
             </div>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#1b0b47]/15">
             <div className="animate-pix-checking h-full w-1/3 rounded-full bg-emerald-400" />
           </div>
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3" aria-live="polite">
-          <p className="flex items-center gap-2 text-sm font-semibold text-white/85">
+        <div className="mt-4 rounded-2xl border border-[#1b0b47]/25 bg-white/45 p-3" aria-live="polite">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#1b0b47]/85">
             <span className="relative flex h-2.5 w-2.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
             </span>
             Aguardando seu pagamento...
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-white/55">Conferimos sozinhos a cada poucos segundos. Assim que o Pix cair, aparece aqui.</p>
-          <button type="button" onClick={onCheckNow} disabled={isChecking} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">
+          <p className="mt-1 text-xs leading-relaxed text-[#1b0b47]/75">Conferimos sozinhos a cada poucos segundos. Assim que o Pix cair, aparece aqui.</p>
+          <button type="button" onClick={onCheckNow} disabled={isChecking} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#1b0b47]/25 text-sm font-bold text-[#1b0b47] hover:bg-white/40 disabled:opacity-60">
             <RefreshCw className="h-4 w-4" />
             Já paguei, conferir agora
           </button>
-          {checkNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-white/65">{checkNotice}</p>}
+          {checkNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-[#1b0b47]/75">{checkNotice}</p>}
         </div>
       )}
 
-      <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-amber-200/85">
+      <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[#1b0b47]">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         Pague só por este código. Pix para uma chave salva não é reconhecido e não garante {copa ? "sua presença" : "a vaga"}.
       </p>
 
-      <details className="group mt-3 rounded-2xl border border-white/10 bg-white/[0.03]">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-white/80">
+      <details className="group mt-3 rounded-2xl border border-[#1b0b47]/25 bg-white/45">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-[#1b0b47]/80">
           Vai pagar em outro aparelho? Ver QR Code
           <ChevronDown className="h-4 w-4 shrink-0 transition group-open:rotate-180" />
         </summary>
@@ -229,15 +229,15 @@ function PayingContent({
             {/* eslint-disable-next-line @next/next/no-img-element -- imagem gerada pelo Mercado Pago, vem como base64 */}
             <img src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code do Pix" width={200} height={200} className="h-48 w-48" />
           </div>
-          <a href={pix.ticketUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center justify-center gap-1.5 text-sm font-semibold text-purple-200 hover:text-white">
+          <a href={pix.ticketUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center justify-center gap-1.5 text-sm font-semibold text-[#1b0b47] hover:text-[#1b0b47]">
             Abrir a página do Mercado Pago <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
       </details>
 
-      <button type="button" onClick={onClose} className="mt-3 min-h-10 w-full text-sm font-semibold text-white/60 hover:text-white">
+      <button type="button" onClick={onClose} className="mt-3 min-h-10 w-full text-sm font-semibold text-[#1b0b47]/75 hover:text-[#1b0b47]">
         Fechar e pagar depois
-        <span className="block text-[11px] font-normal text-white/40">{guaranteedSpot ? "Sua vaga garantida continua sua" : "A vaga fica guardada até o tempo acabar"}</span>
+        <span className="block text-[11px] font-normal text-[#1b0b47]/75">{guaranteedSpot ? "Sua vaga garantida continua sua" : "A vaga fica guardada até o tempo acabar"}</span>
       </button>
     </div>
   );
@@ -264,16 +264,16 @@ function MessageContent({
   secondaryLabel?: string;
   onSecondary?: () => void;
 }) {
-  const toneClass = { amber: "bg-amber-400/15 text-amber-300", orange: "bg-orange-400/15 text-orange-300", emerald: "bg-emerald-400/15 text-emerald-300" }[tone];
+  const toneClass = { amber: "bg-white/55 text-[#1b0b47]", orange: "bg-white/55 text-[#1b0b47]", emerald: "bg-white/55 text-[#1b0b47]" }[tone];
   return (
     <div className="px-5 pb-6 pt-1 text-center">
       <span className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${toneClass}`}>{icon}</span>
-      <h2 id="pix-sheet-title" className="mt-3 text-xl font-black text-white">{title}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-white/75">{text}</p>
-      {hint && <p className="mt-2 text-xs leading-relaxed text-white/55">{hint}</p>}
-      <button type="button" onClick={onPrimary} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-500 font-bold text-white hover:bg-emerald-400">{primaryLabel}</button>
+      <h2 id="pix-sheet-title" className="mt-3 text-xl font-black text-[#1b0b47]">{title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-[#1b0b47]/75">{text}</p>
+      {hint && <p className="mt-2 text-xs leading-relaxed text-[#1b0b47]/75">{hint}</p>}
+      <button type="button" onClick={onPrimary} className="mt-4 inline-flex min-h-12 w-full items-center justify-center mz-botao">{primaryLabel}</button>
       {secondaryLabel && (
-        <button type="button" onClick={onSecondary} className="mt-2 min-h-10 w-full text-sm font-semibold text-white/60 hover:text-white">{secondaryLabel}</button>
+        <button type="button" onClick={onSecondary} className="mt-2 min-h-10 w-full text-sm font-semibold text-[#1b0b47]/75 hover:text-[#1b0b47]">{secondaryLabel}</button>
       )}
     </div>
   );
@@ -296,19 +296,19 @@ function PaidContent({ copa, onClose }: { copa: boolean; onClose: () => void }) 
           </svg>
         </span>
       </span>
-      <h2 id="pix-sheet-title" className="mt-4 text-2xl font-black text-white">Pagamento reconhecido!</h2>
-      <p className="mt-1 text-sm text-white/70">Confirmado às {time}</p>
+      <h2 id="pix-sheet-title" className="mt-4 text-2xl font-black text-[#1b0b47]">Pagamento reconhecido!</h2>
+      <p className="mt-1 text-sm text-[#1b0b47]/75">Confirmado às {time}</p>
       <ul className="mx-auto mt-4 max-w-xs space-y-2 text-left">
         {items.map((item, index) => (
-          <li key={item} className="animate-pix-paid-item flex items-center gap-2.5 text-sm font-semibold text-white/90" style={{ animationDelay: `${0.45 + index * 0.15}s` }}>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300">
+          <li key={item} className="animate-pix-paid-item flex items-center gap-2.5 text-sm font-semibold text-[#1b0b47]/90" style={{ animationDelay: `${0.45 + index * 0.15}s` }}>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/55 text-[#1b0b47]">
               <Check className="h-3.5 w-3.5" strokeWidth={3.5} />
             </span>
             {item}
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onClose} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-500 font-bold text-white hover:bg-emerald-400">
+      <button type="button" onClick={onClose} className="mt-5 inline-flex min-h-12 w-full items-center justify-center mz-botao">
         {copa ? "Fechar" : "Ver a lista"}
       </button>
     </div>
@@ -366,11 +366,11 @@ export function PixCheckoutSheet({
   if (phase.kind === "generating") {
     content = (
       <div className="px-5 pb-8 pt-3 text-center" aria-live="polite">
-        <Loader2 className="mx-auto h-10 w-10 animate-spin text-emerald-300" />
-        <h2 id="pix-sheet-title" className="mt-4 text-xl font-black text-white">{guaranteedSpot ? "Gerando seu Pix..." : "Guardando sua vaga..."}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">{guaranteedSpot ? "Sua vaga já está garantida. Só falta o código para pagar." : "Estamos reservando a vaga e gerando o seu Pix."}</p>
+        <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#1b0b47]" />
+        <h2 id="pix-sheet-title" className="mt-4 text-xl font-black text-[#1b0b47]">{guaranteedSpot ? "Gerando seu Pix..." : "Guardando sua vaga..."}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#1b0b47]/75">{guaranteedSpot ? "Sua vaga já está garantida. Só falta o código para pagar." : "Estamos reservando a vaga e gerando o seu Pix."}</p>
         {phase.slow && (
-          <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-xs leading-relaxed text-white/70">
+          <p className="mt-3 rounded-xl bg-white/45 px-3 py-2 text-xs leading-relaxed text-[#1b0b47]/75">
             Tem bastante gente entrando agora. Não precisa tocar de novo: continuamos tentando sozinhos.
           </p>
         )}
@@ -445,12 +445,12 @@ export function PixCheckoutSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pix-sheet-title"
-        className="animate-payment-sheet-in max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-white/15 bg-gradient-to-br from-[#2a1a58] to-[#11132e] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none sm:rounded-3xl"
+        className="animate-payment-sheet-in max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[2rem] bg-[#ffd23f] text-[#1b0b47] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none sm:rounded-[2rem]"
       >
         <div className="flex items-center justify-between px-5 pt-3">
-          <span className="text-xs font-bold text-white/45">Pagamento por Pix</span>
+          <span className="text-xs font-bold text-[#1b0b47]/75">Pagamento por Pix</span>
           {closable ? (
-            <button type="button" onClick={onClose} aria-label="Fechar" className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white">
+            <button type="button" onClick={onClose} aria-label="Fechar" className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-[#1b0b47]/75 hover:bg-white/40 hover:text-[#1b0b47]">
               <X className="h-5 w-5" />
             </button>
           ) : (
