@@ -176,7 +176,7 @@ export async function markUnlocksSeen(levelIds: string[]) {
 }
 
 // ── Avisos de novidade (uma vez por pessoa; fica gravado em seen_unlocks) ──────
-const ANNOUNCEMENTS = new Set(["perfil-personalizacao"]);
+const ANNOUNCEMENTS = new Set(["perfil-personalizacao", "estreia-2027"]);
 
 export async function hasSeenAnnouncement(id: string) {
   if (!ANNOUNCEMENTS.has(id)) return true;

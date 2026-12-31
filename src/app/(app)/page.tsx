@@ -41,6 +41,10 @@ import { YearRecapLauncher } from "@/components/YearRecap";
 import { canSeeYearRecap, getYearRecap } from "@/lib/yearRecap";
 import { ChristmasDecor, ChristmasGreeting } from "@/components/Christmas";
 import { isChristmasSeason } from "@/lib/christmas";
+import { SeasonCard } from "@/components/SeasonCard";
+import { SeasonWelcome } from "@/components/SeasonWelcome";
+import { seasonCountdown, seasonOpenerNote } from "@/lib/seasonOpening";
+import { SEASON_YEAR, THEME_2027_TESTERS, isSeasonOpening } from "@/lib/theme2027";
 
 function hoursAgoIso(hours: number) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
@@ -170,6 +174,15 @@ export default async function HomePage() {
     | null;
 
   const proximoRacha = upcomingRachas?.[0] ?? null;
+  // Abertura da temporada: a faixa e o selo valem até o primeiro racha do ano acontecer.
+  // Quem testa o visual já vê antes da virada; a tela de boas-vindas só abre em janeiro.
+  const seasonOpening = isSeasonOpening(today);
+  const seasonStarted = seasonOpening
+    ? (await shareResult(share, `temporada-comecou:${community}`, () => supabase
+        .from("events").select("id").eq("community", community).eq("status", "finished").gte("date", `${SEASON_YEAR}-01-01`).limit(1), SLOW_TTL_MS)).data?.length !== 0
+    : !THEME_2027_TESTERS.has(profile.id);
+  const seasonOpener = !seasonStarted && proximoRacha?.date.startsWith(String(SEASON_YEAR)) ? proximoRacha : null;
+
   // Mostra o segundo racha marcado com o mesmo card do primeiro, tanto antes
   // quanto depois de as inscrições abrirem (assim ninguém confunde os dois).
   const secondaryCandidates = (upcomingRachas ?? [])
@@ -404,6 +417,10 @@ export default async function HomePage() {
         </>
       )}
 
+      {approved && seasonOpening && (
+        <SeasonWelcome firstName={(profile.full_name ?? "").split(" ")[0]} opener={seasonOpener ? seasonOpenerNote(seasonOpener) : null} />
+      )}
+
       {/* No PC (visual 2027): duas colunas -- racha e atalhos à esquerda, novidades e números à direita. */}
       <div className="inicio-cards space-y-3 pc:grid pc:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] pc:items-start pc:gap-5 pc:space-y-0">
       <div className="min-w-0 space-y-3">
@@ -416,6 +433,8 @@ export default async function HomePage() {
           <HomeShortcutsSection supabase={supabase} profile={profile} seasonPromise={seasonPromise} approvedIds={approvedIds} />
         </Suspense>
       )}
+
+      {approved && seasonOpener && <SeasonCard href={`/racha/${seasonOpener.id}`} countdown={seasonCountdown(seasonOpener, today)} />}
 
       {approved && canSeeYearRecap(profile.id, today) && (
         <Suspense fallback={null}>
@@ -470,6 +489,7 @@ export default async function HomePage() {
       {proximoRacha ? (
         <HomeRachaCard
           highlighted
+          seasonOpener={Boolean(seasonOpener)}
           event={proximoRacha}
           myStatus={myStatus}
           paid={paymentDone}

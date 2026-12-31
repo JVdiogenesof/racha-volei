@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/Toast";
 import { TouchActiveFix } from "@/components/TouchActiveFix";
+import { THEME_2027_BOOT_SCRIPT } from "@/lib/theme2027";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -47,8 +48,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        {/* Visual 2027 em teste (página /tema-novo): liga antes de pintar a tela, para não piscar. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem(\"vpa-tema\")===\"2027\")document.documentElement.classList.add(\"tema-2027\")}catch(e){}" }} />
+        {/* Visual 2027: liga antes de pintar a tela, para não piscar. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_2027_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <TouchActiveFix />

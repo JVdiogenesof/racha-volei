@@ -1,5 +1,5 @@
 import Link from "@/components/AppLink";
-import { CheckCircle2, ChevronRight, Clock, MapPin, Star, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock, MapPin, Sparkles, Star, ThumbsUp, Trophy, Users, Zap } from "lucide-react";
 import { InterestButton } from "./InterestButton";
 import { ConfirmedCounter } from "./ConfirmedCounter";
 import { BatchStatus } from "./BatchStatus";
@@ -49,6 +49,7 @@ export function HomeRachaCard({
   isOrganizer,
   viewerIsSetter = false,
   highlighted = false,
+  seasonOpener = false,
   action,
   pixAction,
 }: {
@@ -64,6 +65,8 @@ export function HomeRachaCard({
   viewerIsSetter?: boolean;
   /** O próximo racha: no visual 2027, só ele tem o neon forte no Início. */
   highlighted?: boolean;
+  /** O primeiro racha do ano ganha um selo. */
+  seasonOpener?: boolean;
   action: (formData: FormData) => Promise<void> | void;
   pixAction?: (formData: FormData) => Promise<void> | void;
 }) {
@@ -213,11 +216,17 @@ export function HomeRachaCard({
             </div>
           </Link>
 
-          {(phase || preTorneio || event.is_mini_torneio || event.special_rank_bonus) && (
+          {(phase || seasonOpener || preTorneio || event.is_mini_torneio || event.special_rank_bonus) && (
             <div className="flex flex-wrap items-center gap-1.5">
               {phase && (
                 <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${phase.className}`}>
                   <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${phase.dot}`} /> {phase.label}
+                </span>
+              )}
+              {seasonOpener && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#c6f432] px-2 py-0.5 text-[11px] font-black text-[#17131f]">
+                  <Sparkles className="h-3 w-3" strokeWidth={2.75} />
+                  1º racha de {event.date.slice(0, 4)}
                 </span>
               )}
               {event.special_rank_bonus && (

@@ -3,10 +3,9 @@
 import { useEffect } from "react";
 
 /**
- * Visual 2027 em teste: liga sozinho na conta de quem pode ver (hoje só o JV)
- * e fica guardado no aparelho para já abrir com o visual novo; em /tema-novo
- * dá para desligar ("off"). Em qualquer outra conta, garante o visual atual
- * (caso o aparelho tenha sido usado antes por quem testa).
+ * Liga o visual 2027 para quem já pode ver (ver lib/theme2027) e deixa guardado
+ * no aparelho para abrir direto com ele. "off" é de quem desligou em /tema-novo.
+ * Com `enabled` falso, garante o visual antigo.
  */
 export function Theme2027Auto({ enabled }: { enabled: boolean }) {
   useEffect(() => {
