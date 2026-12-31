@@ -18,28 +18,26 @@ export default async function MomentosPage() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <section className="relative overflow-hidden rounded-[1.75rem] border border-purple-300/20 bg-gradient-to-br from-[#3b1768] via-[#211343] to-[#10142d] p-5 shadow-2xl shadow-purple-950/25 sm:p-7">
-        <div aria-hidden="true" className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-fuchsia-400/20 blur-3xl" />
-        <div aria-hidden="true" className="absolute -bottom-16 left-8 h-40 w-40 rounded-full bg-blue-400/15 blur-3xl" />
+      <section className="mz-bloco mz-laranja p-5 sm:p-7">
 
         <div className="relative">
           <div className="flex items-start justify-between gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-purple-100 shadow-lg shadow-black/15">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1b0b47] text-white">
               <Clapperboard className="h-6 w-6" />
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b0b47] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#c6f432]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#c6f432]" />
               Pasta disponível
             </span>
           </div>
 
-          <p className="mt-5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-purple-200/70">
+          <p className="mt-5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.16em]">
             <Sparkles className="h-3.5 w-3.5" /> Melhores lances da galera
           </p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h1 className="mz-titulo mt-1 text-[2.75rem] sm:text-5xl">
             Momentos VPA
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">
+          <p className="mt-2 max-w-xl text-sm font-bold leading-6">
             Ataques, defesas e jogadas marcantes gravadas nos nossos rachas, reunidos em um só lugar.
           </p>
 
@@ -47,7 +45,7 @@ export default async function MomentosPage() {
             href={DRIVE_FOLDER_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-black text-[#25104b] shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-purple-50 active:translate-y-0 sm:w-auto sm:px-6"
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1b0b47] px-4 text-sm font-black text-[#c6f432] transition active:translate-y-0 sm:w-auto sm:px-6"
           >
             <Play className="h-4 w-4 fill-current" />
             Abrir vídeos no Drive
