@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useStickToViewportBottom } from "@/lib/useStickToViewportBottom";
 import { reportError } from "@/lib/reportError";
-import { Award, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, UserRound, Users } from "lucide-react";
+import { Award, BookHeart, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, Users } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> };
 
@@ -27,6 +27,22 @@ const MAIN: NavItem[] = [
   { href: "/torneios-vpa", label: "Torneios", icon: Trophy },
 ];
 const JOGADORES: NavItem = { href: "/jogadores", label: "Jogadores", icon: Users };
+/** Armário com a camisa: ícone do vestiário (Meu perfil). */
+function LockerIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="2.5" width="16" height="17" rx="2" />
+      <path d="M7 19.5v2M17 19.5v2M12 5.5v1.2" />
+      <path d="M9.6 7.2 7 9l1.3 2 1.2-.6V16h5v-5.6l1.2.6L17 9l-2.6-1.8c-.6 1-4.2 1-4.8 0Z" />
+    </svg>
+  );
+}
+
+/** Ficam em destaque no alto do menu "Mais". */
+const FEATURED: (NavItem & { hint: string; tone: string })[] = [
+  { href: "/perfil", label: "Vestiário", hint: "Meu perfil", icon: LockerIcon, tone: "bg-[#c6f432]" },
+  { href: "/perfil/album", label: "Álbum", hint: "Figurinhas", icon: BookHeart, tone: "bg-[#ffd23f]" },
+];
 const MORE: NavItem[] = [
   { href: "/selecao-do-mes", label: "Seleção do mês", icon: VolleyballCourtIcon },
   { href: "/momentos", label: "Momentos", icon: Clapperboard },
@@ -35,12 +51,12 @@ const MORE: NavItem[] = [
   { href: "/avisos", label: "Avisos", icon: Megaphone },
   { href: "/historico", label: "Histórico", icon: History },
   { href: "/evolucao", label: "Evolução", icon: TrendingUp },
-  { href: "/perfil", label: "Meu perfil", icon: UserRound },
 ];
 const ADMIN: NavItem = { href: "/admin/reserva", label: "Admin", icon: ShieldCheck };
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
+  if (href === "/perfil" && pathname.startsWith("/perfil/album")) return false;
   if (href === ADMIN.href) return pathname.startsWith("/admin");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -61,7 +77,7 @@ export function DesktopNav({ badgeByHref, isOrganizer }: NavProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const extras = moreItems(isOrganizer, false);
+  const extras = [...FEATURED, ...moreItems(isOrganizer, false)];
   const moreActive = extras.some((item) => isActive(pathname, item.href));
   const moreBadge = extras.reduce((sum, item) => sum + (badgeByHref[item.href] ?? 0), 0);
 
@@ -169,8 +185,8 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
     ensureArrival(href);
   }
   const extras = moreItems(isOrganizer, true);
-  const moreActive = extras.some((item) => isActive(pathname, item.href));
-  const moreBadge = extras.reduce((sum, item) => sum + (badgeByHref[item.href] ?? 0), 0);
+  const moreActive = [...FEATURED, ...extras].some((item) => isActive(pathname, item.href));
+  const moreBadge = [...FEATURED, ...extras].reduce((sum, item) => sum + (badgeByHref[item.href] ?? 0), 0);
   // Chegou em outra página: o toque já fez efeito (senão o botão Voltar acenderia a aba antiga).
   if (pressed && pressed.from !== pathname) setPressed(null);
   const pendingHref = pressed && pressed.from === pathname ? pressed.href : null;
@@ -209,6 +225,24 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
       {sheet && (
         <div className="fixed inset-0 z-[45] flex items-end bg-black/50 px-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] backdrop-blur-sm" role="presentation" onClick={(event) => event.target === event.currentTarget && setSheet(false)}>
           <div role="dialog" data-tap="clean" aria-label="Mais opções" className="animate-payment-sheet-in w-full rounded-[2rem] border border-white/15 bg-[#17103a]/80 p-3 shadow-2xl shadow-black/50 backdrop-blur-2xl">
+            <div className="mb-2 grid grid-cols-2 gap-2">
+              {FEATURED.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => follow(item.href)}
+                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                  className={`tab-item relative flex min-h-[4.25rem] touch-manipulation items-center gap-2.5 rounded-3xl px-3.5 text-[#1b0b47] ${item.tone} ${isActive(pathname, item.href) ? "ring-2 ring-white" : ""}`}
+                >
+                  <item.icon className="h-8 w-8 shrink-0" strokeWidth={2} />
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-base font-black">{item.label}</span>
+                    <span className="block text-xs font-bold">{item.hint}</span>
+                  </span>
+                  <Badge count={badgeByHref[item.href] ?? 0} className="right-1.5 top-1.5" />
+                </Link>
+              ))}
+            </div>
             <div className="grid grid-cols-4 gap-1.5">
               {extras.map((item) => (
                 <Link

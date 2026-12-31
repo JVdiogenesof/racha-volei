@@ -7,8 +7,6 @@ import { assertRead } from "@/lib/busy";
 import { getProfileExtras } from "@/lib/profileCosmetics";
 import { albumFor, albumMark, packFor, sharedAlbumRachas } from "@/lib/album";
 import { AlbumBook, type AlbumSticker } from "@/components/AlbumBook";
-import { PageHeader } from "@/components/PageHeader";
-import { BookHeart } from "lucide-react";
 
 export default async function AlbumPage() {
   const profile = await requireProfile();
@@ -52,8 +50,7 @@ export default async function AlbumPage() {
   const pack = packFor(rachas, profile.id, albumMark(extras.seen_unlocks)).filter((item) => known.has(item.id));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 pc:max-w-5xl">
-      <PageHeader eyebrow="Meu perfil" title="Álbum de figurinhas" description="Cada pessoa que já jogou no seu time vira uma figurinha." icon={<BookHeart className="h-5 w-5" />} backHref="/perfil" backLabel="Voltar para Meu perfil" />
+    <div className="mx-auto max-w-2xl space-y-3 max-sm:-mt-2 pc:max-w-5xl">
       <AlbumBook stickers={stickers} total={members?.length ?? 0} pack={pack} />
     </div>
   );
