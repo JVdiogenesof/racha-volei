@@ -10,6 +10,8 @@ const PUBLIC_PATHS = [
   "/api/payments/mercado-pago/webhook",
   // Rotas de cron se protegem sozinhas com segredo (Authorization: Bearer).
   "/api/cron/",
+  // Datas e número de confirmados para o widget do celular (sem dados de pessoas).
+  "/api/proximos-rachas",
   "/privacidade",
   "/regulamento",
   "/apresentacao",
