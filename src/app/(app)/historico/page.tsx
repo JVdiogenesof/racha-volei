@@ -52,27 +52,27 @@ export default async function HistoricoPage() {
             <Link
               key={e.id}
               href={`/racha/${e.id}`}
-              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3 transition hover:border-fuchsia-300/25 hover:bg-white/[0.07]"
+              className="flex items-center gap-3 rounded-3xl bg-[#fff] p-3.5 text-[#1b0b47] transition active:scale-[0.98]"
             >
-              <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white/[0.07]">
-                <strong className="text-[18px] font-black leading-none text-white">{dateObj.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
-                <span className="mt-1 text-[9px] font-black uppercase tracking-wider text-white/50">{dateObj.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
+              <div className="w-14 shrink-0 text-center">
+                <strong className="mz-titulo block text-4xl font-normal">{dateObj.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
+                <span className="mz-titulo block text-sm">{dateObj.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-black capitalize text-white">
+                <p className="mz-titulo truncate text-xl">
                   {dateObj.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}
-                  <span className="font-bold text-white/50"> · {dateObj.getFullYear()}</span>
+                  <span className="opacity-70"> · {dateObj.getFullYear()}</span>
                 </p>
-                <div className="mt-0.5 flex items-center gap-3 text-[11px] font-semibold text-white/50">
+                <div className="mt-0.5 flex items-center gap-3 text-[11px] font-bold opacity-70">
                   {e.location && <span className="flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{e.location}</span></span>}
                   <span className="flex shrink-0 items-center gap-1"><Users className="h-3 w-3" />{e.confirmedCount}</span>
                 </div>
-                <p className={`mt-1.5 flex items-center gap-1 truncate text-[11px] font-bold ${e.destaques.length ? "text-amber-300" : "text-white/35"}`}>
+                <p className={`mt-1.5 flex items-center gap-1 truncate text-[11px] font-bold ${e.destaques.length ? "text-[#6d3bf0]" : "opacity-50"}`}>
                   <Star className="h-3 w-3 shrink-0" />
                   <span className="truncate">{e.destaques.length ? e.destaques.join(", ") : "Destaque não escolhido"}</span>
                 </p>
               </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
+              <ChevronRight className="h-4 w-4 shrink-0" />
             </Link>
           );
         })}

@@ -1770,11 +1770,13 @@ html.tema-2027 main .bg-gradient-to-r.from-fuchsia-500\/20 { background-image: n
 
 /* Fundo do site inteiro: um roxo fosco, liso (pedido de 31/12/2026). */
 :root, html.tema-2027 {
-  --mz-fundo: #3a2a66;
+  --mz-fundo: #5b4894;
   --background: linear-gradient(var(--mz-fundo), var(--mz-fundo));
-  --app-top-color: #3a2a66;
+  --app-top-color: #5b4894;
 }
 html, html.tema-2027, body, .community-court { background-color: var(--mz-fundo); }
 .community-aura { display: none; }
 .app-header-background, html.tema-2027 .app-header-background { background: var(--mz-fundo); }
-footer.bg-brand-navy, html.tema-2027 footer.bg-brand-navy { background: #31235a; border-top-color: rgb(255 255 255 / 0.08); }
+footer.bg-brand-navy, html.tema-2027 footer.bg-brand-navy { background: #4d3b82; border-top-color: rgb(255 255 255 / 0.08); }
+/* Barra de navegação escura e firme, para não ficar acinzentada sobre o roxo claro. */
+nav[aria-label="Navegação principal"], html.tema-2027 nav[aria-label="Navegação principal"] { background-color: rgb(27 11 71 / 0.92); }
