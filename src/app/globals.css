@@ -1767,3 +1767,14 @@ html.tema-2027 main .bg-gradient-to-r.from-fuchsia-500\/20 { background-image: n
 .mz-escuro { background: #1b0b47; color: #fff; }
 .mz-botao { display: inline-flex; min-height: 3.25rem; align-items: center; justify-content: center; gap: 0.4rem; border-radius: 1.05rem; background: #1b0b47; color: #c6f432; padding: 0 1rem; font-weight: 800; text-align: center; }
 .mz-botao-claro { background: transparent; color: #1b0b47; border: 2.5px solid #1b0b47; }
+
+/* Fundo do site inteiro: um roxo fosco, liso (pedido de 31/12/2026). */
+:root, html.tema-2027 {
+  --mz-fundo: #3a2a66;
+  --background: linear-gradient(var(--mz-fundo), var(--mz-fundo));
+  --app-top-color: #3a2a66;
+}
+html, html.tema-2027, body, .community-court { background-color: var(--mz-fundo); }
+.community-aura { display: none; }
+.app-header-background, html.tema-2027 .app-header-background { background: var(--mz-fundo); }
+footer.bg-brand-navy, html.tema-2027 footer.bg-brand-navy { background: #31235a; border-top-color: rgb(255 255 255 / 0.08); }
