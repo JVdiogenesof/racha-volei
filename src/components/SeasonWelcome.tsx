@@ -107,7 +107,7 @@ export function SeasonWelcomeScreen({ firstName, opener, onClose }: { firstName:
         <Firework left="3%" top="45%" size={96} color={LILAC} delay={1.4} duration={4} />
       </div>
       <div className="relative mx-auto flex min-h-full w-full max-w-sm flex-col items-center justify-center px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
-        <img src="/vpa-logo-2027.webp" alt="Vôlei Por Amor" width={760} height={643} className="vpa-acende h-auto w-52 [@media(max-height:44rem)]:w-36" />
+        <img src="/vpa-logo-2027.webp" alt="Vôlei Por Amor" width={820} height={762} className="vpa-acende h-auto w-52 [@media(max-height:44rem)]:w-36" />
         <h2 id="estreia-titulo" className="mt-2 font-black">
           <span className="vpa-entra block text-xl" style={{ "--d": ".45s" } as CSSProperties}>{firstName ? `${firstName}, chegou` : "Chegou"}</span>
           <span className="sr-only">2027</span>

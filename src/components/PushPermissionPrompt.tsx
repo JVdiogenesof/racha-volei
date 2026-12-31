@@ -103,7 +103,7 @@ export function PushPermissionPrompt() {
           <div className="flex items-center gap-4 pr-8">
             <span className="relative h-16 w-16 shrink-0">
               <span className="grid h-full w-full place-items-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-purple-950/40">
-                <Image src="/pwa-icon-v2-192.png" alt="Vôlei por Amor" width={64} height={64} className="h-full w-full object-cover" priority />
+                <Image src="/pwa-icon-v3-192.png" alt="Vôlei por Amor" width={64} height={64} className="h-full w-full object-cover" priority />
               </span>
               <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-fuchsia-500 text-white ring-2 ring-[#18103b]">
                 <BellRing className="h-3.5 w-3.5" strokeWidth={2.5} />
