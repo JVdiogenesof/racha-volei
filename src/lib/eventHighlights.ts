@@ -199,7 +199,7 @@ export async function getEventHighlights(supabase: SupabaseClient, eventId: stri
 
   // Aniversariantes entre quem jogou, até BIRTHDAY_WINDOW_DAYS dias antes ou depois do racha.
   const { data: birthdayRows } = present.size
-    ? await supabase.from("profiles").select("id, full_name, avatar_url, birthdate").in("id", [...present]).not("birthdate", "is", null)
+    ? await supabase.rpc("member_birthdays").select("id, full_name, avatar_url, birthdate").in("id", [...present]).not("birthdate", "is", null).then(({ data, error }) => ({ data: data as { id: string; full_name: string; avatar_url: string | null; birthdate: string }[] | null, error }))
     : { data: [] as { id: string; full_name: string; avatar_url: string | null; birthdate: string }[] };
   const eventDay = new Date(`${event.date}T12:00:00Z`);
   const birthdays = (birthdayRows ?? []).flatMap((row) => {

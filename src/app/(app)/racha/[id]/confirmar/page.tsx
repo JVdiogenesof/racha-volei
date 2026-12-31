@@ -53,6 +53,7 @@ import { FinishEventCelebration } from "@/components/FinishEventCelebration";
 import { NeonCard } from "@/components/NeonCard";
 import { RachaLevelBadge } from "@/components/RachaLevelBadge";
 import { getRachaLevel } from "@/lib/rachaLevel";
+import { withContacts } from "@/lib/contacts";
 import { getEventSummary } from "@/lib/eventSummary";
 import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";
 import { teamFormatLabel } from "@/lib/rachaFormat";
@@ -165,10 +166,11 @@ export default async function ConfirmarPresencaPage({
         supabase.from("reserve_list").select("id, full_name").contains("communities", [selectedCommunity]).order("full_name"),
         supabase
           .from("profiles")
-          .select("id, full_name, avatar_url, phone")
+          .select("id, full_name, avatar_url")
           .eq("status", "guest")
           .eq("guest_for_event_id", id)
-          .order("full_name"),
+          .order("full_name")
+          .then(async (result) => ({ ...result, data: result.data && (await withContacts(supabase, result.data)) })),
       ])
     : Promise.resolve([{ data: null }, { data: null }, { data: null }] as const);
 

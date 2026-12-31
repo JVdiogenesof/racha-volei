@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SKILL_CATEGORIES, type RatingsByCategory, type SkillCategory } from "@/lib/scoring";
 import { fetchAll, fetchAllIn } from "@/lib/fetchAll";
 
@@ -23,6 +23,22 @@ export async function getRatingWeights(supabase: SupabaseClient): Promise<Weight
   };
 }
 
+/**
+ * As notas só podem ser lidas no banco pelo dono e pela organização. As telas
+ * que mostram médias (nível do racha, times) precisam de todas, então a leitura
+ * é feita pelo servidor, com a chave de serviço. Só chamar em código de servidor
+ * e nunca mandar a nota de uma pessoa para quem não pode vê-la.
+ */
+function ratingsReader(fallback: SupabaseClient): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    console.error("[notas] SUPABASE_SERVICE_ROLE_KEY ausente: as médias ficam incompletas.");
+    return fallback;
+  }
+  return createServiceClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+
 function groupByProfile(
   rows: { profile_id: string; category: SkillCategory; value: string | number }[] | null,
 ): Map<string, RatingsByCategory> {
@@ -36,9 +52,10 @@ function groupByProfile(
 }
 
 export async function getAllRatings(supabase: SupabaseClient) {
+  const reader = ratingsReader(supabase);
   const [selfRes, organizerRes] = await Promise.all([
-    fetchAll((from, to) => supabase.from("self_ratings").select("profile_id, category, value").order("id").range(from, to)),
-    fetchAll((from, to) => supabase.from("organizer_ratings").select("profile_id, category, value").order("id").range(from, to)),
+    fetchAll((from, to) => reader.from("self_ratings").select("profile_id, category, value").order("id").range(from, to)),
+    fetchAll((from, to) => reader.from("organizer_ratings").select("profile_id, category, value").order("id").range(from, to)),
   ]);
 
   return {
@@ -57,9 +74,10 @@ export async function getRatingsFor(supabase: SupabaseClient, profileIds: string
     return { selfByProfile: new Map<string, RatingsByCategory>(), organizerByProfile: new Map<string, RatingsByCategory>() };
   }
 
+  const reader = ratingsReader(supabase);
   const [selfRes, organizerRes] = await Promise.all([
-    fetchAllIn(profileIds, (ids, from, to) => supabase.from("self_ratings").select("profile_id, category, value").in("profile_id", ids).order("id").range(from, to)),
-    fetchAllIn(profileIds, (ids, from, to) => supabase.from("organizer_ratings").select("profile_id, category, value").in("profile_id", ids).order("id").range(from, to)),
+    fetchAllIn(profileIds, (ids, from, to) => reader.from("self_ratings").select("profile_id, category, value").in("profile_id", ids).order("id").range(from, to)),
+    fetchAllIn(profileIds, (ids, from, to) => reader.from("organizer_ratings").select("profile_id, category, value").in("profile_id", ids).order("id").range(from, to)),
   ]);
 
   return {
@@ -69,9 +87,10 @@ export async function getRatingsFor(supabase: SupabaseClient, profileIds: string
 }
 
 export async function getPlayerRatings(supabase: SupabaseClient, profileId: string) {
+  const reader = ratingsReader(supabase);
   const [selfRes, organizerRes] = await Promise.all([
-    supabase.from("self_ratings").select("category, value").eq("profile_id", profileId),
-    supabase.from("organizer_ratings").select("category, value").eq("profile_id", profileId),
+    reader.from("self_ratings").select("category, value").eq("profile_id", profileId),
+    reader.from("organizer_ratings").select("category, value").eq("profile_id", profileId),
   ]);
 
   const self: RatingsByCategory = {};

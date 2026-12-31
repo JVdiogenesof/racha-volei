@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { PlayCircle } from "lucide-react";
 import { ApresentacaoPlataforma } from "./ApresentacaoPlataforma";
 
@@ -29,7 +30,8 @@ export function ApresentacaoLogin() {
 
   return (
     <>
-      {open && <ApresentacaoPlataforma onFinish={finish} />}
+      {/* Direto no body: os blocos animados do login prendem telas "fixed" dentro deles. */}
+      {open && createPortal(<ApresentacaoPlataforma onFinish={finish} />, document.body)}
       <button type="button" onClick={() => setOpen(true)} className="mx-auto my-1 flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold text-white hover:text-[#c6f432]">
         <PlayCircle className="h-[1.125rem] w-[1.125rem] text-[#c6f432]" /> Conheça a plataforma VPA
       </button>

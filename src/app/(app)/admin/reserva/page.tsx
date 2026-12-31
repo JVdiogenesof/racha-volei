@@ -1,6 +1,7 @@
 import Link from "@/components/AppLink";
 import { SlidersHorizontal, AtSign, BadgeCheck, CalendarDays, CheckCircle2, Circle, MapPin, Phone, Search, UserCheck, UsersRound, Waypoints } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { withContacts } from "@/lib/contacts";
 import { requireOrganizer } from "@/lib/auth";
 import { getActiveCommunity } from "@/lib/community";
 import { todayStringInFortaleza } from "@/lib/today";
@@ -37,7 +38,8 @@ export default async function AdminReservaPage({ searchParams }: { searchParams:
   const [{ data: rows }, { data: callableEvents }, { data: waitingProfiles }, { data: invitationRows }] = await Promise.all([
     supabase.from("reserve_list").select("id, auth_user_id, full_name, phone, instagram_handle, neighborhood, player_level, communities, how_heard, known_people, wants_official_membership, contacted, created_at").contains("communities", [community]).order("created_at", { ascending: false }),
     supabase.from("events").select("id, date, location").eq("community", community).gte("date", today).in("status", ["open", "teams_generated"]).order("date", { ascending: true }),
-    supabase.from("profiles").select("id, status, guest_for_event_id, birthdate, avatar_url, is_setter, attendance_frequency, has_vpa_shirt, wants_tournaments, communities").in("status", ["visitor", "guest"]),
+    supabase.from("profiles").select("id, status, guest_for_event_id, avatar_url, is_setter, attendance_frequency, has_vpa_shirt, wants_tournaments, communities").in("status", ["visitor", "guest"])
+      .then(async (result) => ({ ...result, data: result.data && (await withContacts(supabase, result.data)) })),
     supabase.from("reserve_invitations").select("reserve_entry_id, event_id, invited_at"),
   ]);
 

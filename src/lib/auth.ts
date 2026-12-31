@@ -74,9 +74,8 @@ export async function requireProfile(): Promise<CurrentProfile> {
   if (!user) redirect("/login");
 
   const { data: profile } = await supabase
-    .from("profiles")
+    .rpc("my_profile")
     .select(PROFILE_COLUMNS)
-    .eq("id", user.id)
     .maybeSingle();
 
   if (!profile) redirect("/cadastro");

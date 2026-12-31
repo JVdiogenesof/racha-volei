@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { ConfirmActionButton } from "@/components/ConfirmActionButton";
 import { PlayerBalanceForm } from "@/components/PlayerBalanceForm";
 import { addPlayerBalance, deletePlayerBalance } from "../financas/actions";
+import { PendingRefunds, type PendingRefund } from "@/components/PendingRefunds";
 
 type Entry = { id: string; profile_id: string; entry_type: string; amount: number; description: string; created_at: string; reversed_at: string | null };
 
@@ -15,10 +16,12 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2
 export default async function SaldosPage() {
   await requireOrganizer("admin");
   const supabase = await createClient();
-  const [{ data: entries }, { data: profiles }] = await Promise.all([
+  const [{ data: entries }, { data: profiles }, { data: refunds, error: refundsError }] = await Promise.all([
     fetchAll<Entry>((from, to) => supabase.from("player_balance_entries").select("id, profile_id, entry_type, amount, description, created_at, reversed_at").eq("community", "court").order("created_at", { ascending: false }).order("id").range(from, to)),
     supabase.from("profiles").select("id, full_name, avatar_url, status").contains("communities", ["court"]).order("full_name"),
+    supabase.from("event_payment_intents").select("id, amount, event_id, cancelled_at, profiles!event_payment_intents_profile_id_fkey(full_name), events(date)").eq("status", "refund_requested").order("cancelled_at", { ascending: true }),
   ]);
+  if (refundsError) throw new Error(refundsError.message);
 
   const byPerson = new Map<string, { balance: number; history: Entry[] }>();
   for (const entry of entries ?? []) {
@@ -38,6 +41,8 @@ export default async function SaldosPage() {
 
   return (
     <div className="space-y-4">
+      <PendingRefunds refunds={(refunds ?? []) as unknown as PendingRefund[]} />
+
       <section className="rounded-2xl border border-emerald-300/25 bg-emerald-500/10 p-4">
         <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-emerald-200"><Wallet className="h-4 w-4" /> Saldos guardados</p>
         <p className="mt-1 text-3xl font-black text-white">{money(total)}</p>

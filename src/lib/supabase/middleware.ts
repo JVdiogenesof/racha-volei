@@ -93,10 +93,10 @@ export async function updateSession(request: NextRequest) {
 
   if (user && !isPublic) {
     const deadline = AbortSignal.timeout(LOGIN_CHECK_TIMEOUT_MS);
+    // my_profile(): a própria linha, com telefone e nascimento (a tabela não os entrega direto).
     const { data: profile, error: profileError, status: profileStatus } = await supabase
-      .from("profiles")
+      .rpc("my_profile")
       .select(PROFILE_COLUMNS)
-      .eq("id", user.id)
       .abortSignal(deadline)
       .maybeSingle();
     // Banco sem resposta não é "sem cadastro": sem esta checagem, o membro caía na tela de cadastro.

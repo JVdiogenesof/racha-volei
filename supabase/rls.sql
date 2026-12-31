@@ -208,10 +208,11 @@ create policy "profiles_update" on profiles for update to authenticated
 create policy "profiles_delete_guest" on profiles for delete to authenticated
   using (status = 'guest' and (id = (select auth.uid()) or (select public.is_organizer())));
 
--- self_ratings: transparência total pra leitura; só o próprio dono escreve.
+-- self_ratings: o dono e a organização leem; só o próprio dono escreve.
 -- Dividido em insert/update/delete (em vez de "for all") pra não duplicar a
 -- policy de select acima — as duas eram avaliadas em toda leitura.
-create policy "self_ratings_select" on self_ratings for select to authenticated using (true);
+create policy "self_ratings_select" on self_ratings for select to authenticated
+  using (profile_id = (select auth.uid()) or (select public.is_organizer()));
 create policy "self_ratings_insert" on self_ratings for insert to authenticated
   with check ((profile_id = (select auth.uid()) and (select public.can_edit_own_profile())) or (select public.is_organizer()));
 create policy "self_ratings_update" on self_ratings for update to authenticated
@@ -220,8 +221,9 @@ create policy "self_ratings_update" on self_ratings for update to authenticated
 create policy "self_ratings_delete" on self_ratings for delete to authenticated
   using ((profile_id = (select auth.uid()) and (select public.can_edit_own_profile())) or (select public.is_organizer()));
 
--- organizer_ratings: transparência total pra leitura; só organizador escreve.
-create policy "organizer_ratings_select" on organizer_ratings for select to authenticated using (true);
+-- organizer_ratings: só organizador completo lê e escreve.
+create policy "organizer_ratings_select" on organizer_ratings for select to authenticated
+  using ((select public.is_full_organizer()));
 create policy "organizer_ratings_insert" on organizer_ratings for insert to authenticated
   with check (public.is_full_organizer() and rated_by = (select auth.uid()));
 create policy "organizer_ratings_update" on organizer_ratings for update to authenticated
@@ -279,8 +281,9 @@ create policy "event_setter_overrides_update" on event_setter_overrides for upda
 create policy "event_setter_overrides_delete" on event_setter_overrides for delete to authenticated
   using (public.is_organizer());
 
--- payments: leitura aberta ao grupo; só organizador marca pagamento.
-create policy "payments_select" on payments for select to authenticated using (true);
+-- payments: cada um vê o próprio; organizador vê e marca todos.
+create policy "payments_select" on payments for select to authenticated
+  using (profile_id = (select auth.uid()) or (select public.is_organizer()));
 create policy "payments_insert" on payments for insert to authenticated
   with check (public.is_organizer());
 create policy "payments_update" on payments for update to authenticated
@@ -514,3 +517,5 @@ create policy "avisos_bucket_read" on storage.objects for select
 
 create policy "avisos_bucket_write" on storage.objects for insert to authenticated
   with check (bucket_id = 'avisos' and public.is_organizer());
+
+-- Depois deste arquivo, rode as migrações 20261231150000 e 20261231150100 (confirmação de vaga e telefone/nascimento).

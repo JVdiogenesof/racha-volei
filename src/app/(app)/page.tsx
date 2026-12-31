@@ -23,7 +23,7 @@ import { getLote2HeldByEvent } from "@/lib/lote2Held";
 import { isListFullFor } from "@/lib/rachaSpots";
 import { HomeStatsCard } from "@/components/HomeStatsCard";
 import { getHomeStats } from "@/lib/homeInsights";
-import { birthdaysThisMonth } from "@/lib/birthdays";
+import { birthdaysThisMonth, type BirthdayProfile } from "@/lib/birthdays";
 import { getActiveCommunity } from "@/lib/community";
 import { assertRead } from "@/lib/busy";
 import { SLOW_TTL_MS, canShare, shareResult } from "@/lib/sharedLists";
@@ -136,7 +136,7 @@ export default async function HomePage() {
         .eq("community", community)
         .order("created_at", { ascending: false })
         .limit(1), SLOW_TTL_MS),
-      shareResult(share, `inicio-membros:${community}`, () => supabase.from("profiles").select("id, full_name, birthdate, avatar_url").eq("status", "approved").contains("communities", [community]), SLOW_TTL_MS),
+      shareResult(share, `inicio-membros:${community}`, () => supabase.rpc("member_birthdays").select("id, full_name, birthdate, avatar_url").eq("status", "approved").contains("communities", [community]).then(({ data, error }) => ({ data: data as BirthdayProfile[] | null, error })), SLOW_TTL_MS),
       // Card do time campeão do pré-torneio -- some sozinho 48h depois da
       // final ser decidida (ver hoursAgoIso acima).
       shareResult(share, `inicio-final:${community}`, () => supabase

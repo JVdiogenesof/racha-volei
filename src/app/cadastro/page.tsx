@@ -12,9 +12,8 @@ export default async function CadastroPage() {
 
   const [{ data: profile }, { self: selfRatings }] = await Promise.all([
     supabase
-      .from("profiles")
+      .rpc("my_profile")
       .select("status, full_name, birthdate, phone, instagram_handle, is_setter, has_vpa_shirt, wants_tournaments, player_level, communities")
-      .eq("id", user.id)
       .maybeSingle(),
     getPlayerRatings(supabase, user.id),
   ]);

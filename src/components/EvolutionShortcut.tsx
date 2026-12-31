@@ -2,7 +2,6 @@ import Link from "@/components/AppLink";
 import { TrendingUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { readProfileFromHeaders } from "@/lib/supabase/profile-header";
-import { PROFILE_COLUMNS } from "@/lib/supabase/session-headers";
 
 type EvolutionProfile = { status: string };
 
@@ -19,7 +18,7 @@ export async function EvolutionShortcut() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
-    const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
+    const { data } = await supabase.from("profiles").select("status").eq("id", user.id).maybeSingle();
     profile = data;
   }
 

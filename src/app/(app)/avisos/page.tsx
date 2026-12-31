@@ -1,3 +1,4 @@
+import type { BirthdayProfile } from "@/lib/birthdays";
 import { Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
@@ -22,7 +23,7 @@ export default async function AvisosPage() {
       .select("id, title, body, image_url, created_at, profiles(full_name)")
       .eq("community", community)
       .order("created_at", { ascending: false }),
-    supabase.from("profiles").select("id, full_name, birthdate, avatar_url").eq("status", "approved").contains("communities", [community]),
+    supabase.rpc("member_birthdays").select("id, full_name, birthdate, avatar_url").eq("status", "approved").contains("communities", [community]).then(({ data, error }) => ({ data: data as BirthdayProfile[] | null, error })),
   ]);
 
   return (

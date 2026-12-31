@@ -422,6 +422,7 @@ export async function completePixRefund(formData: FormData) {
   const { error } = await supabase.rpc("complete_event_pix_refund", { p_intent_id: intentId });
   if (error) throw userError(error.message);
   revalidatePath(`/racha/${eventId}/confirmar`);
+  revalidatePath("/admin/saldos");
   revalidatePath("/admin/financas");
 }
 
