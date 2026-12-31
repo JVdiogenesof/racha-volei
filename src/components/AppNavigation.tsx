@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useStickToViewportBottom } from "@/lib/useStickToViewportBottom";
 import { reportError } from "@/lib/reportError";
-import { Award, BookHeart, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, Users } from "lucide-react";
+import { Award, BookHeart, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Medal, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, Users } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> };
 
@@ -42,6 +42,7 @@ function LockerIcon({ className }: { className?: string }) {
 const FEATURED: (NavItem & { hint: string; tone: string })[] = [
   { href: "/perfil", label: "Vestiário", hint: "Meu perfil", icon: LockerIcon, tone: "bg-[#c6f432]" },
   { href: "/perfil/album", label: "Álbum", hint: "Figurinhas", icon: BookHeart, tone: "bg-[#ffd23f]" },
+  { href: "/medalhas", label: "Quadro de medalhas", hint: "Ranking de quem mais conquistou", icon: Medal, tone: "col-span-2 bg-[#59c3f0]" },
 ];
 const MORE: NavItem[] = [
   { href: "/selecao-do-mes", label: "Seleção do mês", icon: VolleyballCourtIcon },
