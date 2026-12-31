@@ -61,7 +61,7 @@ export async function GET(request: Request) {
   const imageHeight = Math.max(1600, 1040 + Math.ceil(groups.length / 2) * 210);
   const collectionUrl = new URL(getShirtModels()[model].image.replace(".webp", "-export.jpg"), request.url).toString();
   const logoUrl = new URL("/logo.png", request.url).toString();
-  const watermarkUrl = new URL("/logo-vpa-oficial.jpg", request.url).toString();
+  const watermarkUrl = new URL("/logo-vpa-oficial-v3.jpg", request.url).toString();
 
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", padding: "58px", color: "white", backgroundImage: "radial-gradient(circle at 90% 5%, rgba(196,181,253,.3), transparent 28%), linear-gradient(155deg, #4c1d95 0%, #251044 42%, #10061f 100%)", fontFamily: "sans-serif" }}>

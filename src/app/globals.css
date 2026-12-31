@@ -1235,7 +1235,7 @@ form[aria-busy="true"] button[type="submit"]::after {
 .pfx-logo i {
   left: var(--x); bottom: -30px;
   width: calc(var(--s) * 26px); height: calc(var(--s) * 22px);
-  background: url("/vpa-nova-logo.webp") center / contain no-repeat;
+  background: url("/vpa-nova-logo-v3.webp") center / contain no-repeat;
   opacity: 0;
   animation: pfx-bubble var(--d) ease-in infinite; animation-delay: var(--delay);
 }
@@ -1326,7 +1326,7 @@ form[aria-busy="true"] button[type="submit"]::after {
 .pfx-loja-moedas i {
   left: var(--x); top: -28px;
   width: calc(10px + var(--s) * 12px); height: calc(10px + var(--s) * 12px);
-  background: url("/moeda-vpa-icone.webp") center / contain no-repeat;
+  background: url("/moeda-vpa-icone-v3.webp") center / contain no-repeat;
   filter: drop-shadow(0 0 5px rgb(251 191 36 / .75));
   animation: pfx-coin var(--d) linear infinite; animation-delay: var(--delay);
 }

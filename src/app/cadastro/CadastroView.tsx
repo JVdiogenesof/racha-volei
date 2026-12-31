@@ -60,7 +60,7 @@ export function CadastroView({
 
         <header className="flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-vpa.webp" alt="Vôlei Por Amor" className="h-24 w-auto drop-shadow-[0_10px_28px_rgba(124,58,237,0.55)]" />
+          <img src="/logo-vpa-v3.webp" alt="Vôlei Por Amor" className="h-24 w-auto drop-shadow-[0_10px_28px_rgba(124,58,237,0.55)]" />
           <p className="mt-4 text-[10px] font-black uppercase tracking-[0.32em] text-fuchsia-200/80">{completingApprovedProfile ? "Seu perfil" : "Cadastro VPA"}</p>
           <h1 className="mt-1.5 text-balance text-3xl font-black uppercase leading-[1.05] tracking-tight sm:text-4xl">
             {completingApprovedProfile ? "Complete seu perfil" : "Bem-vindo ao VPA"}

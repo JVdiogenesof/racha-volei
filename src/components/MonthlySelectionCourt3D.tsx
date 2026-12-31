@@ -67,7 +67,7 @@ function makeCourtTexture() {
 
 function Court() {
   const texture = useMemo(() => makeCourtTexture(), []);
-  const logoTexture = useLoader(THREE.TextureLoader, "/vpa-nova-logo.webp");
+  const logoTexture = useLoader(THREE.TextureLoader, "/vpa-nova-logo-v3.webp");
 
   return (
     <group>

@@ -27,7 +27,7 @@ export default function LoginPage() {
       <span aria-hidden="true" className={`${styles.faixa} ${styles.limao}`} />
 
       <div className={styles.conteudo}>
-        <Image src="/logo-vpa.webp" alt="Vôlei Por Amor" width={320} height={320} loading="eager" className={`${styles.logo} object-contain drop-shadow-[0_10px_18px_rgba(10,4,34,0.6)]`} />
+        <Image src="/logo-vpa-v3.webp" alt="Vôlei Por Amor" width={320} height={320} loading="eager" className={`${styles.logo} object-contain drop-shadow-[0_10px_18px_rgba(10,4,34,0.6)]`} />
         <h1 className={`${anton.className} ${styles.titulo}`}>
           <span className={styles.palavra} style={atraso(0.85)}><span>Só</span></span>{" "}
           <span className={styles.palavra} style={atraso(0.97)}><span>falta</span></span>{" "}

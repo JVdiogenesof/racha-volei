@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: security },
       { source: "/times/:path*", headers: cache },
+      // Trocou a imagem? Troque também o nome do arquivo (ex.: -v3 para -v4), senão
+      // quem já abriu o site continua vendo a antiga pelo cache.
       // Logos, ícones, fontes e fotos da pasta public: sem isso a Vercel manda
       // "max-age=0" e o celular pergunta ao servidor por cada imagem a cada tela.
       { source: "/fonts/:path*", headers: cache },

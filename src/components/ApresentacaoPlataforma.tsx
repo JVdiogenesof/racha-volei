@@ -46,7 +46,7 @@ function Capa() {
       <div className="plt-logo relative">
         <div aria-hidden className="plt-halo absolute -inset-10 rounded-full bg-[radial-gradient(circle,rgba(217,70,239,0.55),transparent_65%)]" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/vpa-nova-logo.webp" alt="" className="relative h-40 w-auto drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]" />
+        <img src="/vpa-nova-logo-v3.webp" alt="" className="relative h-40 w-auto drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]" />
       </div>
       <span className="plt-pop mt-5 flex items-center gap-1.5 rounded-full border border-amber-200/50 bg-gradient-to-r from-amber-300 to-yellow-200 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#3a2300] shadow-[0_0_24px_rgba(251,191,36,0.55)]" style={{ animationDelay: ".7s" }}>
         <Crown className="h-3.5 w-3.5" strokeWidth={2.75} /> Pioneiro em Fortaleza
@@ -311,7 +311,7 @@ export function ApresentacaoPlataforma({ onFinish, finishLabel = "Entrar no VPA"
           <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.28em] text-white/80">
             {index > 0 && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src="/vpa-nova-logo.webp" alt="" className="h-8 w-auto" />
+              <img src="/vpa-nova-logo-v3.webp" alt="" className="h-8 w-auto" />
             )}
             Plataforma VPA
           </span>

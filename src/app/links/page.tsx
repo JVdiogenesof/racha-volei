@@ -30,7 +30,7 @@ function TikTokIcon(props: IconProps) {
 
 function AppIcon({ className }: IconProps) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo-vpa.webp" alt="" className={`${className ?? "h-full w-full"} scale-[2.1] object-contain`} />;
+  return <img src="/logo-vpa-v3.webp" alt="" className={`${className ?? "h-full w-full"} scale-[2.1] object-contain`} />;
 }
 
 type BioLink = {
@@ -57,7 +57,7 @@ export default function LinksPage() {
       <div aria-hidden="true" className="absolute left-1/2 top-[53%] -z-20 w-[min(124vw,50rem)] -translate-x-1/2 -translate-y-1/2 opacity-[.16] mix-blend-screen">
         {/* A logo oficial também forma a marca d’água por trás dos acessos. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-vpa.webp" alt="" className="h-auto w-full object-contain" />
+        <img src="/logo-vpa-v3.webp" alt="" className="h-auto w-full object-contain" />
       </div>
       <div aria-hidden="true" className="absolute -left-20 top-1/3 -z-20 h-56 w-56 rounded-full bg-fuchsia-400/25 blur-3xl" />
       <div aria-hidden="true" className="absolute -right-24 bottom-1/4 -z-20 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" />
@@ -66,7 +66,7 @@ export default function LinksPage() {
         <div className="mx-auto w-28 rounded-[1.75rem] border border-white/30 bg-white/10 p-1.5 shadow-[0_22px_60px_rgba(5,1,20,.5)] backdrop-blur-sm">
           {/* A imagem é a logo oficial enviada pelo organizador. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-vpa-oficial.jpg" alt="Logo Vôlei Por Amor Racha" className="aspect-square w-full rounded-[1.4rem] object-cover" />
+          <img src="/logo-vpa-oficial-v3.jpg" alt="Logo Vôlei Por Amor Racha" className="aspect-square w-full rounded-[1.4rem] object-cover" />
         </div>
 
         <div className="mt-5">

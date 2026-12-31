@@ -101,7 +101,7 @@ export function SantaHat({ className = "", style }: { className?: string; style?
 function LogoWithHat({ size = 132 }: { size?: number }) {
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }}>
-      <img src="/logo-vpa.webp" alt="Vôlei Por Amor" width={size} height={size} className="h-full w-full object-contain drop-shadow-[0_8px_30px_rgba(143,107,255,.55)]" />
+      <img src="/logo-vpa-v3.webp" alt="Vôlei Por Amor" width={size} height={size} className="h-full w-full object-contain drop-shadow-[0_8px_30px_rgba(143,107,255,.55)]" />
       <SantaHat
         className="vpa-hat absolute"
         style={{ width: size * 0.56, left: size * 0.3, top: -size * 0.2, transformOrigin: "10% 85%", animation: "vpa-hat 3s ease-in-out infinite" }}

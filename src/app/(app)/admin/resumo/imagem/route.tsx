@@ -202,7 +202,7 @@ export async function GET(request: Request) {
   }
 
   const logoUrl = new URL("/logo.png", request.url).toString();
-  const watermarkUrl = new URL("/logo-vpa-oficial.jpg", request.url).toString();
+  const watermarkUrl = new URL("/logo-vpa-oficial-v3.jpg", request.url).toString();
   const image = renderMonthlyArt(report, art, logoUrl, watermarkUrl);
   image.headers.set("Cache-Control", "private, no-store");
   image.headers.set("Content-Disposition", `inline; filename="vpa-resumo-${monthKey}-${art}.png"`);

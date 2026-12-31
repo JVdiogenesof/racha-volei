@@ -12,7 +12,7 @@ export function SeasonCard({ href, countdown }: { href: string; countdown: Seaso
       className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-[#c6f432]/40 px-3.5 py-3 text-white transition active:scale-[0.99]"
       style={{ background: "linear-gradient(120deg,#1d1244 0%,#3b1f8f 60%,#5a30d6 100%)" }}
     >
-      <img src="/vpa-nova-logo.webp" alt="" width={600} height={496} className="h-12 w-auto shrink-0" />
+      <img src="/vpa-nova-logo-v3.webp" alt="" width={600} height={496} className="h-12 w-auto shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-black text-[#c6f432]">Temporada {SEASON_YEAR}</span>
         <span className="block text-[15px] font-bold leading-snug">{countdown.text}</span>

@@ -122,7 +122,7 @@ function buildSlides(d: YearRecapData, share: ReactNode): Slide[] {
     body: (
       <div className="flex h-full flex-col items-center justify-center text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-vpa.webp" alt="Vôlei Por Amor" className="yr-pop h-32 w-auto drop-shadow-[0_10px_30px_rgba(124,58,237,.6)]" />
+        <img src="/logo-vpa-v3.webp" alt="Vôlei Por Amor" className="yr-pop h-32 w-auto drop-shadow-[0_10px_30px_rgba(124,58,237,.6)]" />
         <Up d={0.35} className="mt-8">
           <Title>Sua retrospectiva</Title>
         </Up>
