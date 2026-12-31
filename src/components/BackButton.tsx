@@ -8,7 +8,7 @@ export function BackButton() {
   const router = useRouter();
 
   // No Ranking (aba do menu) e no Álbum (tem a própria seta) o conteúdo já começa no alto da tela.
-  if (pathname === "/" || pathname === "/ranking" || pathname === "/perfil/album") return null;
+  if (pathname === "/" || pathname === "/ranking" || pathname === "/perfil/album" || pathname === "/medalhas") return null;
 
   return (
     <button

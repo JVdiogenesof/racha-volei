@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, CalendarRange, CheckCircle2, Gauge, Info, Star, Swords, Target, type LucideIcon } from "lucide-react";
+import Link from "@/components/AppLink";
+import { CalendarCheck, CalendarRange, CheckCircle2, Gauge, Info, Medal, Star, Swords, Target, type LucideIcon } from "lucide-react";
 import { Leaderboard, type RankingEntry } from "./Leaderboard";
 import { AnimatedMetric } from "./AnimatedMetric";
 import { RankingExport } from "./RankingExport";
@@ -165,6 +166,10 @@ export function RankingTabs({
           </button>
         );
       })}
+      <Link href="/medalhas" aria-label="Quadro de medalhas VPA">
+        <Medal className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+        <span>Medalhas</span>
+      </Link>
       <label className={css.period} data-loading={loadingPeriod || undefined}>
         <CalendarRange className="h-5 w-5" strokeWidth={2.25} aria-hidden />
         <span>Período</span>
