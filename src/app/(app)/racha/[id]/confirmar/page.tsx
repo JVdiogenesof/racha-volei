@@ -5,7 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { mergeConfirmedSetterSpots } from "@/lib/eventSetters";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { notFound } from "next/navigation";
-import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, ChevronRight, Settings2, Volleyball, AlarmClock, ArrowRight, Award, Crown, PlayCircle, Receipt, Swords, Trophy, UsersRound, type LucideIcon } from "lucide-react";
+import { Check, X, Rocket, Undo2, ArrowLeftRight, Star, Phone, CircleDollarSign, ChevronDown, ChevronRight, Settings2, Volleyball, AlarmClock, ArrowRight, Award, Crown, PlayCircle, Swords, Trophy, UsersRound, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getAllRatings, getRatingWeights } from "@/lib/ratings";
@@ -44,6 +44,7 @@ import { OpensAtGate } from "@/components/OpensAtGate";
 import { PaymentReceiptCard } from "@/components/PaymentReceiptCard";
 import { PixReservationButton } from "@/components/PixReservationButton";
 import { PaymentConfirmedBanner } from "@/components/PaymentConfirmedBanner";
+import { VagaTicketSummary, type VagaTicketData } from "@/components/VagaTicket";
 import { ConfirmActionButton } from "@/components/ConfirmActionButton";
 import { BalanceRachaPanel } from "@/components/BalanceRachaPanel";
 import { ForfeitPixSpotButton } from "@/components/ForfeitPixSpotButton";
@@ -225,14 +226,14 @@ export default async function ConfirmarPresencaPage({
     (myIntents ?? []).filter((intent) => intent.status === "paid").sort((a, b) => (b.paid_at ?? "").localeCompare(a.paid_at ?? ""))[0] ?? null;
   const isPaymentExempt = Boolean(myExemption);
 
-  // Dispara o banner de "pagamento confirmado" só se o Pix foi concluído há
-  // pouco -- cobre tanto quem vê a confirmação acontecer na hora (polling do
+  // Dispara o banner de "pagamento confirmado" só se o pagamento (Pix, saldo ou
+  // moedas) foi concluído há pouco -- cobre tanto quem vê a confirmação acontecer na hora (polling do
   // PixReservationButton) quanto quem paga por fora e só volta depois.
   // Passado esse tempo, a mensagem permanente "Você está confirmado(a)" dá
   // conta do recado sem precisar do banner temporário.
   const RECENT_PAYMENT_WINDOW_MS = 3 * 60 * 1000;
   const recentlyPaidAt =
-    myPayment?.paid && myPayment.payment_source === "pix" && myPayment.paid_at &&
+    myPayment?.paid && ["pix", "balance", "coin"].includes(myPayment.payment_source ?? "") && myPayment.paid_at &&
     new Date().getTime() - new Date(myPayment.paid_at).getTime() < RECENT_PAYMENT_WINDOW_MS
       ? myPayment.paid_at
       : null;
@@ -446,10 +447,20 @@ export default async function ConfirmarPresencaPage({
   const canSeeConfirmados = listOpen || profile.is_organizer || event.invite_only;
   const reservePosition = event.invite_only ? interessados.findIndex((item) => item.profile_id === profile.id) + 1 : 0;
 
+  const myTicket: VagaTicketData = {
+    playerName: profile.full_name,
+    date: event.date,
+    time: event.time,
+    location: event.location,
+    position: myPosition || null,
+    total: event.max_players ?? confirmados.length,
+    paid: Boolean(myPayment?.paid),
+  };
+
   return (
     <div className={`mx-auto max-w-3xl space-y-3 ${profile.is_organizer ? "pb-40" : ""}`}>
       <ToastFromQuery param="criado" message="Racha criado com sucesso!" />
-      <PaymentConfirmedBanner dedupeKey={recentlyPaidAt} />
+      <PaymentConfirmedBanner dedupeKey={recentlyPaidAt} eventId={id} ticket={myStatus === "confirmed" ? myTicket : null} />
 
       <header className="space-y-1.5">
         <div className="flex items-start justify-between gap-3">
@@ -771,35 +782,20 @@ export default async function ConfirmarPresencaPage({
         </div>
       </section>
 
-      {myStatus === "confirmed" && !eventCancelled && (() => {
-        const confirmedOrder = (attendanceList ?? []).filter((a) => a.status === "confirmed").map((a) => a.profile_id);
-        const position = confirmedOrder.indexOf(profile.id);
-        return (
-          <HashDetails hash="minha-vaga" className="group scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.035]">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 text-sm font-bold text-white [&::-webkit-details-marker]:hidden">
-              <Receipt className="h-4 w-4 text-emerald-200" />
-              <span className="min-w-0 flex-1">Comprovante da minha vaga</span>
-              <ChevronDown className="h-4 w-4 text-white/45 transition group-open:rotate-180" />
-            </summary>
-            <div className="p-2 pt-0">
+      {myStatus === "confirmed" && !eventCancelled && (
+        <HashDetails hash="minha-vaga" className="group scroll-mt-24">
+          <VagaTicketSummary paid={myTicket.paid} position={myTicket.position} />
           <PaymentReceiptCard
             eventId={id}
-            playerName={profile.full_name}
-            eventDate={event.date}
-            eventTime={event.time}
-            location={event.location}
-            position={position >= 0 ? position + 1 : null}
-            total={event.max_players ?? confirmedOrder.length}
+            ticket={myTicket}
             confirmedAt={myAttendance?.confirmed_at ?? null}
             payment={myPayment ? { ...myPayment, amount: myPayment.amount != null ? Number(myPayment.amount) : null } : null}
             orderId={myPaidIntent?.provider_payment_id ?? myPaidIntent?.provider_order_id ?? null}
-            usesSetterSpot={Boolean((attendanceList ?? []).find((a) => a.profile_id === profile.id)?.uses_setter_spot)}
+            usesSetterSpot={Boolean(myAttendance?.uses_setter_spot)}
             isSetter={amSetter}
           />
-            </div>
-          </HashDetails>
-        );
-      })()}
+        </HashDetails>
+      )}
 
       {profile.is_organizer && !eventFinished && !eventCancelled && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] px-3.5 py-2.5">

@@ -31,3 +31,9 @@ export function dateTime(iso: string | null | undefined) {
 export function eventDayLabel(date: string) {
   return new Date(`${date}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: TZ });
 }
+
+/** "10:00:00" vira "10h"; "18:30" vira "18h30". */
+export function rachaHour(time: string | null | undefined) {
+  const [hour, minute] = String(time ?? "").split(":");
+  return hour && minute ? `${Number(hour)}h${minute === "00" ? "" : minute}` : null;
+}

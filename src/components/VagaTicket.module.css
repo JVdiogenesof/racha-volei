@@ -1,0 +1,61 @@
+/* Ingresso "Minha vaga". Os recortes laterais são máscara: o fundo da tela aparece por eles. */
+.ticket {
+  --cut: 108px;
+  position: relative; width: 100%; max-width: 330px; margin: 0 auto; overflow: hidden; border-radius: 20px; background: #fff; color: #1b0b47;
+  -webkit-mask: radial-gradient(circle 14px at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 14px at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.top { position: relative; padding: 16px 20px 14px; background: #c6f432; }
+.ball { position: absolute; right: 16px; top: 18px; width: 92px; height: 92px; }
+.brand { font-size: 13px; font-weight: 800; }
+.title { margin-top: 2px; font-size: 44px; line-height: 1.04; text-transform: uppercase; }
+.body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 20px 22px; }
+.body dt { font-size: 13px; font-weight: 600; color: #5a4a86; }
+.body dd { font-size: 25px; line-height: 1.2; text-transform: uppercase; }
+.body dd small { font-size: 16px; text-transform: none; }
+.wide { grid-column: 1 / -1; }
+.wide dd { overflow-wrap: anywhere; }
+.body .place { padding-top: 3px; font-size: 15px; font-weight: 800; line-height: 1.25; text-transform: none; overflow-wrap: anywhere; }
+.stub { box-sizing: border-box; height: 108px; padding: 12px 20px 0; border-top: 3px dashed #b9a4ff; }
+.stub p { font-size: 22px; line-height: 1.2; color: #5a30d6; }
+.stub .pending { color: #b34700; }
+.bars { display: block; height: 42px; margin-top: 8px; background: repeating-linear-gradient(90deg, #1b0b47 0 3px, #0000 3px 6px, #1b0b47 6px 12px, #0000 12px 15px, #1b0b47 15px 17px, #0000 17px 23px, #1b0b47 23px 30px, #0000 30px 33px); }
+
+.summary { display: flex; min-height: 60px; cursor: pointer; list-style: none; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 18px; background: #c6f432; color: #1b0b47; }
+.summary::-webkit-details-marker { display: none; }
+.summary strong { display: block; font-size: 21px; font-weight: 400; line-height: 1.15; }
+.summary span > span { font-size: 13px; font-weight: 700; }
+
+/* Depois do pagamento: a confirmação encolhe e o ingresso sai da maquininha. */
+.overlay { position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; background: #2b1275; color: #fff; }
+.stage { display: flex; min-height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+.done { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; transition: transform .45s ease; }
+.done h2 { font-size: 38px; line-height: 1.08; text-transform: uppercase; }
+.done p { font-size: 15px; font-weight: 700; color: #e4dbff; }
+.check { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 52px; background: #c6f432; color: #1b0b47; animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.check path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .4s ease-out .3s forwards; }
+.printed .check { width: 52px; height: 52px; animation: none; }
+.printed .check svg { width: 28px; height: 28px; }
+.printed h2 { font-size: 28px; }
+.printed { gap: 8px; }
+@keyframes pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.printer { width: 100%; max-width: 362px; }
+.slot { position: relative; z-index: 1; height: 14px; border-radius: 7px; background: #140733; box-shadow: 0 3px 0 #5a30d6; }
+.paper { margin-top: -7px; overflow: hidden; padding: 0 16px 6px; }
+.paper > div { animation: print 1.7s cubic-bezier(.3, .1, .25, 1) both; }
+@keyframes print {
+  0% { transform: translateY(-101%); }
+  22% { transform: translateY(-74%); }
+  30% { transform: translateY(-74%); }
+  58% { transform: translateY(-34%); }
+  66% { transform: translateY(-34%); }
+  100% { transform: none; }
+}
+.actions { display: grid; width: 100%; max-width: 330px; gap: 10px; animation: appear .35s ease-out 1.5s both; }
+.list { min-height: 48px; border-radius: 12px; background: #5a30d6; color: #fff; font-size: 16px; font-weight: 800; }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .check, .paper > div, .actions { animation: none; }
+  .check path { animation: none; stroke-dashoffset: 0; }
+}

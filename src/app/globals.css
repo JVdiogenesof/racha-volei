@@ -450,18 +450,6 @@ a[href]:active svg,
 }
 .animate-pix-paid-item { animation: pix-paid-item 0.3s ease-out both; }
 
-/* Barrinha de progresso do banner de pagamento confirmado -- encolhe até
-   sumir, no mesmo tempo que o banner fica visível, pra dar uma noção visual
-   de quanto falta pra ele se fechar sozinho. */
-@keyframes payment-banner-bar {
-  from { width: 100%; }
-  to { width: 0%; }
-}
-
-.animate-payment-banner-bar {
-  animation: payment-banner-bar linear forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-payment-banner-in,
   .animate-payment-sheet-in,
@@ -474,11 +462,6 @@ a[href]:active svg,
   .animate-pix-paid-check {
     animation: none;
     stroke-dashoffset: 0;
-  }
-
-  .animate-payment-banner-bar {
-    animation: none;
-    width: 0%;
   }
 }
 

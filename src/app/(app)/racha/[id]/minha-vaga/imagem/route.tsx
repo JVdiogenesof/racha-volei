@@ -2,12 +2,16 @@ import { createClient } from "@/lib/supabase/server";
 import { imageUrlToDataUrl } from "@/lib/serverImageData";
 import { SOURCE_LABEL, dateTime, eventDayLabel, money, playRoleLabel } from "@/lib/receiptFormat";
 import { renderReceiptImage } from "@/lib/receiptImage";
+import { renderTicketImage } from "@/lib/ticketImage";
 
 export const dynamic = "force-dynamic";
 
 const TZ = "America/Fortaleza";
 
-/** Imagem do comprovante "Minha vaga" (só da própria pessoa, só se estiver confirmada). */
+/**
+ * Imagem da "Minha vaga" (só da própria pessoa, só se estiver confirmada): o
+ * comprovante completo ou, com ?formato=story, o ingresso para postar.
+ */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -42,6 +46,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const total = event.max_players ?? order.length;
   const paid = Boolean(payment?.paid);
   const day = eventDayLabel(event.date);
+
+  if (new URL(request.url).searchParams.get("formato") === "story") {
+    return renderTicketImage(
+      { playerName: profile.full_name, date: event.date, time: event.time ? String(event.time) : null, location: event.location, position: position > 0 ? position : null, total, paid },
+      request.url,
+    );
+  }
+
   const code = intent?.provider_payment_id ?? intent?.provider_order_id ?? null;
 
   const rows: [string, string][] = [

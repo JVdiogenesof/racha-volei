@@ -144,6 +144,12 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
         </NeonCard>
       )}
 
+      {finished && (
+        <Link href="/perfil/album" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[#ffd23f] px-4 py-3 text-[15px] font-black text-[#1b0b47]">
+          Jogou? Abra seu pacotinho de figurinhas <span aria-hidden>→</span>
+        </Link>
+      )}
+
       {/* Pódio da Liga VPA e do pré-torneio (do 2º ao 4º) */}
       {recap.placements.length > 1 && (
         <NeonCard solid innerClassName="p-4">
