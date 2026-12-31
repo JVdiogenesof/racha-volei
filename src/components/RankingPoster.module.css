@@ -1,33 +1,54 @@
-/* Cartaz de final: os três primeiros do ranking em faixas de cor cheia, com a foto de cada um. */
-.poster { overflow: hidden; border-radius: 26px; background: #1b0b47; color: #fff; }
-.head { padding: 18px 18px 16px; }
-.eyebrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; font-weight: 700; color: #d6cdf5; }
-.head h1 { margin-top: 4px; font-size: clamp(34px, 10vw, 58px); line-height: 1.08; text-transform: uppercase; }
+/* Cartaz de final: os três primeiros do ranking em faixas de cor cheia, com a foto de cada um.
+   --fit é a altura livre entre o cabeçalho e o menu de baixo: os três cabem na tela sem rolar. */
+.poster { --fit: clamp(330px, calc(100svh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 640px); overflow: hidden; border-radius: 26px; background: #1b0b47; color: #fff; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 66px; }
+.board { min-width: 0; }
+.head { display: flex; height: 66px; flex-direction: column; justify-content: center; padding: 4px 0 0 16px; }
+.eyebrow { display: flex; justify-content: space-between; gap: 4px 12px; padding-right: 12px; font-size: 12px; font-weight: 700; line-height: 1.3; color: #d6cdf5; white-space: nowrap; }
+.head h1 { font-size: 30px; line-height: 1.25; text-transform: uppercase; white-space: nowrap; }
+.nobody { padding: 24px 16px; font-size: 15px; font-weight: 700; color: #d6cdf5; }
+
+/* Aba em pé: qual ranking e qual período. */
+.rail { display: flex; flex-direction: column; gap: 4px; padding: 8px 5px; background: #2a1266; }
+.rail > * { position: relative; display: flex; max-height: 112px; min-height: 54px; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 16px; color: #e4dbff; font-size: 11px; font-weight: 800; line-height: 1.2; transition: background .15s; }
+.rail > button[aria-pressed="true"] { background: #c6f432; color: #1b0b47; }
+.rail small { font-size: 12px; font-weight: 900; }
+.period { cursor: pointer; background: #1b0b47; }
+.period[data-loading] { opacity: .5; }
+.period select { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; font-size: 16px; }
+.period option { background: #fff; color: #1b0b47; }
+.rail > button:focus-visible, .period:focus-within { outline: 3px solid #fff; outline-offset: -3px; }
 
 .strip { position: relative; container-type: inline-size; display: block; width: 100%; overflow: hidden; text-align: left; background: var(--bg); color: var(--ink); }
-.first { --bg: #c6f432; --shade: #a9d916; --ink: #1b0b47; --name: #1b0b47; --h: 184px; --max: 104px; }
-.second { --bg: #ff5f6d; --shade: #e8434f; --ink: #1b0b47; --name: #fff; --h: 116px; --max: 54px; }
-.third { --bg: #59c3f0; --shade: #38a5d6; --ink: #1b0b47; --name: #1b0b47; --h: 116px; --max: 54px; }
-.photo { position: absolute; right: 0; top: 0; bottom: 0; display: flex; width: 44%; align-items: center; justify-content: center; overflow: hidden; background: var(--shade); clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); }
+.first { --bg: #c6f432; --shade: #a9d916; --ink: #1b0b47; --name: #1b0b47; --h: calc(var(--fit) * .4); --max: 104px; --k: .4; --place: 21px; }
+.second, .third { --k: .35; --place: 18px; }
+.second { --bg: #ff5f6d; --shade: #e8434f; --ink: #1b0b47; --name: #fff; --h: calc(var(--fit) * .3); --max: 60px; }
+.third { --bg: #59c3f0; --shade: #38a5d6; --ink: #1b0b47; --name: #1b0b47; --h: calc(var(--fit) * .3); --max: 60px; }
+.photo { position: absolute; right: 0; top: 0; bottom: 0; display: flex; width: 46%; align-items: center; justify-content: center; overflow: hidden; background: var(--shade); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); }
 .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
 .initial { font-size: calc(var(--h) * .6); opacity: .55; }
-.text { position: relative; display: flex; width: 58%; min-height: var(--h); flex-direction: column; justify-content: center; padding: 10px 0 10px 18px; }
-.name { width: max-content; max-width: none; font-size: min(var(--max), calc(50cqw / (var(--len) * .5))); line-height: 1.24; text-transform: uppercase; color: var(--name); }
+.text { position: relative; display: flex; width: 56%; min-height: var(--h); flex-direction: column; justify-content: center; padding: 6px 0 6px 16px; }
+.name { width: max-content; max-width: none; font-size: min(var(--max), calc(var(--h) * var(--k)), calc(47cqw / (var(--len) * .5))); line-height: 1.24; text-transform: uppercase; color: var(--name); }
 .surname { overflow: hidden; font-size: 13px; font-weight: 800; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.place { margin-top: 2px; font-size: 19px; line-height: 1.2; }
-.first .place { font-size: 24px; }
-.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; font-size: 12px; font-weight: 800; line-height: 1.3; }
+.place { margin-top: 2px; font-size: min(var(--place), calc(48cqw / (var(--chars) * .42))); line-height: 1.2; white-space: nowrap; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; margin-top: 2px; font-size: 12px; font-weight: 800; line-height: 1.3; }
 .tags span { display: inline-flex; align-items: center; gap: 3px; }
-.details { padding: 12px 18px 14px; background: #2a1266; }
+.details { padding: 12px 16px 14px; background: #2a1266; }
 .foot { padding: 12px; }
 
 @media (min-width: 64rem) {
-  .poster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .head, .foot, .details, .firstBox { grid-column: 1 / -1; }
-  .first { --h: 260px; --max: 170px; }
-  .second, .third { --h: 170px; --max: 84px; }
+  .poster { --fit: clamp(400px, calc(100svh - 260px), 560px); }
+  .stage { grid-template-columns: minmax(0, 1fr) 104px; }
+  .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .head, .nobody, .details, .firstBox { grid-column: 1 / -1; }
+  .head { height: 96px; padding-left: 28px; }
+  .head h1 { font-size: 46px; line-height: 1.2; }
+  .eyebrow { padding-right: 24px; font-size: 13px; }
+  .rail { padding: 10px 8px; }
+  .rail > * { max-height: 120px; font-size: 13px; }
+  .first { --h: calc(var(--fit) * .58); --max: 170px; }
+  .second, .third { --h: calc(var(--fit) * .42); --max: 84px; }
   .text { padding-left: 28px; }
   .firstBox .photo { width: 34%; }
-  .place { font-size: 24px; } .first .place { font-size: 34px; }
-  .head { padding: 24px 28px 20px; }
+  .first { --place: 34px; } .second, .third { --place: 24px; }
 }

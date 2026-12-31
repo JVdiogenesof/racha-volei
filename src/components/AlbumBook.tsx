@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "@/components/AppLink";
 import { markAlbumOpened } from "@/app/(app)/perfil/actions";
 import type { PackItem } from "@/lib/album";
@@ -225,7 +225,7 @@ export function AlbumBook({ stickers, total, pack: initialPack }: { stickers: Al
           <Pack className={css.packMini} />
           <span>
             <strong className={anton.className}>Tem pacotinho para abrir</strong>
-            <span>Dentro dele está quem jogou no seu time</span>
+            <span>Veja quem jogou no seu time</span>
           </span>
           <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />
         </button>
@@ -233,13 +233,16 @@ export function AlbumBook({ stickers, total, pack: initialPack }: { stickers: Al
 
       <section ref={book} className={css.book} aria-label="Álbum">
         <header className={css.cover}>
-          <h2 className={anton.className}>Álbum VPA 2027</h2>
-          <p>{stickers.length - waiting.size} de {total} figurinhas coladas</p>
+          <div className={css.coverTop}>
+            <Link href="/perfil" aria-label="Voltar para Meu perfil"><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
+            <h1 className={anton.className}>Álbum VPA 2027</h1>
+          </div>
           <span className={css.bar} aria-hidden><span style={{ width: `${total ? ((stickers.length - waiting.size) / total) * 100 : 0}%` }} /></span>
           <div className={css.tabs} role="group" aria-label="O que mostrar">
             {([[true, "Minhas"], [false, "Álbum todo"]] as const).map(([value, label]) => (
               <button key={label} type="button" aria-pressed={onlyMine === value} onClick={() => { setOnlyMine(value); setPage(0); }}>{label}</button>
             ))}
+            <p>{stickers.length - waiting.size} de {total}<span className="sr-only"> figurinhas coladas</span></p>
           </div>
         </header>
 

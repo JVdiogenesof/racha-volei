@@ -231,6 +231,7 @@ export function Leaderboard({
   eyebrow,
   badge,
   footer,
+  rail,
   belowList,
 }: {
   title: string;
@@ -239,6 +240,8 @@ export function Leaderboard({
   badge?: string;
   /** Mostrado dentro do topo, abaixo dos três primeiros (ex.: "Sua posição"). */
   footer?: ReactNode;
+  /** Aba em pé na lateral do cartaz (qual ranking e qual período). */
+  rail: ReactNode;
   /** Mostrado depois da lista (ex.: faixa de resumo e "como funciona"). */
   belowList?: ReactNode;
   icon: ReactNode;
@@ -275,6 +278,8 @@ export function Leaderboard({
   return (
     <div className="space-y-2">
       <header className={css.poster}>
+        <div className={css.stage}>
+        <div className={css.board}>
         <div className={css.head}>
           <p className={css.eyebrow}>
             <span>{eyebrow}</span>
@@ -308,7 +313,7 @@ export function Leaderboard({
                 <span className={css.text}>
                   <span className={`${css.name} ${anton.className}`} style={{ "--len": Math.max(3, firstName.length) } as CSSProperties}>{firstName}</span>
                   {restOfName.length > 0 && <span className={css.surname}>{restOfName.join(" ")}</span>}
-                  <span className={`${css.place} ${anton.className}`}>
+                  <span className={`${css.place} ${anton.className}`} style={{ "--chars": `1º lugar, ${entry.displayValue ?? `${entry.count} ${unit}`}`.length } as CSSProperties}>
                     {place + 1}º lugar, <AnimatedMetric value={entry.displayValue ?? `${entry.count} ${unit}`} />
                   </span>
                   <PosterTags entry={entry} isMe={entry.profileId === currentProfileId} qualified={tier === "green" || tier === "blue"} />
@@ -318,6 +323,11 @@ export function Leaderboard({
             </Fragment>
           );
         })}
+
+        {podium.length === 0 && <p className={css.nobody}>Ainda não há ninguém neste ranking.</p>}
+        </div>
+        {rail}
+        </div>
 
         {footer && <div className={css.foot}>{footer}</div>}
       </header>
