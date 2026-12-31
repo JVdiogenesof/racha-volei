@@ -102,7 +102,8 @@ async function persistTeamGeneration(
     if (clearMatchesError) throw userError(clearMatchesError.message);
   }
 
-  await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId);
+  // Só sai de "aberto": refazer os times com o racha rolando não pode "desiniciar" o evento.
+  await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId).eq("status", "open");
 
   const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR");
   await sendPushToProfiles(

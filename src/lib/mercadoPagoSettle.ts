@@ -34,7 +34,9 @@ export async function settleMercadoPagoOrder(orderId: string): Promise<"paid" | 
     // Nem racha nem Copa: pode ser uma doação da aba Apoiar.
     return (await settleApprovedDonationOrder(orderId)) === "unknown" ? "unknown" : "paid";
   }
-  if (intent.status === "paid") return "paid";
+  // Já processado (inclusive quem depois desistiu, pediu reembolso ou passou a
+  // vaga): o Mercado Pago reenvia o aviso e não há nada a fazer.
+  if (["paid", "credited", "cancelled_late", "refund_requested", "transferred"].includes(intent.status)) return "paid";
 
   const { error } = await supabase.rpc("complete_event_pix_payment", {
     p_intent_id: intent.id,

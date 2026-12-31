@@ -8,6 +8,7 @@ import { requireEventParticipant, requireOrganizer, requireProfile } from "@/lib
 import { BUSY_MESSAGE } from "@/lib/busy";
 import { removeFromCurrentTeam } from "@/lib/teamCleanup";
 import { sendPushToProfiles } from "@/lib/push";
+import { offerNextSpot } from "@/lib/spotOffer";
 import { isRegistrationOpen } from "@/lib/registrationSchedule";
 import { newcomerSetterSpotsFor, setterSpotsFor } from "@/lib/rachaSpots";
 
@@ -17,15 +18,7 @@ import { newcomerSetterSpotsFor, setterSpotsFor } from "@/lib/rachaSpots";
  * por notificação -- sem o aviso, a oferta podia vencer sem ninguém ver.
  */
 async function offerFreedSpot(supabase: Awaited<ReturnType<typeof createClient>>, eventId: string) {
-  const { data: offeredProfileId } = await supabase.rpc("advance_spot_offer", { p_event_id: eventId });
-  if (!offeredProfileId) return;
-  const { data: event } = await supabase.from("events").select("date").eq("id", eventId).maybeSingle();
-  const dateLabel = event ? new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR") : "";
-  await sendPushToProfiles(supabase, [offeredProfileId as string], {
-    title: "Abriu uma vaga pra você!",
-    body: `Alguém desistiu do racha de ${dateLabel}. Você tem 1h pra pagar e garantir a vaga.`,
-    url: `/racha/${eventId}/confirmar`,
-  });
+  await offerNextSpot(supabase, eventId);
 }
 
 export async function setAttendance(formData: FormData) {
@@ -59,6 +52,28 @@ export async function setAttendance(formData: FormData) {
     .eq("event_id", eventId)
     .eq("profile_id", profile.id)
     .maybeSingle();
+
+  // Tela antiga (outra aba, outro aparelho) não pode rebaixar quem já está na
+  // lista nem mandar para o fim da fila quem já está esperando.
+  if (status === "interested" && (previous?.status === "confirmed" || previous?.status === "interested")) {
+    revalidatePath(`/racha/${eventId}/confirmar`);
+    return;
+  }
+  // Quem pagou no Pix sai pelo "Desistir" (saldo ou reembolso). Um "Não vou" de
+  // tela antiga tiraria a vaga sem registrar o que fazer com o dinheiro.
+  if (status === "declined" && previous?.status === "confirmed") {
+    const { data: payment, error: paymentError } = await supabase
+      .from("payments")
+      .select("paid, payment_source")
+      .eq("event_id", eventId)
+      .eq("profile_id", profile.id)
+      .maybeSingle();
+    if (paymentError) throw userError(paymentError.message);
+    if (payment?.paid && payment.payment_source === "pix") {
+      revalidatePath(`/racha/${eventId}/confirmar`);
+      throw userError("Sua vaga já está paga. Atualize a tela e use “Desistir ou passar a vaga” para ficar com saldo ou pedir reembolso.");
+    }
+  }
 
   // Só é "cancelamento" de verdade quem tava confirmado e saiu da lista --
   // marcar "não vou" sem nunca ter confirmado é resposta normal, não alarme.
