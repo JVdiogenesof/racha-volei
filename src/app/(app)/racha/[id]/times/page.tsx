@@ -4,6 +4,8 @@ import { loadEventTeams } from "@/lib/eventTeams";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { teamFormatLabel } from "@/lib/rachaFormat";
 import { teamColor } from "@/lib/teamColors";
+import { teamBrandFor } from "@/lib/teamLogos";
+import { MzHeader } from "@/components/MzHeader";
 import { PlayerActionSelect } from "@/components/PlayerActionSelect";
 import { SwapPlayerRow, TeamSwapBoard } from "@/components/TeamSwapBoard";
 import { AddToTeamSelect } from "@/components/AddToTeamSelect";
@@ -54,20 +56,15 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="space-y-3">
-      <header className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <Link href={`/racha/${id}`} className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300 hover:text-purple-200">← Racha · {eventDateLabel}</Link>
-          <h1 className="mt-0.5 flex flex-wrap items-center gap-2 text-2xl font-black text-white">
-            Times
-            {event.is_pre_torneio && <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">PRÉ-TORNEIO</span>}
-            {event.is_mini_torneio && <LigaBadge />}
-          </h1>
-          <p className="mt-0.5 text-xs text-white/50">{event.num_teams} times · {teamFormatLabel(event.team_size)}</p>
-        </div>
-        <Link href={`/racha/${id}/confrontos`} className="mb-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-sm font-bold text-white hover:bg-white/10">
-          Confrontos <ArrowRight className="h-4 w-4" />
-        </Link>
-      </header>
+      <MzHeader title="Times" tag={`${event.num_teams} times · ${teamFormatLabel(event.team_size)}`}>
+        <Link href={`/racha/${id}`} className="text-xs font-bold text-white/70 hover:text-white">Racha · {eventDateLabel}</Link>
+        {event.is_pre_torneio && <span className="rounded-lg bg-[#ffd23f] px-2 py-0.5 text-[10px] font-black text-[#1b0b47]">PRÉ-TORNEIO</span>}
+        {event.is_mini_torneio && <LigaBadge />}
+      </MzHeader>
+
+      <Link href={`/racha/${id}/confrontos`} className="mz-bloco mz-amarelo flex min-h-13 items-center justify-center gap-2 text-sm font-black">
+        Ver confrontos <ArrowRight className="h-4 w-4" />
+      </Link>
 
       <TeamsToolbar
         eventId={id}
@@ -150,35 +147,43 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {teams.map((team) => {
               const color = teamColor(team.name, team.teamNumber);
+              const logo = teamBrandFor(team.name)?.logoWeb ?? null;
               const sum = team.members.reduce((total, member) => total + member.overall, 0);
               const info = [!isTournament && team.wins + team.losses > 0 ? `${team.wins}V · ${team.losses}D` : null, showNotes ? `soma ${sum.toFixed(1)}` : null].filter(Boolean).join(" · ");
               return (
-                <section key={team.id} className="min-w-0 self-start overflow-hidden rounded-2xl border bg-white/[0.025]" style={{ borderColor: `${color}80` }}>
-                  <header className="flex items-center gap-1 py-1 pl-2.5 pr-1" style={{ background: color }}>
-                    <span className="min-w-0 flex-1 py-1">
-                      <h2 className="break-words text-sm font-black uppercase leading-tight tracking-wide text-white">{team.name}</h2>
-                      {info && <p className="text-[10px] font-bold leading-tight text-white/85">{info}</p>}
-                    </span>
-                    {(event.status === "finished" || team.wins + team.losses > 0 || finalMatch?.scoreA != null) && (
-                      <ShareTeamArtButton eventId={id} teamId={team.id} teamName={team.name} mode="resultado" iconOnly />
+                <section key={team.id} className="mz-bloco min-w-0 self-start text-white" style={{ background: color, color: "#fff" }}>
+                  <header className="px-2 pt-3 text-center">
+                    {logo ? (
+                      <h2>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- logo local já no tamanho certo */}
+                        <img src={logo} alt={team.name} width={640} height={516} className="mx-auto w-full max-w-44 drop-shadow-lg" />
+                      </h2>
+                    ) : (
+                      <h2 className="mz-titulo break-words text-[1.6rem]">{team.name}</h2>
                     )}
-                    <ShareTeamArtButton eventId={id} teamId={team.id} teamName={team.name} mode="escalacao" iconOnly />
+                    {info && <p className="text-[11px] font-bold leading-tight text-white/85">{info}</p>}
+                    <div className="mt-1 flex justify-center gap-1">
+                      {(event.status === "finished" || team.wins + team.losses > 0 || finalMatch?.scoreA != null) && (
+                        <ShareTeamArtButton eventId={id} teamId={team.id} teamName={team.name} mode="resultado" iconOnly />
+                      )}
+                      <ShareTeamArtButton eventId={id} teamId={team.id} teamName={team.name} mode="escalacao" iconOnly />
+                    </div>
                   </header>
 
-                  <ul className="divide-y divide-white/8 px-2">
+                  <ul className="grid grid-cols-3 gap-x-1 gap-y-2 px-1.5 pb-3 pt-2 lg:grid-cols-3">
                     {team.members.map((member) => (
-                      <li key={member.teamMemberId} className="py-0.5">
+                      <li key={member.teamMemberId} className="min-w-0">
                         <SwapPlayerRow teamMemberId={member.teamMemberId} teamId={team.id} fullName={member.fullName}>
-                          <span className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 py-1">
-                            <Avatar src={member.avatarUrl} name={member.fullName} size="sm" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block break-words text-[13px] font-semibold leading-tight text-white">{member.fullName}</span>
-                              {showNotes && <span className="block text-[10px] leading-tight text-white/40">{member.overall.toFixed(1)}</span>}
+                          <span className="flex w-full min-w-0 flex-col items-center gap-0.5 text-center">
+                            <span className="relative">
+                              <span className="block rounded-full border-2 border-white">
+                                <Avatar src={member.avatarUrl} name={member.fullName} size="sm" />
+                              </span>
+                              {member.isSetter && <span title="Levantador(a)" aria-label="Levantador(a)" className="absolute -right-1.5 -top-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white text-[10px] font-black text-[#1b0b47]">L</span>}
+                              {orphanedTeamMemberIds.has(member.teamMemberId) && <span title="Não está mais confirmado(a)" className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-red-500" />}
                             </span>
-                            {orphanedTeamMemberIds.has(member.teamMemberId) && <span title="Não está mais confirmado(a)" className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-400" />}
-                            {member.isSetter && (
-                              <span title="Levantador(a)" aria-label="Levantador(a)" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white ring-1 ring-white/40" style={{ background: color }}>L</span>
-                            )}
+                            <span className="line-clamp-2 w-full break-words text-[11px] font-extrabold leading-tight">{member.fullName.split(" ")[0]}</span>
+                            {showNotes && <span className="text-[10px] leading-none text-white/75">{member.overall.toFixed(1)}</span>}
                           </span>
                         </SwapPlayerRow>
                       </li>
@@ -186,7 +191,7 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
                   </ul>
 
                   {canManage && team.members.length < event.team_size && (
-                    <div className="border-t border-white/8 p-2">
+                    <div className="border-t border-white/25 bg-[#1b0b47]/35 p-2">
                       <AddToTeamSelect action={addToTeam} eventId={id} teamId={team.id} players={addablePlayers} compact />
                     </div>
                   )}
