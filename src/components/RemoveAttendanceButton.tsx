@@ -42,7 +42,7 @@ export function RemoveAttendanceButton({
       aria-label={`Remover ${fullName}`}
       className={
         showMobileLabel
-          ? "flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-red-300/15 bg-red-400/5 px-2 text-xs font-medium text-red-200/70 hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50 sm:h-9 sm:w-9 sm:rounded-full sm:px-0"
+          ? "flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-red-300/15 bg-red-400/5 px-2 text-xs font-medium text-red-200/70 hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50"
           : "ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/40 hover:bg-red-500/15 hover:text-red-400 disabled:opacity-50"
       }
     >
@@ -51,7 +51,7 @@ export function RemoveAttendanceButton({
       ) : (
         <UserMinus className="h-3.5 w-3.5" strokeWidth={2} />
       )}
-      {showMobileLabel && <span className="sm:hidden">Remover</span>}
+      {showMobileLabel && <span>Remover</span>}
     </button>
   );
 }

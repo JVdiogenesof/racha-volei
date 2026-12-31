@@ -24,6 +24,8 @@ import { CopyPixButton } from "@/components/CopyPixButton";
 import { ConfirmedCounter } from "@/components/ConfirmedCounter";
 import { ShareConfirmedListArtButton } from "@/components/ShareConfirmedListArtButton";
 import { GuestRatingEditor } from "@/components/GuestRatingEditor";
+import { rachaDayParts } from "@/lib/rachaDates";
+import { PhotoSheet } from "@/components/PhotoSheet";
 import { OrganizerListDock } from "@/components/OrganizerListDock";
 import { RachaListTabs } from "@/components/RachaListTabs";
 import { RachaHowToJoin, joinMode, type JoinStatus } from "@/components/RachaHowToJoin";
@@ -61,7 +63,6 @@ import { teamFormatLabel } from "@/lib/rachaFormat";
 import { COPA_ENABLED } from "@/lib/copaFlag";
 import { COPA_PATH } from "@/lib/copaVpa";
 import { finishEvent, startEvent } from "../actions";
-import { LigaBadge } from "@/components/LigaBadge";
 
 /** "qui 19/11 às 20:00:51": quando a pessoa entrou na lista e confirmou (horário de Fortaleza). */
 function confirmedAtLabel(iso: string) {
@@ -353,7 +354,6 @@ export default async function ConfirmarPresencaPage({
 
   const isInProgress = event.status === "in_progress";
   const statusInfo = EVENT_STATUS_LABELS[event.status];
-  const dayTitle = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "");
   // O que o organizador precisa conferir fica junto, com a contagem à vista.
   const refundCount = (refundRequests ?? []).length;
   const pendingCount = refundCount + pendingExpiredPix.length;
@@ -452,43 +452,21 @@ export default async function ConfirmarPresencaPage({
     date: event.date,
     time: event.time,
     location: event.location,
-    position: myPosition || null,
+    position: canSeeConfirmados ? myPosition || null : null,
     total: event.max_players ?? confirmados.length,
     paid: Boolean(myPayment?.paid),
   };
+
+  const dayParts = rachaDayParts(event.date);
+  const weekday = dayParts.weekdayLong;
+  const waiting = (myStatus === "confirmed" && !myPayment?.paid && Boolean(event.price_per_player)) || myStatus === "interested";
+  const tone = eventCancelled || eventFinished ? "mz-azul" : waiting ? "mz-amarelo" : myStatus !== "confirmed" && isFull ? "mz-azul" : "mz-lima";
+  const TAG = "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-black";
 
   return (
     <div className={`mx-auto max-w-3xl space-y-3 ${profile.is_organizer ? "pb-40" : ""}`}>
       <ToastFromQuery param="criado" message="Racha criado com sucesso!" />
       <PaymentConfirmedBanner dedupeKey={recentlyPaidAt} eventId={id} ticket={myStatus === "confirmed" ? myTicket : null} />
-
-      <header className="space-y-1.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link href="/racha" className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300 hover:text-purple-200">← Rachas</Link>
-            <h1 className="mt-0.5 text-2xl font-black capitalize text-white">{dayTitle}</h1>
-          </div>
-          {statusInfo && <span className={`mt-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${statusInfo.className}`}>{statusInfo.label}</span>}
-        </div>
-        <p className="break-words text-sm font-bold text-white/85">
-          {[event.time ? event.time.slice(0, 5) : "Horário a definir", event.location ?? "Local a definir", event.price_per_player ? `R$ ${Number(event.price_per_player).toFixed(2).replace(".", ",")}` : null].filter(Boolean).join(" · ")}
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-purple-50">{event.num_teams} times · {teamFormatLabel(event.team_size)}</span>
-          {rachaLevel !== null && <RachaLevelBadge level={rachaLevel} />}
-          {event.special_rank_bonus && <span className="flex items-center gap-1 rounded-full bg-fuchsia-500/25 px-2.5 py-1 text-[11px] font-bold text-fuchsia-100"><Star className="h-3 w-3" strokeWidth={2.5} />Especial · 1º e 2º ganham +5% no ranking</span>}
-          {event.is_pre_torneio && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200"><Award className="h-3 w-3" strokeWidth={2} />Pré-torneio · o campeão garante vaga</span>}
-          {event.is_mini_torneio && <LigaBadge size="md" />}
-          {event.invite_only && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-amber-950">Só classificados do ranking</span>}
-        </div>
-        {COPA_ENABLED && (cupQualifierName || cupFinal) && (
-          <Link href={COPA_PATH} className="flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20">
-            <Trophy className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2} />
-            <span className="min-w-0 flex-1">{cupFinal ? `Final da ${cupFinal.name} · só classificados` : `Classificatória da ${cupQualifierName} · o time campeão vai pra final`}</span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
-          </Link>
-        )}
-      </header>
 
       {myPendingOffer && (
         <SpotOfferBanner
@@ -502,10 +480,39 @@ export default async function ConfirmarPresencaPage({
         />
       )}
 
-      {/* "Sua vaga": tudo sobre a situação de quem está vendo fica neste cartão. */}
-      <section className="copa-frame rounded-3xl" aria-label="Sua vaga">
-        <div className="copa-hero theme-ranking rounded-[22px]">
-          <div className="relative z-10 space-y-3 p-3.5">
+      {/* Data do racha e "sua vaga": tudo sobre a situação de quem está vendo fica neste bloco. */}
+      <section className={`mz-bloco ${tone}`} aria-label="Sua vaga">
+        <div className="space-y-3 p-3.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {statusInfo && <span className={`${TAG} mz-escuro`}>{statusInfo.label}</span>}
+            <span className={`${TAG} bg-[#1b0b47] text-[#c6f432]`}>{event.num_teams} times · {teamFormatLabel(event.team_size)}</span>
+            {event.special_rank_bonus && <span className={`${TAG} mz-roxo`}><Star className="h-3 w-3" strokeWidth={2.5} />Especial · 1º e 2º ganham +5% no ranking</span>}
+            {event.is_pre_torneio && <span className={`${TAG} mz-escuro`}><Award className="h-3 w-3" strokeWidth={2} />Pré-torneio · o campeão garante vaga</span>}
+            {event.is_mini_torneio && <span className={`${TAG} mz-roxo`}>Liga VPA</span>}
+            {event.invite_only && <span className={`${TAG} mz-escuro`}>Só classificados do ranking</span>}
+            {rachaLevel !== null && <span className="rounded-full bg-[#1b0b47] px-2.5 py-1"><RachaLevelBadge level={rachaLevel} /></span>}
+          </div>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="min-w-0">
+              <span className="mz-titulo block break-words text-[clamp(2rem,10vw,3.4rem)]">{weekday}</span>
+              <span className="mz-titulo block text-[26px]">{event.time ? event.time.slice(0, 5).replace(":00", "h").replace(":", "h") : "Horário a definir"}</span>
+              <span className="mt-0.5 block break-words text-sm font-bold">
+                {[event.location ?? "Local a definir", event.price_per_player ? `R$ ${Number(event.price_per_player).toFixed(2).replace(".", ",")}` : null].filter(Boolean).join(" · ")}
+              </span>
+            </h1>
+            <p className="shrink-0 text-center">
+              <span className="mz-titulo block text-[clamp(4rem,22vw,6.5rem)] leading-[1.05]">{dayParts.day}</span>
+              <span className="mz-titulo -mt-1 block text-lg">{dayParts.monthShort}</span>
+            </p>
+          </div>
+          {COPA_ENABLED && (cupQualifierName || cupFinal) && (
+            <Link href={COPA_PATH} className="mz-escuro flex items-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-bold">
+              <Trophy className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2} />
+              <span className="min-w-0 flex-1">{cupFinal ? `Final da ${cupFinal.name} · só classificados` : `Classificatória da ${cupQualifierName} · o time campeão vai pra final`}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
+            </Link>
+          )}
+          <div className="mz-escuro space-y-3 rounded-2xl p-3.5">
             {!eventFinished && !eventCancelled && (
               <>
                 <ConfirmedCounter
@@ -819,8 +826,8 @@ export default async function ConfirmarPresencaPage({
       {specialWinners.length > 0 && <SpecialWinners winners={specialWinners} />}
 
       <nav aria-label="Áreas do racha" className="grid grid-cols-2 gap-2">
-        <AreaLink href={`/racha/${id}/times`} icon={UsersRound} label="Times" />
-        <AreaLink href={`/racha/${id}/confrontos`} icon={Swords} label="Confrontos" />
+        <AreaLink href={`/racha/${id}/times`} icon={UsersRound} label="Times" tone="mz-amarelo" />
+        <AreaLink href={`/racha/${id}/confrontos`} icon={Swords} label="Confrontos" tone="mz-coral" />
         {profile.is_organizer && <AreaLink href={`/racha/${id}/chamada`} icon={AlarmClock} label="Chamada: quem chegou no horário" wide />}
         {isInProgress && <AreaLink href={`/racha/${id}/resumo`} icon={Trophy} label="Jogos do dia" wide />}
       </nav>
@@ -1098,7 +1105,7 @@ export default async function ConfirmarPresencaPage({
               </p>
             )}
           </div>
-          <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-4 gap-x-1.5 gap-y-3 min-[420px]:grid-cols-5 sm:grid-cols-6">
             {confirmadosPorLote.map((a, index) => {
               const p = a.profiles as unknown as { full_name: string; avatar_url: string | null; avatar_frame: string | null; is_setter: boolean; status: string } | null;
               const overall = overallFor(a.profile_id);
@@ -1117,21 +1124,38 @@ export default async function ConfirmarPresencaPage({
               return (
                 <Fragment key={a.profile_id}>
                 {splitConfirmedByBatch && index === 0 && (
-                  <li className="flex items-center gap-2 pt-1 sm:col-span-2">
+                  <li className="col-span-full flex items-center gap-2 pt-1">
                     <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-black text-white/80">Lote 1 · {lote1ListCount}</span>
                     <span className="text-[11px] text-white/40">entram nas vagas do Lote 1</span>
                   </li>
                 )}
                 {splitConfirmedByBatch && index === lote1ListCount && (
-                  <li className="flex items-center gap-2 pt-3 sm:col-span-2">
+                  <li className="col-span-full flex items-center gap-2 pt-2">
                     <span className="rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-black text-cyan-100">Lote 2 · {confirmadosPorLote.length - lote1ListCount}</span>
                     <span className="text-[11px] text-white/40">garantidos para o Lote 2, não gastam o Lote 1</span>
                   </li>
                 )}
-                <li
-                  className={`relative min-w-0 rounded-xl border px-2.5 py-2 ${a.profile_id === profile.id ? "border-purple-300/60 bg-purple-400/15" : "border-white/10 bg-white/[0.025]"}`}
+                <li className="min-w-0">
+                <PhotoSheet
+                  label={`${index + 1}º: ${p?.full_name ?? "jogador"}`}
+                  face={
+                    <>
+                      <span className="relative">
+                        <span className={`block rounded-full border-[3px] p-px ${profile.is_organizer ? (hasPaid ? "border-emerald-400" : "border-rose-500") : a.profile_id === profile.id ? "border-[#c6f432]" : "border-white/20"}`}>
+                          <Avatar src={p?.avatar_url} name={p?.full_name ?? "?"} size="lg" frame={p?.avatar_frame} still />
+                        </span>
+                        {isSetter && <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#6d3bf0]" title="Levantador(a)"><Volleyball className="h-3.5 w-3.5" strokeWidth={2.5} /></span>}
+                        {profile.is_organizer && !hasPaid ? (
+                          <span className="absolute inset-x-0 -bottom-1.5 mx-auto w-max rounded-md bg-rose-600 px-1.5 text-[10px] font-black">Falta</span>
+                        ) : isGuest ? (
+                          <span className="absolute inset-x-0 -bottom-1.5 mx-auto w-max rounded-md bg-[#1b0b47] px-1.5 text-[10px] font-black">Convid.</span>
+                        ) : null}
+                      </span>
+                      <span className="mt-1 max-w-full truncate text-[11px] font-extrabold">{a.profile_id === profile.id ? "Você" : (p?.full_name ?? "?").split(" ")[0]}</span>
+                    </>
+                  }
                 >
-                  <div className={`flex min-w-0 items-start gap-2.5 ${profile.is_organizer ? "pr-10" : ""}`}>
+                  <div className="flex min-w-0 items-start gap-2.5 pr-12">
                     <span className="w-5 shrink-0 pt-2 text-center text-xs font-semibold text-white/40">{index + 1}</span>
                     <Avatar src={p?.avatar_url} name={p?.full_name ?? "?"} size="sm" frame={p?.avatar_frame} />
                     <div className="min-w-0 flex-1 pt-0.5">
@@ -1182,10 +1206,7 @@ export default async function ConfirmarPresencaPage({
                     />
                   )}
                   {profile.is_organizer && (
-                    <details className="group">
-                      <summary aria-label={`Gerenciar ${p?.full_name ?? "jogador"}`} title="Gerenciar" className="absolute right-1.5 top-1.5 flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white group-open:bg-white/15 group-open:text-white [&::-webkit-details-marker]:hidden">
-                        <Settings2 className="h-4 w-4" />
-                      </summary>
+                    <div>
                       {a.confirmed_at && (
                         <p className="mt-2 border-t border-white/8 pt-2 text-[11px] tabular-nums text-white/50">Confirmou {confirmedAtLabel(a.confirmed_at)}</p>
                       )}
@@ -1193,29 +1214,38 @@ export default async function ConfirmarPresencaPage({
                     <div className="mt-1 rounded-lg border border-emerald-300/20 bg-emerald-400/5 p-2.5">
                       <p className="text-xs font-semibold text-emerald-200">Tirar {p?.full_name ?? "essa pessoa"} da lista</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-white/50">Pagou pelo Pix automático, por isso não some com o botão comum de remover -- use uma dessas opções pra manter o registro financeiro certo.</p>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <div className="mt-2 grid gap-2">
                         {isBeforePixCancellationDeadline ? (
                           <>
-                            <ActionForm action={organizerResolvePixAttendance} successMessage="Removido(a) da lista: o valor virou saldo da pessoa.">
-                              <input type="hidden" name="eventId" value={id} />
-                              <input type="hidden" name="profileId" value={a.profile_id} />
-                              <input type="hidden" name="choice" value="balance" />
-                              <button className="min-h-9 w-full rounded-lg border border-emerald-300/20 bg-emerald-400/10 px-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-400/20">Remover → vira saldo</button>
-                            </ActionForm>
-                            <ActionForm action={organizerResolvePixAttendance} successMessage="Removido(a) da lista. Pedido de reembolso criado para os administradores.">
-                              <input type="hidden" name="eventId" value={id} />
-                              <input type="hidden" name="profileId" value={a.profile_id} />
-                              <input type="hidden" name="choice" value="refund" />
-                              <button className="min-h-9 w-full rounded-lg border border-white/15 bg-white/5 px-2 text-xs font-semibold text-white/80 hover:bg-white/10">Remover → pedir reembolso</button>
-                            </ActionForm>
+                            <ConfirmActionButton
+                              action={organizerResolvePixAttendance}
+                              fields={{ eventId: id, profileId: a.profile_id, choice: "balance" }}
+                              confirmMessage={`Tirar ${p?.full_name ?? "essa pessoa"} da lista e guardar o valor como saldo?`}
+                              successMessage="Removido(a) da lista: o valor virou saldo da pessoa."
+                              className="min-h-9 w-full rounded-lg border border-emerald-300/20 bg-emerald-400/10 px-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-400/20"
+                            >
+                              Remover → vira saldo
+                            </ConfirmActionButton>
+                            <ConfirmActionButton
+                              action={organizerResolvePixAttendance}
+                              fields={{ eventId: id, profileId: a.profile_id, choice: "refund" }}
+                              confirmMessage={`Tirar ${p?.full_name ?? "essa pessoa"} da lista e pedir o reembolso?`}
+                              successMessage="Removido(a) da lista. Pedido de reembolso criado para os administradores."
+                              className="min-h-9 w-full rounded-lg border border-white/15 bg-white/5 px-2 text-xs font-semibold text-white/80 hover:bg-white/10"
+                            >
+                              Remover → pedir reembolso
+                            </ConfirmActionButton>
                           </>
                         ) : (
-                          <ActionForm action={organizerResolvePixAttendance} successMessage="Removido(a) da lista. O prazo já tinha passado, então não há saldo nem reembolso automático.">
-                            <input type="hidden" name="eventId" value={id} />
-                            <input type="hidden" name="profileId" value={a.profile_id} />
-                            <input type="hidden" name="choice" value="late_cancel" />
-                            <button className="min-h-9 w-full rounded-lg border border-amber-300/25 bg-amber-400/10 px-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/20 sm:col-span-2">Remover da lista (prazo já passou, sem saldo/reembolso)</button>
-                          </ActionForm>
+                          <ConfirmActionButton
+                              action={organizerResolvePixAttendance}
+                              fields={{ eventId: id, profileId: a.profile_id, choice: "late_cancel" }}
+                              confirmMessage={`Tirar ${p?.full_name ?? "essa pessoa"} da lista? Sem saldo nem reembolso.`}
+                              successMessage="Removido(a) da lista. O prazo já tinha passado, então não há saldo nem reembolso automático."
+                              className="min-h-9 w-full rounded-lg border border-amber-300/25 bg-amber-400/10 px-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
+                            >
+                              Remover da lista (prazo já passou, sem saldo/reembolso)
+                            </ConfirmActionButton>
                         )}
                         {transferCandidates.length > 0 && (
                           <ActionForm action={organizerTransferPixSpot} successMessage="Vaga transferida e registrada. O acerto entre as pessoas é feito fora do app." className="sm:col-span-2">
@@ -1249,12 +1279,12 @@ export default async function ConfirmarPresencaPage({
                       </ConfirmActionButton>
                     </div>
                   )}
-                      <div className="grid grid-cols-2 gap-2 pb-0.5 pt-2 sm:flex sm:items-center sm:justify-end">
+                      <div className="grid grid-cols-2 gap-2 pb-0.5 pt-2">
                       {!eventFinished && !eventCancelled && (
                         <ActionForm
                           action={setEventSetterRole}
                           successMessage={isSetter ? `${p?.full_name ?? "Jogador"} não será levantador(a) neste racha.` : `${p?.full_name ?? "Jogador"} será levantador(a) neste racha.`}
-                          className="min-w-0 sm:shrink-0"
+                          className="min-w-0"
                         >
                           <input type="hidden" name="eventId" value={id} />
                           <input type="hidden" name="profileId" value={a.profile_id} />
@@ -1263,21 +1293,21 @@ export default async function ConfirmarPresencaPage({
                             type="submit"
                             aria-label={isSetter ? `Desmarcar ${p?.full_name ?? "jogador"} como levantador` : `Marcar ${p?.full_name ?? "jogador"} como levantador`}
                             title={isSetter ? "Desmarcar levantador neste racha" : "Marcar levantador neste racha"}
-                            className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition sm:h-9 sm:w-9 sm:rounded-full sm:px-0 ${
+                            className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition ${
                               isSetter
                                 ? "border-purple-300/40 bg-purple-400/20 text-purple-100"
                                 : "border-white/10 bg-white/5 text-white/55 hover:border-purple-300/30 hover:bg-purple-400/10 hover:text-purple-200"
                             }`}
                           >
                             <span>🏐</span>
-                            <span className="sm:hidden">{isSetter ? "Tirar levant." : "Marcar levant."}</span>
+                            <span>{isSetter ? "Tirar levant." : "Marcar levant."}</span>
                           </button>
                         </ActionForm>
                       )}
                       {!(hasPaid && paymentSource === "pix") && <ActionForm
                         action={setPaymentStatus}
                         successMessage={hasPaid ? `${p?.full_name ?? "Jogador"}: pagamento desmarcado.` : `${p?.full_name ?? "Jogador"}: pagamento confirmado!`}
-                        className="min-w-0 sm:shrink-0"
+                        className="min-w-0"
                       >
                         <input type="hidden" name="eventId" value={id} />
                         <input type="hidden" name="profileId" value={a.profile_id} />
@@ -1286,32 +1316,32 @@ export default async function ConfirmarPresencaPage({
                           type="submit"
                           aria-label={hasPaid ? `Desmarcar pagamento de ${p?.full_name ?? "jogador"}` : `Marcar pagamento de ${p?.full_name ?? "jogador"}`}
                           title={hasPaid ? "Pago — clique para desmarcar" : "Pendente — clique para marcar como pago"}
-                          className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition sm:h-9 sm:w-9 sm:rounded-full sm:px-0 ${
+                          className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition ${
                             hasPaid
                               ? "border-green-400/40 bg-green-500/20 text-green-300 shadow-sm shadow-green-950/40"
                               : "border-white/10 bg-white/5 text-white/55 hover:border-green-400/30 hover:bg-green-500/10 hover:text-green-300"
                           }`}
                         >
                           <CircleDollarSign className="h-4 w-4" strokeWidth={hasPaid ? 2.5 : 2} />
-                          <span className="sm:hidden">{hasPaid ? "Pago" : "Pendente"}</span>
+                          <span>{hasPaid ? "Pago" : "Pendente"}</span>
                         </button>
                       </ActionForm>}
                       {!eventFinished && !eventCancelled && !(hasPaid && paymentSource === "pix") && (
-                        <ActionForm action={demoteToInterested} successMessage="Voltou pra interessados." className="min-w-0 sm:shrink-0">
+                        <ActionForm action={demoteToInterested} successMessage="Voltou pra interessados." className="min-w-0">
                           <input type="hidden" name="eventId" value={id} />
                           <input type="hidden" name="profileId" value={a.profile_id} />
                           <button
                             type="submit"
                             aria-label="Voltar pra interessados"
                             title="Voltar pra interessados"
-                            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-medium text-white/60 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9 sm:rounded-full sm:px-0"
+                            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-medium text-white/60 hover:bg-white/10 hover:text-white"
                           >
                             <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={2} />
-                            <span className="sm:hidden">Interessados</span>
+                            <span>Interessados</span>
                           </button>
                         </ActionForm>
                       )}
-                      {!(hasPaid && paymentSource === "pix") && <div className="min-w-0 sm:shrink-0">
+                      {!(hasPaid && paymentSource === "pix") && <div className="min-w-0">
                         <RemoveAttendanceButton
                           eventId={id}
                           profileId={a.profile_id}
@@ -1321,13 +1351,14 @@ export default async function ConfirmarPresencaPage({
                         />
                       </div>}
                       </div>
-                    </details>
+                    </div>
                   )}
+                </PhotoSheet>
                 </li>
                 </Fragment>
               );
             })}
-            {!confirmados.length && <li className="text-sm text-white/60">Ninguém confirmado ainda.</li>}
+            {!confirmados.length && <li className="col-span-full text-sm text-white/60">Ninguém confirmado ainda.</li>}
           </ul>
         </section>
         ) : null}
@@ -1418,11 +1449,11 @@ function SpecialWinners({ winners }: { winners: { name: string; place: number }[
   );
 }
 
-function AreaLink({ href, icon: Icon, label, wide = false }: { href: string; icon: LucideIcon; label: string; wide?: boolean }) {
+function AreaLink({ href, icon: Icon, label, wide = false, tone = "mz-azul" }: { href: string; icon: LucideIcon; label: string; wide?: boolean; tone?: string }) {
   return (
-    <Link href={href} className={`flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.05] px-3.5 text-sm font-black text-white hover:border-purple-300/40 hover:bg-white/[0.08] ${wide ? "col-span-2" : ""}`}>
-      <span className="flex items-center gap-2"><Icon className="h-4.5 w-4.5 text-purple-200" strokeWidth={2.25} /> {label}</span>
-      <ChevronRight className="h-4 w-4 text-white/40" />
+    <Link href={href} className={`mz-bloco ${tone} flex min-h-14 items-center justify-between gap-2 px-3.5 py-2 active:scale-[0.98] ${wide ? "col-span-2" : ""}`}>
+      <span className="flex min-w-0 items-center gap-2"><Icon className="h-5 w-5 shrink-0" strokeWidth={2.25} /> <span className={`mz-titulo ${wide ? "text-lg" : "truncate text-xl"}`}>{label}</span></span>
+      <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.75} />
     </Link>
   );
 }
