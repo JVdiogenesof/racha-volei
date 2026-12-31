@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Flame, Gauge, Search, Trophy, UsersRound, X } from "lucide-react";
+import { ChevronRight, Flame, Gauge, Scale, Search, Trophy, UsersRound, X } from "lucide-react";
+import Link from "./AppLink";
 import { Avatar } from "./Avatar";
 import { NicknameBadge } from "./NicknameBadge";
 import { AchievementDetailsModal } from "./AchievementDetailsModal";
@@ -47,6 +48,7 @@ function PlayerDetails({
   player,
   rank,
   showNotes,
+  viewerId,
   onClose,
   onAchievementClick,
   onBadgeClick,
@@ -54,6 +56,7 @@ function PlayerDetails({
   player: Player;
   rank: number;
   showNotes: boolean;
+  viewerId?: string;
   onClose: () => void;
   onAchievementClick: (achievement: Achievement) => void;
   onBadgeClick: (badge: Badge, earned: EarnedBadge) => void;
@@ -146,6 +149,12 @@ function PlayerDetails({
         </div>
         ) : null}
 
+        {viewerId !== player.id && (
+          <Link href={`/jogadores/comparar?b=${player.id}`} className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3 text-sm font-bold text-white">
+            <Scale className="h-4 w-4" /> Comparar comigo
+          </Link>
+        )}
+
         {performance ? (
           <div className="mt-3 rounded-2xl border border-white/8 bg-black/15 p-4">
             <div className="flex items-center justify-between gap-2">
@@ -225,7 +234,7 @@ function PlayerDetails({
   );
 }
 
-export function PlayerSearch({ players, showNotes = false, initialPlayerId }: { players: Player[]; showNotes?: boolean; initialPlayerId?: string }) {
+export function PlayerSearch({ players, showNotes = false, initialPlayerId, viewerId }: { viewerId?: string; players: Player[]; showNotes?: boolean; initialPlayerId?: string }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(() => players.find((player) => player.id === initialPlayerId) ?? null);
@@ -353,6 +362,7 @@ export function PlayerSearch({ players, showNotes = false, initialPlayerId }: { 
           player={selectedPlayer}
           rank={rankById.get(selectedPlayer.id) ?? 0}
           showNotes={showNotes}
+          viewerId={viewerId}
           onClose={() => setSelectedPlayer(null)}
           onAchievementClick={(achievement) => {
             setSelectedPlayer(null);

@@ -13,7 +13,8 @@ import { suggestRegistrationOpening } from "@/lib/registrationSchedule";
 import { todayStringInFortaleza } from "@/lib/today";
 import { createEvent, updateEvent, cancelEvent, deleteEvent } from "./actions";
 import { LigaBadge } from "@/components/LigaBadge";
-import { AttendanceIndicator, EventRow, FeaturedEventCard, NR_SPORT_TRAINING_MAPS_URL, isNrSportTraining, type AttendanceIndicatorData } from "@/components/RachaListCards";
+import { AttendanceIndicator, EventRow, FeaturedEventCard, NR_SPORT_TRAINING_MAPS_URL, type AttendanceIndicatorData } from "@/components/RachaListCards";
+import { isNrSportTraining } from "@/lib/places";
 
 type AttendanceStatus = "confirmed" | "interested" | "declined";
 

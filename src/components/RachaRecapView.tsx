@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "@/components/AppLink";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, Crown, Medal, Share2, Swords, Trophy, Users } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, Crown, Medal, Share2, Sparkles, Swords, Trophy, Users } from "lucide-react";
 import type { RachaRecap, RecapMatch, RecapMove, RecapTeam } from "@/lib/rachaRecap";
 import { teamBrandFor } from "@/lib/teamLogos";
 import { Avatar } from "@/components/Avatar";
@@ -9,6 +9,9 @@ import { ShareRachaSummaryButton } from "@/components/ShareRachaSummaryButton";
 import { ShareFinalResultArtButton } from "@/components/ShareFinalResultArtButton";
 import { ShareMvpArtButton } from "@/components/ShareMvpArtButton";
 import { LigaBadge, LIGA_NAME } from "@/components/LigaBadge";
+import { MvpVoteCard } from "@/components/MvpVoteCard";
+import { MVP_MAX_PICKS, dayHourLabel, type GuessState, type MvpPollState } from "@/lib/rachaPlay";
+import { castMvpVotes } from "@/app/(app)/racha/[id]/jogo-actions";
 
 /**
  * "Como foi o racha": junta o que antes ficava em três telas (Resultado,
@@ -44,7 +47,15 @@ function record(team: RecapTeam) {
   return `${team.wins}V ${team.losses}D${hasPoints ? ` · saldo ${balance > 0 ? "+" : ""}${balance}` : ""}`;
 }
 
-export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOrganizer: boolean }) {
+export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates, guess }: {
+  recap: RachaRecap;
+  isOrganizer: boolean;
+  viewerId: string;
+  poll: MvpPollState | null;
+  /** Quem jogou o racha (só vem com a votação aberta). */
+  candidates: { profileId: string; fullName: string; avatarUrl: string | null }[];
+  guess: GuessState | null;
+}) {
   const id = recap.event.id;
   const { event } = recap;
   const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
@@ -116,7 +127,20 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
         </NeonCard>
       )}
 
-      {/* Jogador Destaque (escolhido pelos organizadores) */}
+      {/* Quem acertou o palpite do time campeão */}
+      {finished && guess && champion && Object.keys(guess.counts ?? {}).length > 0 && (
+        <NeonCard solid innerClassName="p-4">
+          <p className="flex items-center gap-1.5 text-sm font-black text-white"><Sparkles className="h-4 w-4 text-amber-300" /> Palpite do campeão</p>
+          <p className="mt-2 text-sm leading-relaxed text-white/85">
+            {guess.winners.length ? `Acertaram e ganharam ${guess.reward} moedas: ${guess.winners.join(", ")}.` : "Ninguém acertou desta vez."}
+          </p>
+          {guess.my_team_id && (
+            <p className="mt-1 text-xs text-white/60">Seu palpite foi {teamById.get(guess.my_team_id)?.name ?? "outro time"}.</p>
+          )}
+        </NeonCard>
+      )}
+
+      {/* Jogador Destaque (votação da galera ou escolha da organização) */}
       {finished && (
         <NeonCard solid innerClassName="p-4">
           <div className="flex items-center justify-between gap-2">
@@ -125,7 +149,7 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
             </p>
             {isOrganizer && (
               <Link href={`/racha/${id}/mvp`} className="text-xs font-bold text-purple-300 hover:underline">
-                {recap.mvps.length ? "Alterar" : "Escolher"}
+                {recap.mvps.length ? "Alterar" : poll?.open ? "Ver votação" : "Escolher"}
               </Link>
             )}
           </div>
@@ -138,9 +162,29 @@ export function RachaRecapView({ recap, isOrganizer }: { recap: RachaRecap; isOr
                 </li>
               ))}
             </ul>
+          ) : poll?.open && poll.can_vote ? (
+            <div className="mt-2">
+              <MvpVoteCard
+                key={poll.my_votes.join()}
+                eventId={id}
+                candidates={candidates.filter((person) => person.profileId !== viewerId)}
+                myVotes={poll.my_votes}
+                maxPicks={MVP_MAX_PICKS}
+                closesLabel={dayHourLabel(poll.closes_at)}
+                voters={poll.voters}
+                action={castMvpVotes}
+              />
+            </div>
           ) : (
-            <p className="mt-2 text-xs text-white/55">Os organizadores ainda vão escolher o destaque deste racha.</p>
+            <p className="mt-2 text-xs text-white/55">
+              {poll?.open
+                ? `Quem jogou está votando até ${dayHourLabel(poll.closes_at)}. O resultado aparece aqui.`
+                : poll && !poll.outcome
+                  ? "A votação terminou. O resultado sai em alguns minutos."
+                  : "Os organizadores ainda vão escolher o destaque deste racha."}
+            </p>
           )}
+          {poll?.outcome === "decided" && recap.mvps.length > 0 && <p className="mt-3 text-xs text-white/60">Resultado da votação da galera.</p>}
         </NeonCard>
       )}
 

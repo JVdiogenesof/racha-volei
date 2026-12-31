@@ -26,7 +26,9 @@ export type ListNotificationKind =
   | "list_full"
   | "last_spots"
   | "reminder_eve"
-  | "reminder_day";
+  | "reminder_day"
+  | "mvp_result"
+  | "mvp_pick";
 
 type EventRow = {
   id: string;
@@ -40,7 +42,7 @@ type EventRow = {
   registration_opens_at: string | null;
 };
 
-type Audience = "members" | "confirmed" | "interested";
+type Audience = "members" | "confirmed" | "interested" | "organizers";
 
 const TZ = "America/Fortaleza";
 
@@ -146,6 +148,16 @@ export function describeListNotification(
           url: `/racha/${event.id}`,
         },
       };
+    case "mvp_result":
+      return {
+        audience: "confirmed",
+        payload: { title: "Saiu o Destaque do racha! 🏆", body: `A galera votou. Veja quem brilhou no racha de ${d}.`, url: `/racha/${event.id}/resumo` },
+      };
+    case "mvp_pick":
+      return {
+        audience: "organizers",
+        payload: { title: "Falta escolher o Destaque", body: `A votação do racha de ${d} terminou com empate ou poucos votos. Escolha você.`, url: `/racha/${event.id}/mvp` },
+      };
     case "reminder_day":
       return {
         audience: "confirmed",
@@ -159,6 +171,10 @@ export function describeListNotification(
 }
 
 async function audienceIds(supabase: SupabaseClient, event: EventRow, audience: Audience): Promise<string[]> {
+  if (audience === "organizers") {
+    const { data: organizers } = await supabase.from("profiles").select("id").eq("is_organizer", true);
+    return (organizers ?? []).map((p) => p.id);
+  }
   const { data: attendance } = await supabase.from("attendance").select("profile_id, status").eq("event_id", event.id);
   const rows = attendance ?? [];
   if (audience === "confirmed") return rows.filter((a) => a.status === "confirmed").map((a) => a.profile_id);

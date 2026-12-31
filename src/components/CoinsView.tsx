@@ -80,6 +80,7 @@ export function CoinsView({
     [Crown, "Ficar em 1º na Liga VPA", settings.champion],
     [Sparkles, "Ficar em 1º num racha especial", settings.special_champion],
     [Trophy, "Ganhar o pré-torneio", settings.pre_champion],
+    [Sparkles, "Acertar o palpite do time campeão", settings.guess_reward],
     [Scale, "Responder pesquisa do site (uma vez cada)", settings.survey],
   ];
 

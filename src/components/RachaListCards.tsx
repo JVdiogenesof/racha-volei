@@ -4,15 +4,11 @@ import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";
 import { teamFormatLabel } from "@/lib/rachaFormat";
 import { isRegistrationOpen, registrationInputParts } from "@/lib/registrationSchedule";
 import { LigaBadge } from "./LigaBadge";
+import { NR_SPORT_TRAINING_ADDRESS, isNrSportTraining } from "@/lib/places";
 
 /** Cartões da lista de rachas (aba Rachas). */
 
-export const NR_SPORT_TRAINING_ADDRESS = "NR Sport Training, Rua Maria Josefina Pessoa, 226, Fortaleza, Brazil";
 export const NR_SPORT_TRAINING_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(NR_SPORT_TRAINING_ADDRESS)}`;
-
-export function isNrSportTraining(location: string | null) {
-  return !!location && location.toLowerCase().includes("nr sport");
-}
 
 export type AttendanceIndicatorData = { label: string; className: string; icon: LucideIcon } | null;
 

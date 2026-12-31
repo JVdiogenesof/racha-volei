@@ -8,8 +8,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { ShareMvpArtButton } from "@/components/ShareMvpArtButton";
 import { setMvp, clearMvp } from "./actions";
 import { getActiveCommunity } from "@/lib/community";
-
-type Candidato = { profileId: string; fullName: string; avatarUrl: string | null };
+import { getEventPlayers, type EventPlayer as Candidato } from "@/lib/eventPlayers";
+import { dayHourLabel, getMvpPoll } from "@/lib/rachaPlay";
 
 export default async function MvpPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,29 +19,15 @@ export default async function MvpPage({ params }: { params: Promise<{ id: string
   const supabase = await createClient();
   const community = await getActiveCommunity();
 
-  const [{ data: event }, { data: confirmed }] = await Promise.all([
+  const [{ data: event }, candidatos, poll] = await Promise.all([
     supabase.from("events").select("id, date, status, mvp_profile_id, mvp_profile_id_2, community").eq("id", id).maybeSingle(),
-    supabase
-      .from("attendance")
-      .select("profile_id, profiles(full_name, avatar_url)")
-      .eq("event_id", id)
-      .eq("status", "confirmed"),
+    getEventPlayers(supabase, id),
+    getMvpPoll(supabase, id),
   ]);
   if (!event) notFound();
   if (event.community !== community) notFound();
 
   const eventFinished = event.status === "finished";
-
-  const candidatos: Candidato[] = (confirmed ?? [])
-    .map((c) => {
-      const p = c.profiles as unknown as { full_name: string; avatar_url: string | null } | null;
-      return {
-        profileId: c.profile_id,
-        fullName: p?.full_name ?? "—",
-        avatarUrl: p?.avatar_url ?? null,
-      };
-    })
-    .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
   const candidatoById = new Map(candidatos.map((c) => [c.profileId, c]));
   const destaques = [event.mvp_profile_id, event.mvp_profile_id_2]
@@ -90,6 +76,33 @@ export default async function MvpPage({ params }: { params: Promise<{ id: string
         </div>
       ) : (
         <div className="space-y-4">
+          {poll && (
+            <section className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+              <h2 className="text-sm font-black text-white">Votação da galera</h2>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">
+                {poll.voters} {poll.voters === 1 ? "pessoa votou" : "pessoas votaram"}.{" "}
+                {poll.open
+                  ? `Vai até ${dayHourLabel(poll.closes_at)}, e os 2 mais votados viram Destaque sozinhos. Se você escolher alguém abaixo, vale a sua escolha e a votação para.`
+                  : poll.outcome === "tie"
+                    ? "Terminou empatada: escolha entre os mais votados."
+                    : poll.outcome === "few_votes"
+                      ? "Teve menos de 5 votantes, então a escolha é da organização."
+                      : poll.outcome === "decided"
+                        ? "O resultado já foi aplicado."
+                        : "Vale a escolha da organização."}
+              </p>
+              {Boolean(poll.tally?.length) && (
+                <ol className="mt-2 space-y-1">
+                  {poll.tally!.slice(0, 6).map((row) => (
+                    <li key={row.profile_id} className="flex justify-between gap-3 text-sm text-white">
+                      <span className="min-w-0 truncate">{candidatoById.get(row.profile_id)?.fullName ?? "Jogador"}</span>
+                      <b className="shrink-0 tabular-nums">{row.votes} {row.votes === 1 ? "voto" : "votos"}</b>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )}
           {slots.map(({ slot, profileId }) => {
             const chosen = profileId ? candidatoById.get(profileId) ?? null : null;
             const otherProfileId = slot === "1" ? event.mvp_profile_id_2 : event.mvp_profile_id;
@@ -130,7 +143,7 @@ export default async function MvpPage({ params }: { params: Promise<{ id: string
                             <input type="hidden" name="slot" value={slot} />
                             <button
                               type="submit"
-                              className="rounded-lg bg-brand-purple px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-purple-dark"
+                              className="whitespace-nowrap rounded-lg bg-brand-purple px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-purple-dark"
                             >
                               Escolher
                             </button>
