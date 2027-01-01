@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useStickToViewportBottom } from "@/lib/useStickToViewportBottom";
 import { reportError } from "@/lib/reportError";
-import { Award, BookHeart, CalendarDays, ChevronDown, Clapperboard, HandHeart, History, Home, LayoutGrid, Medal, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, Users } from "lucide-react";
+import { Award, BookHeart, CalendarDays, ChevronDown, Clapperboard, Crown, HandHeart, History, Home, LayoutGrid, Medal, Megaphone, ShieldCheck, Shirt, TrendingUp, Trophy, Users } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ className?: string; strokeWidth?: number }> };
 
@@ -42,7 +42,8 @@ function LockerIcon({ className }: { className?: string }) {
 const FEATURED: (NavItem & { hint: string; tone: string })[] = [
   { href: "/perfil", label: "Vestiário", hint: "Meu perfil", icon: LockerIcon, tone: "bg-[#c6f432]" },
   { href: "/perfil/album", label: "Álbum", hint: "Figurinhas", icon: BookHeart, tone: "bg-[#ffd23f]" },
-  { href: "/medalhas", label: "Quadro de medalhas", hint: "Ranking de quem mais conquistou", icon: Medal, tone: "col-span-2 bg-[#59c3f0]" },
+  { href: "/medalhas", label: "Medalhas", hint: "Quadro VPA", icon: Medal, tone: "bg-[#59c3f0]" },
+  { href: "/hall-da-fama", label: "Hall da fama", hint: "Recordes", icon: Crown, tone: "bg-[#ff9a5c]" },
 ];
 const MORE: NavItem[] = [
   { href: "/selecao-do-mes", label: "Seleção do mês", icon: VolleyballCourtIcon },
@@ -245,11 +246,11 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                   href={item.href}
                   onClick={() => follow(item.href)}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                  className={`tab-item relative flex min-h-[4.25rem] touch-manipulation items-center gap-2.5 rounded-3xl px-3.5 text-[#1b0b47] ${item.tone} ${isActive(pathname, item.href) ? "ring-2 ring-white" : ""}`}
+                  className={`tab-item relative flex min-h-[4.25rem] touch-manipulation items-center gap-2 rounded-3xl px-3 text-[#1b0b47] ${item.tone} ${isActive(pathname, item.href) ? "ring-2 ring-white" : ""}`}
                 >
                   <item.icon className="h-8 w-8 shrink-0" strokeWidth={2} />
                   <span className="min-w-0 leading-tight">
-                    <span className="mz-titulo block text-xl">{item.label}</span>
+                    <span className="mz-titulo block whitespace-nowrap text-[17px]">{item.label}</span>
                     <span className="block text-xs font-bold">{item.hint}</span>
                   </span>
                   <Badge count={badgeByHref[item.href] ?? 0} className="right-1.5 top-1.5" />
