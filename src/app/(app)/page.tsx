@@ -18,7 +18,7 @@ import { CopaDayHomeCard } from "@/components/CopaDayHomeCard";
 import { getCopaDayHome } from "@/lib/copaDay";
 import { OrganizerPanel } from "@/components/OrganizerPanel";
 import { joinInterest, setAttendance } from "./racha/[id]/confirmar/actions";
-import { isBlockedByBatch, withLote2Held } from "@/lib/registrationSchedule";
+import { isBlockedByBatch, isRegistrationOpen, withLote2Held } from "@/lib/registrationSchedule";
 import { getLote2HeldByEvent } from "@/lib/lote2Held";
 import { isListFullFor } from "@/lib/rachaSpots";
 import { HomeStatsCard } from "@/components/HomeStatsCard";
@@ -44,6 +44,8 @@ import { isChristmasSeason } from "@/lib/christmas";
 import { SeasonCard } from "@/components/SeasonCard";
 import { SeasonWelcome } from "@/components/SeasonWelcome";
 import { seasonCountdown, seasonOpenerNote } from "@/lib/seasonOpening";
+import { HallNewsCard } from "@/components/Hall";
+import { hallNews, sharedHall } from "@/lib/hallOfFame";
 import { SEASON_YEAR, THEME_2027_TESTERS, isSeasonOpening } from "@/lib/theme2027";
 
 function hoursAgoIso(hours: number) {
@@ -174,6 +176,7 @@ export default async function HomePage() {
     | null;
 
   const proximoRacha = upcomingRachas?.[0] ?? null;
+  const listOpen = Boolean(proximoRacha && isRegistrationOpen(proximoRacha.registration_opens_at, proximoRacha.official_list_open));
   // Abertura da temporada: a faixa e o selo valem até o primeiro racha do ano acontecer.
   // Quem testa o visual já vê antes da virada; a tela de boas-vindas só abre em janeiro.
   const seasonOpening = isSeasonOpening(today);
@@ -480,6 +483,9 @@ export default async function HomePage() {
       {/* Fica no topo só enquanto falta pagar; depois desce para não tampar o racha aberto. */}
       {inviteRacha && inviteViewer.mustPay && <ClassifiedRachaCard event={inviteRacha} viewerId={profile.id} />}
 
+      {/* Com a lista aberta, a vaga vem primeiro e o recorde desce. */}
+      {approved && !listOpen && <Suspense fallback={null}><HallNewsSection supabase={supabase} community={community} today={today} /></Suspense>}
+
       {proximoRacha ? (
         <HomeRachaCard
           highlighted
@@ -510,6 +516,8 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {approved && listOpen && <Suspense fallback={null}><HallNewsSection supabase={supabase} community={community} today={today} /></Suspense>}
 
       {approved && (
         <Suspense fallback={<div className="skeleton-shimmer h-60 rounded-3xl" aria-hidden="true" />}>
@@ -630,4 +638,11 @@ async function HomeStatsSection({ supabase, community, people, seasonPromise, vi
   const seasonScores = await seasonPromise.catch(() => null);
   const stats = await getHomeStats(supabase, community, people, seasonScores, viewerId, todayStringInFortaleza()).catch(() => null);
   return stats ? <HomeStatsCard stats={stats} /> : null;
+}
+
+/** Recorde que caiu no último racha: fica uma semana no Início. Falhou, só não aparece. */
+async function HallNewsSection({ supabase, community, today }: { supabase: Supabase; community: Awaited<ReturnType<typeof getActiveCommunity>>; today: string }) {
+  const hall = await sharedHall(supabase, community).catch(() => null);
+  const news = hall ? hallNews(hall, today) : [];
+  return hall && news.length > 0 ? <HallNewsCard hall={hall} news={news} /> : null;
 }
