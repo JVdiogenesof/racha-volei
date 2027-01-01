@@ -53,7 +53,7 @@ export function CopaHero({
               <Volleyball className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
               {eyebrow}
             </p>
-            <h1 className="copa-title mt-2 text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">{name}</h1>
+            <h1 className="copa-title mt-2 mz-titulo text-5xl sm:text-7xl">{name}</h1>
             {!compact && (
               <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
                 Só entra quem vence. Os {capacity} campeões das classificatórias disputam a final em {numTeams} times, valendo troféu.

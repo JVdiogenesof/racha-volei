@@ -89,15 +89,15 @@ export default async function ApoiarPage() {
 
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-3xl border border-pink-300/20 bg-gradient-to-br from-[#3a0f3f] via-[#1f0b3d] to-[#120726] p-5 sm:p-7">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-200/20 bg-black/30 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-pink-100">
+      <section className="mz-bloco mz-coral p-5 sm:p-7">
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b0b47] px-3 py-1.5 text-xs font-black uppercase tracking-[0.12em] text-white">
           <HandHeart className="h-3.5 w-3.5" /> Apoiar o VPA
         </span>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-white text-balance sm:text-4xl">Faça parte do que a gente constrói junto</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-white/75">
+        <h1 className="mz-titulo mt-3 text-balance text-[2.5rem] sm:text-5xl">Faça parte do que a gente constrói junto</h1>
+        <p className="mt-2 max-w-xl text-sm font-bold leading-6">
           Escolha uma campanha e o valor que quiser. O Pix é gerado aqui mesmo e o apoio entra no total na hora.
         </p>
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-white/50">
+        <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold opacity-75">
           <Lock className="h-3.5 w-3.5" /> Todos veem só o total arrecadado. Quem apoiou e quanto, só a organização.
         </p>
       </section>

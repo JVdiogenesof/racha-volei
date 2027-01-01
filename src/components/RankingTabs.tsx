@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarCheck, CheckCircle2, Gauge, Info, Star, Swords, Target, type LucideIcon } from "lucide-react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import Link from "@/components/AppLink";
+import { CalendarCheck, CalendarRange, CheckCircle2, Gauge, Info, Medal, Star, Swords, Target, type LucideIcon } from "lucide-react";
 import { Leaderboard, type RankingEntry } from "./Leaderboard";
 import { AnimatedMetric } from "./AnimatedMetric";
 import { RankingExport } from "./RankingExport";
 import { ROLLING_INDEX_EVENT_COUNT } from "@/lib/seasonRanking";
+import css from "./RankingPoster.module.css";
 import { getTournamentZone } from "@/lib/tournamentQualification";
 
 type RankingId = "performance" | "wins" | "mvp" | "attendance";
@@ -23,16 +26,22 @@ export function RankingTabs({
   qualifying,
   eyebrow,
   badge,
+  period,
 }: {
   currentProfileId: string;
   rankings: Record<RankingId, RankingEntry[]>;
   /** Linha pequena do topo (ex.: "Quadra · 8 rachas"). */
   eyebrow: string;
   badge?: string;
+  /** Janela atual ("season") ou um mês, e o que dá para escolher. */
+  period: { value: string; options: { value: string; label: string }[] };
   /** Corte de vagas pro torneio oficial, mostrado só na aba do Índice VPA. */
   qualifying?: { slots: number; label: string };
 }) {
   const [active, setActive] = useState<RankingId>("performance");
+  const router = useRouter();
+  const [loadingPeriod, startPeriod] = useTransition();
+  const changePeriod = (value: string) => startPeriod(() => router.push(value === "season" ? "/ranking" : `/ranking?month=${value}`));
   const [showInfo, setShowInfo] = useState(false);
   const ids = Object.keys(CONFIG) as RankingId[];
   const activeConfig = CONFIG[active];
@@ -143,41 +152,45 @@ export function RankingTabs({
     </div>
   );
 
+  const rail = (
+    <div className={css.rail} role="group" aria-label="Qual ranking mostrar">
+      {ids.map((id) => {
+        const config = CONFIG[id];
+        const Icon = config.icon;
+        const position = currentEntry(id).position;
+        return (
+          <button key={id} type="button" onClick={() => setActive(id)} aria-pressed={active === id} aria-label={`${config.label}${position ? `, você está em ${position}º` : ""}`}>
+            <Icon className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+            <span>{config.shortLabel}</span>
+            {position ? <small>{position}º</small> : null}
+          </button>
+        );
+      })}
+      <Link href="/medalhas" aria-label="Quadro de medalhas VPA">
+        <Medal className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+        <span>Medalhas</span>
+      </Link>
+      <label className={css.period} data-loading={loadingPeriod || undefined}>
+        <CalendarRange className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+        <span>Período</span>
+        <select aria-label="Período do ranking" value={period.value} disabled={loadingPeriod} onChange={(event) => changePeriod(event.target.value)}>
+          {period.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-        {ids.map((id) => {
-          const config = CONFIG[id];
-          const Icon = config.icon;
-          const selected = active === id;
-          const position = currentEntry(id).position;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActive(id)}
-              aria-pressed={selected}
-              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center text-[11px] font-semibold leading-tight transition sm:flex-row sm:gap-1.5 sm:text-xs ${selected ? "bg-brand-purple text-white shadow-md shadow-purple-950/30" : "text-white/55 hover:bg-white/5 hover:text-white/80"}`}
-            >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-              <span className="break-words">{config.shortLabel}</span>
-              {position ? (
-                <span className={`rounded-md px-1 py-0.5 text-[9px] font-black ${selected ? "bg-white/20 text-white" : "bg-white/[0.07] text-white/60"}`}>{position}º</span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      <RankingExport key={active} title={activeConfig.label} eyebrow={eyebrow} unit={activeConfig.unit} ranking={rankings[active]} />
-
+    <div className="-mt-2 space-y-3 sm:mt-0">
       <Leaderboard
         title={activeConfig.label}
         eyebrow={eyebrow}
         badge={badge}
         footer={positionCard}
+        rail={rail}
         belowList={
           <>
+            <RankingExport key={active} title={activeConfig.label} eyebrow={eyebrow} unit={activeConfig.unit} ranking={rankings[active]} />
             {infoBox}
           </>
         }

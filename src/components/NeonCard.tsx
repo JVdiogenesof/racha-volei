@@ -1,13 +1,9 @@
 import Link from "@/components/AppLink";
 import type { ReactNode } from "react";
 
-/**
- * Cartão no estilo da Copa VPA e do card do racha: borda neon que gira trocando
- * de cor. `solid` troca o fundo animado por um fundo parado (melhor pra cartões
- * longos, com muita leitura, e mais leve pro celular).
- */
-const HERO = { violet: "theme-ranking", gold: "theme-gold", red: "theme-red" } as const;
-const FRAME = { violet: "", gold: "theme-gold", red: "theme-red" } as const;
+/** Cartão em bloco de cor chapada (estilo mosaico). `solid` é o roxo escuro, melhor para muita leitura. */
+const FLAT = { violet: "bg-[#4a27a8]", gold: "bg-[#6b4700]", red: "bg-[#8c1230]" } as const;
+const SOLID = { violet: "bg-[#2b1763]", gold: "bg-[#4d3500]", red: "bg-[#5c0f26]" } as const;
 
 export function NeonCard({
   theme = "violet",
@@ -18,7 +14,7 @@ export function NeonCard({
   label,
   children,
 }: {
-  theme?: keyof typeof HERO;
+  theme?: keyof typeof FLAT;
   solid?: boolean;
   /** Com `href`, o cartão inteiro vira link. */
   href?: string;
@@ -27,18 +23,17 @@ export function NeonCard({
   label?: string;
   children: ReactNode;
 }) {
-  const frame = `copa-frame rounded-2xl ${FRAME[theme]} ${className}`;
-  const inner = `${solid ? "neon-solid" : "copa-hero copa-shine"} ${HERO[theme]} rounded-[14px] ${innerClassName}`;
+  const frame = `overflow-hidden rounded-3xl ${solid ? SOLID[theme] : FLAT[theme]} ${className}`;
   if (href) {
     return (
       <Link href={href} aria-label={label} className={`${frame} block transition active:scale-[0.99]`}>
-        <div className={inner}>{children}</div>
+        <div className={innerClassName}>{children}</div>
       </Link>
     );
   }
   return (
     <section aria-label={label} className={frame}>
-      <div className={inner}>{children}</div>
+      <div className={innerClassName}>{children}</div>
     </section>
   );
 }

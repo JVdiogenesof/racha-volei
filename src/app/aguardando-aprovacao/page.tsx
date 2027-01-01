@@ -28,7 +28,7 @@ export default async function AguardandoAprovacaoPage() {
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
       {profile.status === "suspended" ? (
         <>
-          <h1 className="text-2xl font-bold text-white">Sua conta foi suspensa</h1>
+          <h1 className="mz-titulo text-4xl text-white">Sua conta foi suspensa</h1>
           <p className="mt-2 text-white/60">
             Você passou vários rachas seguidos sem ficar confirmado(a). Fale com um dos
             organizadores do racha pra reativar seu acesso.
@@ -36,7 +36,7 @@ export default async function AguardandoAprovacaoPage() {
         </>
       ) : profile.status === "removed" ? (
         <>
-          <h1 className="text-2xl font-bold text-white">Você foi removido do grupo</h1>
+          <h1 className="mz-titulo text-4xl text-white">Você foi removido do grupo</h1>
           <p className="mt-2 text-white/60">
             Fale com um dos organizadores do racha se achar que foi engano.
           </p>
@@ -46,14 +46,14 @@ export default async function AguardandoAprovacaoPage() {
         </>
       ) : profile.status === "rejected" ? (
         <>
-          <h1 className="text-2xl font-bold text-white">Cadastro não aprovado</h1>
+          <h1 className="mz-titulo text-4xl text-white">Cadastro não aprovado</h1>
           <p className="mt-2 text-white/60">
             Fale com um dos organizadores do racha pra entender o motivo.
           </p>
         </>
       ) : (
         <>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="mz-titulo text-4xl text-white">
             Aguardando aprovação, {profile.full_name?.split(" ")[0]}!
           </h1>
           <p className="mt-2 text-white/60">

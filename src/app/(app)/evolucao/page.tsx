@@ -7,7 +7,7 @@ import { getActiveCommunity } from "@/lib/community";
 import { PageHeader } from "@/components/PageHeader";
 import { PersonalEvolutionDashboard } from "@/components/PersonalEvolutionDashboard";
 
-const shortcut = "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-2 text-center text-[13px] font-bold leading-tight text-white";
+const shortcut = "flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#59c3f0] px-2 text-center text-[13px] font-black leading-tight text-[#1b0b47]";
 
 export default async function EvolucaoPage() {
   const profile = await requireProfile();

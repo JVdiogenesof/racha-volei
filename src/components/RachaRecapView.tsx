@@ -4,7 +4,7 @@ import { ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, Crown, Medal, Sh
 import type { RachaRecap, RecapMatch, RecapMove, RecapTeam } from "@/lib/rachaRecap";
 import { teamBrandFor } from "@/lib/teamLogos";
 import { Avatar } from "@/components/Avatar";
-import { NeonCard } from "@/components/NeonCard";
+import { MzHeader } from "@/components/MzHeader";
 import { ShareRachaSummaryButton } from "@/components/ShareRachaSummaryButton";
 import { ShareFinalResultArtButton } from "@/components/ShareFinalResultArtButton";
 import { ShareMvpArtButton } from "@/components/ShareMvpArtButton";
@@ -71,33 +71,29 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
         <ArrowLeft className="h-4 w-4" strokeWidth={2} /> Voltar para o racha
       </Link>
 
-      <header>
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-purple-300">
-          {kind} · {dateLabel}
-          {event.location ? ` · ${event.location}` : ""}
-        </p>
-        <h1 className="mt-0.5 text-2xl font-black text-white sm:text-3xl">Como foi o racha</h1>
-        {event.isMiniTournament && <LigaBadge size="md" className="mt-2" />}
+      <MzHeader title="Como foi" tag={`${kind} · ${event.date.slice(8, 10)}/${event.date.slice(5, 7)}`}>
+        <p className="w-full text-sm font-bold text-white/75">{dateLabel}{event.location ? ` · ${event.location}` : ""}</p>
+        {event.isMiniTournament && <LigaBadge size="md" />}
         {recap.teams.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold text-white/70">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] px-2.5 py-1"><Users className="h-3.5 w-3.5" /> {recap.playerCount} jogadores</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] px-2.5 py-1"><Swords className="h-3.5 w-3.5" /> {recap.matches.length} {recap.matches.length === 1 ? "jogo" : "jogos"}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.07] px-2.5 py-1"><CalendarDays className="h-3.5 w-3.5" /> {recap.teams.length} times</span>
+          <div className="flex flex-wrap gap-1.5 text-[11px] font-black">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#2b1763] px-2.5 py-1 text-white"><Users className="h-3.5 w-3.5" /> {recap.playerCount} jogadores</span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#2b1763] px-2.5 py-1 text-white"><Swords className="h-3.5 w-3.5" /> {recap.matches.length} {recap.matches.length === 1 ? "jogo" : "jogos"}</span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-[#2b1763] px-2.5 py-1 text-white"><CalendarDays className="h-3.5 w-3.5" /> {recap.teams.length} times</span>
           </div>
         )}
-      </header>
+      </MzHeader>
 
       {!finished && (
-        <NeonCard solid innerClassName="p-4 text-sm text-white/75">
+        <section className="mz-bloco bg-[#2b1763] p-4 text-sm !text-white">
           O racha ainda não foi encerrado. Os placares aparecem aqui conforme forem lançados, e o campeão e o destaque saem no fim.
-        </NeonCard>
+        </section>
       )}
 
       {/* Campeão */}
       {champion && (
-        <NeonCard theme="gold" innerClassName="p-4">
-          <div className="relative z-10">
-            <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-amber-200">
+        <section className="mz-bloco mz-amarelo p-4">
+          <div>
+            <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.16em]">
               <Crown className="h-4 w-4" /> {recap.isTournament ? "Campeão" : recap.champions.length > 1 ? "Mais venceram (empate)" : "Time que mais venceu"}
             </p>
             {recap.champions.map((team) => (
@@ -105,8 +101,8 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
                 <div className="flex items-center gap-3">
                   <TeamLogo name={team.name} size={64} />
                   <div className="min-w-0">
-                    <h2 className="truncate text-2xl font-black text-white">{team.name}</h2>
-                    <p className="text-xs font-semibold text-white/75">
+                    <h2 className="mz-titulo break-words text-4xl">{team.name}</h2>
+                    <p className="text-xs font-bold">
                       {scoredFinal && recap.isTournament
                         ? `Final: ${scoredFinal.winnerId === scoredFinal.teamAId ? `${scoredFinal.scoreA} x ${scoredFinal.scoreB}` : `${scoredFinal.scoreB} x ${scoredFinal.scoreA}`} no ${teamById.get(scoredFinal.winnerId === scoredFinal.teamAId ? scoredFinal.teamBId : scoredFinal.teamAId)?.name ?? ""}`
                         : record(team)}
@@ -117,38 +113,38 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
                   {team.members.map((member) => (
                     <li key={member.profileId} className="flex min-w-0 flex-col items-center gap-1 pt-3 text-center">
                       <Avatar src={member.avatarUrl} name={member.fullName} size="lg" frame={member.avatarFrame} still />
-                      <span className="mt-1 w-full truncate text-[11px] font-bold text-white">{member.fullName.split(" ")[0]}</span>
+                      <span className="mt-1 w-full truncate text-[11px] font-black">{member.fullName.split(" ")[0]}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
-        </NeonCard>
+        </section>
       )}
 
       {/* Quem acertou o palpite do time campeão */}
       {finished && guess && champion && Object.keys(guess.counts ?? {}).length > 0 && (
-        <NeonCard solid innerClassName="p-4">
-          <p className="flex items-center gap-1.5 text-sm font-black text-white"><Sparkles className="h-4 w-4 text-amber-300" /> Palpite do campeão</p>
-          <p className="mt-2 text-sm leading-relaxed text-white/85">
+        <section className="mz-bloco mz-lima p-4">
+          <p className="mz-titulo flex items-center gap-1.5 text-2xl"><Sparkles className="h-5 w-5" /> Palpite do campeão</p>
+          <p className="mt-2 text-sm font-bold leading-relaxed">
             {guess.winners.length ? `Acertaram e ganharam ${guess.reward} moedas: ${guess.winners.join(", ")}.` : "Ninguém acertou desta vez."}
           </p>
           {guess.my_team_id && (
-            <p className="mt-1 text-xs text-white/60">Seu palpite foi {teamById.get(guess.my_team_id)?.name ?? "outro time"}.</p>
+            <p className="mt-1 text-xs font-bold">Seu palpite foi {teamById.get(guess.my_team_id)?.name ?? "outro time"}.</p>
           )}
-        </NeonCard>
+        </section>
       )}
 
       {/* Jogador Destaque (votação da galera ou escolha da organização) */}
       {finished && (
-        <NeonCard solid innerClassName="p-4">
+        <section className="mz-bloco mz-coral p-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-sm font-black text-white">
-              <Trophy className="h-4 w-4 text-amber-300" /> {recap.mvps.length > 1 ? "Jogadores Destaque" : "Jogador Destaque"}
+            <p className="flex items-center gap-1.5 mz-titulo text-2xl">
+              <Trophy className="h-5 w-5" /> {recap.mvps.length > 1 ? "Jogadores Destaque" : "Jogador Destaque"}
             </p>
             {isOrganizer && (
-              <Link href={`/racha/${id}/mvp`} className="text-xs font-bold text-purple-300 hover:underline">
+              <Link href={`/racha/${id}/mvp`} className="rounded-lg bg-[#1b0b47] px-2.5 py-1.5 text-xs font-black text-white">
                 {recap.mvps.length ? "Alterar" : poll?.open ? "Ver votação" : "Escolher"}
               </Link>
             )}
@@ -158,7 +154,7 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
               {recap.mvps.map((mvp) => (
                 <li key={mvp.profileId} className="flex items-center gap-3 pt-3">
                   <Avatar src={mvp.avatarUrl} name={mvp.fullName} size="lg" frame={mvp.avatarFrame} />
-                  <span className="text-base font-black text-white">{mvp.fullName}</span>
+                  <span className="text-base font-black">{mvp.fullName}</span>
                 </li>
               ))}
             </ul>
@@ -176,7 +172,7 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
               />
             </div>
           ) : (
-            <p className="mt-2 text-xs text-white/55">
+            <p className="mt-2 text-xs font-bold">
               {poll?.open
                 ? `Quem jogou está votando até ${dayHourLabel(poll.closes_at)}. O resultado aparece aqui.`
                 : poll && !poll.outcome
@@ -184,14 +180,20 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
                   : "Os organizadores ainda vão escolher o destaque deste racha."}
             </p>
           )}
-          {poll?.outcome === "decided" && recap.mvps.length > 0 && <p className="mt-3 text-xs text-white/60">Resultado da votação da galera.</p>}
-        </NeonCard>
+          {poll?.outcome === "decided" && recap.mvps.length > 0 && <p className="mt-3 text-xs font-bold">Resultado da votação da galera.</p>}
+        </section>
+      )}
+
+      {finished && (
+        <Link href="/perfil/album" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[#ffd23f] px-4 py-3 text-[15px] font-black text-[#1b0b47]">
+          Jogou? Abra seu pacotinho de figurinhas <span aria-hidden>→</span>
+        </Link>
       )}
 
       {/* Pódio da Liga VPA e do pré-torneio (do 2º ao 4º) */}
       {recap.placements.length > 1 && (
-        <NeonCard solid innerClassName="p-4">
-          <p className="flex items-center gap-1.5 text-sm font-black text-white"><Medal className="h-4 w-4 text-purple-200" /> Classificação final</p>
+        <section className="mz-bloco bg-[#2b1763] p-4 !text-white">
+          <p className="mz-titulo flex items-center gap-1.5 text-2xl text-white"><Medal className="h-4 w-4 text-purple-200" /> Classificação final</p>
           <ol className="mt-3 space-y-2">
             {recap.placements.map(({ place, team }) => (
               <li key={team.id} className="flex items-center gap-3 rounded-xl bg-white/[0.05] px-3 py-2">
@@ -202,13 +204,13 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
               </li>
             ))}
           </ol>
-        </NeonCard>
+        </section>
       )}
 
       {/* Todos os jogos */}
       {recap.matches.length > 0 && (
-        <NeonCard solid innerClassName="p-4">
-          <p className="flex items-center gap-1.5 text-sm font-black text-white"><Swords className="h-4 w-4 text-purple-200" /> Jogos do dia</p>
+        <section className="mz-bloco bg-[#2b1763] p-4 !text-white">
+          <p className="mz-titulo flex items-center gap-1.5 text-2xl text-white"><Swords className="h-4 w-4 text-purple-200" /> Jogos do dia</p>
           <ol className="mt-3 space-y-1.5">
             {recap.matches.map((match, index) => {
               const a = teamById.get(match.teamAId);
@@ -237,18 +239,18 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
               );
             })}
           </ol>
-        </NeonCard>
+        </section>
       )}
 
       {/* Times e campanha */}
       {recap.teams.length > 0 && (
         <section className="space-y-2">
-          <p className="flex items-center gap-1.5 text-sm font-black text-white"><Users className="h-4 w-4 text-purple-200" /> Times</p>
+          <p className="mz-titulo flex items-center gap-1.5 text-2xl text-white"><Users className="h-4 w-4 text-purple-200" /> Times</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {[...recap.teams]
               .sort((x, y) => y.wins - x.wins || y.pointsFor - y.pointsAgainst - (x.pointsFor - x.pointsAgainst))
               .map((team) => (
-                <NeonCard key={team.id} solid innerClassName="p-3">
+                <section key={team.id} className="mz-bloco bg-[#2b1763] p-3 !text-white" style={{ borderTop: `6px solid ${teamColor(team.name)}` }}>
                   <div className="flex items-center gap-2.5">
                     <TeamLogo name={team.name} size={40} />
                     <div className="min-w-0 flex-1">
@@ -265,7 +267,7 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
                       </li>
                     ))}
                   </ul>
-                </NeonCard>
+                </section>
               ))}
           </div>
         </section>
@@ -273,22 +275,22 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
 
       {/* Índice VPA: só no racha mais recente */}
       {recap.moves && (
-        <NeonCard solid innerClassName="p-4">
+        <section className="mz-bloco bg-[#2b1763] p-4 !text-white">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-black text-white">Mexeu no Índice VPA</p>
+            <p className="mz-titulo text-2xl text-white">Mexeu no Índice VPA</p>
             <Link href="/ranking" className="text-xs font-bold text-purple-300 hover:underline">Ver ranking</Link>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <MoveList title="Mais subiram" rows={recap.moves.up} up />
             <MoveList title="Mais caíram" rows={recap.moves.down} />
           </div>
-        </NeonCard>
+        </section>
       )}
 
       {/* Artes para compartilhar */}
       {finished && recap.teams.length > 0 && (
-        <NeonCard solid innerClassName="space-y-3 p-4">
-          <p className="flex items-center gap-1.5 text-sm font-black text-white"><Share2 className="h-4 w-4 text-purple-200" /> Compartilhar</p>
+        <section className="mz-bloco space-y-3 bg-[#2b1763] p-4 !text-white">
+          <p className="mz-titulo flex items-center gap-1.5 text-2xl text-white"><Share2 className="h-4 w-4 text-purple-200" /> Compartilhar</p>
           <p className="text-xs text-white/55">Artes verticais prontas para o Instagram ou o grupo do WhatsApp.</p>
           <div className="space-y-3">
             <ShareBlock title="Resumo do dia">
@@ -305,11 +307,11 @@ export function RachaRecapView({ recap, isOrganizer, viewerId, poll, candidates,
               </ShareBlock>
             )}
           </div>
-        </NeonCard>
+        </section>
       )}
 
       {!recap.teams.length && finished && (
-        <NeonCard solid innerClassName="p-4 text-sm text-white/60">Este racha não teve times gerados no app, então não há placares para mostrar.</NeonCard>
+        <section className="mz-bloco bg-[#2b1763] p-4 text-sm !text-white">Este racha não teve times gerados no app, então não há placares para mostrar.</section>
       )}
     </div>
   );

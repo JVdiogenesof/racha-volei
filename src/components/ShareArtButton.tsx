@@ -28,13 +28,13 @@ export function ShareArtButton({ url, filename, title, text }: { url: string; fi
     }
   }
 
-  const base = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-black text-white disabled:opacity-60";
+  const base = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-black disabled:opacity-60";
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      <button type="button" onClick={() => run("share")} disabled={busy !== null} className={`${base} bg-emerald-500`}>
+      <button type="button" onClick={() => run("share")} disabled={busy !== null} className={`${base} bg-[#c6f432] text-[#1b0b47]`}>
         {busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />} Compartilhar arte
       </button>
-      <button type="button" onClick={() => run("save")} disabled={busy !== null} className={`${base} border border-white/15 bg-white/5`}>
+      <button type="button" onClick={() => run("save")} disabled={busy !== null} className={`${base} bg-[#2b1763] text-white`}>
         {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Salvar na galeria
       </button>
     </div>

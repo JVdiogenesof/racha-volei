@@ -166,28 +166,22 @@ export default async function RachaListPage({ searchParams }: { searchParams: Pr
       {profile.is_organizer ? (
         <CreateRachaPanel
           title={
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">Quadra</p>
-              <h1 className="mt-0.5 text-2xl font-black text-white">Rachas</h1>
-            </div>
+            <h1 className="mz-titulo min-w-0 text-[2.75rem] text-white">Rachas</h1>
           }
           action={createEvent}
           defaults={createDefaults}
           hint={lastEvent ? "Sugerido: uma semana depois do último racha." : undefined}
         />
       ) : (
-        <header className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">Quadra</p>
-          <h1 className="mt-0.5 text-2xl font-black text-white">Rachas</h1>
-        </header>
+        <h1 className="mz-titulo text-[2.75rem] text-white">Rachas</h1>
       )}
 
-      <div className="flex gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
-        <Link href="/racha" aria-current={!showPast ? "page" : undefined} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition ${!showPast ? "bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white shadow-[0_6px_18px_rgba(168,85,247,0.35)]" : "text-white/50 hover:text-white/80"}`}>
-          Próximos <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black ${!showPast ? "bg-white/20" : "bg-white/[0.07]"}`}>{proximos.length + atuais.length}</span>
+      <div className="flex gap-1 rounded-2xl bg-[#2b1763] p-1.5">
+        <Link href="/racha" aria-current={!showPast ? "page" : undefined} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-[13px] font-black transition ${!showPast ? "bg-[#c6f432] text-[#1b0b47]" : "text-white/70 hover:text-white"}`}>
+          Próximos <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black ${!showPast ? "bg-[#1b0b47]/15" : "bg-white/10"}`}>{proximos.length + atuais.length}</span>
         </Link>
-        <Link href="/racha?aba=passados" aria-current={showPast ? "page" : undefined} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition ${showPast ? "bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white shadow-[0_6px_18px_rgba(168,85,247,0.35)]" : "text-white/50 hover:text-white/80"}`}>
-          Passados <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black ${showPast ? "bg-white/20" : "bg-white/[0.07]"}`}>{passados.length}</span>
+        <Link href="/racha?aba=passados" aria-current={showPast ? "page" : undefined} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-[13px] font-black transition ${showPast ? "bg-[#c6f432] text-[#1b0b47]" : "text-white/70 hover:text-white"}`}>
+          Passados <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black ${showPast ? "bg-[#1b0b47]/15" : "bg-white/10"}`}>{passados.length}</span>
         </Link>
       </div>
 
@@ -253,7 +247,7 @@ function CurrentEventCard({
   const isArena = isNrSportTraining(event.location);
 
   return (
-    <div className={`group relative overflow-hidden rounded-2xl border border-purple-300/25 bg-gradient-to-br from-[#5939a5] via-[#30205f] to-[#171136] p-3.5 shadow-xl shadow-black/20 sm:p-5 ${event.is_mini_torneio ? "liga-card" : ""}`}>
+    <div className={`group relative overflow-hidden rounded-3xl bg-[#6d3bf0] p-4 sm:p-5`}>
       <Link href={`/racha/${event.id}`} className="absolute inset-0 z-10 rounded-2xl" aria-label="Abrir racha em andamento" />
       <span className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full bg-purple-200/10 blur-2xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
@@ -272,7 +266,7 @@ function CurrentEventCard({
             {event.is_mini_torneio && <LigaBadge size="md" />}
             {indicator && <AttendanceIndicator indicator={indicator} />}
           </div>
-          <h3 className="mt-3 text-xl font-black text-white">Racha rolando agora</h3>
+          <h3 className="mz-titulo mt-3 text-3xl text-white">Racha rolando agora</h3>
           <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-purple-200">
             {teamFormatLabel(event.team_size)}
           </p>

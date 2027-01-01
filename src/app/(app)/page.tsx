@@ -388,7 +388,7 @@ export default async function HomePage() {
       detail: "Veja seus números e baixe a arte",
       badge: "NOVO",
     },
-    !feedbackDone && { key: "avaliacao", href: "/avaliacao", icon: <Star className="h-[18px] w-[18px] text-amber-300" />, title: "Pesquisa de satisfação", detail: "1 a 2 min · vale Moedas VPA" },
+    !feedbackDone && { key: "avaliacao", href: "/avaliacao", icon: <Star className="h-[18px] w-[18px]" />, title: "Pesquisa de satisfação", detail: "1 a 2 min · vale Moedas VPA" },
     surveyPending && { key: "survey", href: "/pesquisa", icon: <Scale className="h-[18px] w-[18px]" />, title: "Pesquisa dos times", detail: "Dê sua opinião" },
     {
       key: "aviso",
@@ -402,14 +402,14 @@ export default async function HomePage() {
     recentChampion && {
       key: "champion",
       href: "/torneios-vpa",
-      icon: <Trophy className="h-[18px] w-[18px] text-amber-300" />,
+      icon: <Trophy className="h-[18px] w-[18px]" />,
       title: `${recentChampion.teamName} é campeão do Pré-Torneio!`,
       detail: recentChampion.players.map((player) => player.fullName.split(" ")[0]).join(", "),
     },
     donationCampaign && {
       key: "donation",
       href: "/apoiar",
-      icon: <HandHeart className="h-[18px] w-[18px] text-pink-200" />,
+      icon: <HandHeart className="h-[18px] w-[18px]" />,
       title: donationCampaign.title,
       detail: `${money(donationRaised)} arrecadados · Apoiar`,
     },
@@ -437,12 +437,6 @@ export default async function HomePage() {
       <div className="min-w-0 space-y-3">
       {copaSummary && copaDrawLive && (
         <CopaDrawLiveCard href={copaDrawPath} name={copaSummary.cup.name} started={copaSummary.draw.revealed > 0} />
-      )}
-
-      {approved && (
-        <Suspense fallback={<div className="skeleton-shimmer h-[3.25rem] rounded-2xl" aria-hidden="true" />}>
-          <HomeShortcutsSection supabase={supabase} profile={profile} seasonPromise={seasonPromise} approvedIds={approvedIds} />
-        </Suspense>
       )}
 
       {approved && seasonOpener && <SeasonCard href={`/racha/${seasonOpener.id}`} countdown={seasonCountdown(seasonOpener, today)} />}
@@ -526,6 +520,12 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+      )}
+
+      {approved && (
+        <Suspense fallback={<div className="skeleton-shimmer h-60 rounded-3xl" aria-hidden="true" />}>
+          <HomeShortcutsSection supabase={supabase} profile={profile} seasonPromise={seasonPromise} approvedIds={approvedIds} />
+        </Suspense>
       )}
 
       {secondaryRacha && secondaryState && (
@@ -618,6 +618,8 @@ async function HomeShortcutsSection({ supabase, profile, seasonPromise, approved
       coins={coins}
       showStore={canSeeStore(profile)}
       mission={missions ? { played: missions.status.monthPlayed, goal: missions.settings.month_goal } : null}
+      avatarUrl={profile.avatar_url}
+      fullName={profile.full_name}
     />
   );
 }

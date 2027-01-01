@@ -87,7 +87,7 @@ export function CoinsView({
   const comprar = (
     <>
       <div className="space-y-3 pc:grid pc:grid-cols-2 pc:items-start pc:gap-3 pc:space-y-0">
-      <Perk icon={Gift} tone="bg-emerald-400/15 text-emerald-200" title="Racha grátis" summary="Entra num racha sem pagar" price={settings.free_racha_cost}
+      <Perk icon={Gift} tone="bg-[#1b0b47] text-[#c6f432]" title="Racha grátis" summary="Entra num racha sem pagar" price={settings.free_racha_cost}
         rules="Não garante vaga: vale a mesma lista, lote e fila de sempre. Saindo no prazo, o racha grátis volta a ficar guardado; faltando, perde. Quem usa não ganha as moedas de presença desse racha.">
         {held > 0 && (
           <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-400/10 px-3 py-2">
@@ -205,18 +205,19 @@ export function CoinsView({
 
   return (
     <div className="mx-auto max-w-2xl space-y-3 pc:max-w-5xl">
-      <section className="liga-card flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#4b1d9e] via-[#2a0f6b] to-[#12062f] px-4 py-3">
-        <CoinImage size={64} className="h-14 w-14 shrink-0 drop-shadow-[0_6px_18px_rgba(246,211,106,0.35)]" />
-        <h1 className="min-w-0 flex-1 text-xl font-black uppercase leading-tight tracking-tight text-white [text-shadow:0_0_14px_rgb(216_180_254/0.9)]">{store ? "Loja VPA" : "Moedas VPA"}</h1>
-        <p className="shrink-0 text-right">
-          <span className="block text-[10px] font-black uppercase tracking-[0.18em] text-amber-200">Saldo</span>
-          <span className="block text-3xl font-black leading-none tabular-nums text-white">{balance}</span>
+      <h1 className="mz-titulo text-[2.75rem] text-white">{store ? "Loja VPA" : "Moedas VPA"}</h1>
+      <section className="mz-bloco mz-roxo flex items-center justify-between gap-3 py-4 pl-5">
+        <p>
+          <span className="block text-sm font-black">Seu saldo</span>
+          <span className="mz-titulo block text-[5.5rem] tabular-nums">{balance}</span>
+          <span className="block text-sm font-black">moedas VPA</span>
         </p>
+        <CoinImage size={160} className="-mr-6 h-40 w-40 shrink-0" />
       </section>
 
       <CoinsTabs key={tab} initial={tab} panels={{ comprar, missoes: <MissionList status={missions} settings={settings} />, ganhar }} />
 
-      <details className="group rounded-2xl border border-white/10">
+      <details className="group rounded-3xl bg-[#2b1763]">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-bold text-white/80 [&::-webkit-details-marker]:hidden">
           <ReceiptText className="h-4 w-4 text-purple-200" aria-hidden />
           <span className="flex-1">Extrato</span>
@@ -255,11 +256,11 @@ export function CoinsView({
 /** Uma recompensa: preço à vista, regras recolhidas e a ação embaixo. */
 function Perk({ icon: Icon, tone, title, summary, price, rules, children }: { icon: LucideIcon; tone: string; title: string; summary: string; price: number; rules: string; children: ReactNode }) {
   return (
-    <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+    <article className="rounded-3xl bg-[#2b1763] p-3.5">
       <div className="flex items-center gap-2.5">
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" aria-hidden /></span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-black text-white">{title}</h3>
+          <h3 className="mz-titulo truncate text-xl text-white">{title}</h3>
           <p className="truncate text-[11px] text-white/55">{summary}</p>
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 py-1 pl-1 pr-2.5 text-sm font-black tabular-nums text-amber-200">

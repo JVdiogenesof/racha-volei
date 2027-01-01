@@ -126,7 +126,7 @@ export function renderTeamArt({ data, assets, fonts, filename }: Common & { data
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 26, height: result && data.lines.length > 3 ? 320 : 440, borderRadius: 40, background: "rgba(29,11,82,.94)", border: `6px solid ${data.accent}` }}>
             {data.teamLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.teamLogo} alt="" width={Math.round((result && data.lines.length > 3 ? 270 : 380) * 0.78)} height={result && data.lines.length > 3 ? 270 : 380} style={{ objectFit: "contain" }} />
+              <img src={data.teamLogo} alt="" width={Math.round((result && data.lines.length > 3 ? 270 : 380) * 1.24)} height={result && data.lines.length > 3 ? 270 : 380} style={{ objectFit: "contain" }} />
             ) : (
               <span style={{ fontSize: 110, fontWeight: 900, color: data.accent }}>{clip(data.teamName.toUpperCase(), 9)}</span>
             )}
@@ -224,7 +224,7 @@ export function renderConfrontationsArt({ data, assets, fonts, filename }: Commo
                     <span style={{ fontSize: nameSize, fontWeight: 900, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{clip(match.teamA.toUpperCase(), 13)}</span>
                     {data.icons[match.teamA] && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={data.icons[match.teamA]} alt="" width={Math.round(icon * 1.75)} height={icon} style={{ marginLeft: 12 }} />
+                      <img src={data.icons[match.teamA]} alt="" width={Math.round(icon * 2)} height={icon} style={{ marginLeft: 12, objectFit: "contain" }} />
                     )}
                   </div>
                   <div style={{ width: 170, display: "flex", justifyContent: "center" }}>
@@ -233,7 +233,7 @@ export function renderConfrontationsArt({ data, assets, fonts, filename }: Commo
                   <div style={{ width: 300, display: "flex", alignItems: "center" }}>
                     {data.icons[match.teamB] && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={data.icons[match.teamB]} alt="" width={Math.round(icon * 1.75)} height={icon} style={{ marginRight: 12 }} />
+                      <img src={data.icons[match.teamB]} alt="" width={Math.round(icon * 2)} height={icon} style={{ marginRight: 12, objectFit: "contain" }} />
                     )}
                     <span style={{ fontSize: nameSize, fontWeight: 900, letterSpacing: -0.5, whiteSpace: "nowrap" }}>{clip(match.teamB.toUpperCase(), 13)}</span>
                   </div>

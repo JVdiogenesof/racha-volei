@@ -37,7 +37,7 @@ export default async function AvisosPage() {
           action={createAnnouncement}
           successMessage="Aviso publicado!"
           resetOnSuccess
-          className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.045] p-4"
+          className="space-y-4 rounded-3xl bg-[#2b1763] p-4"
         >
           <div>
             <label className="block text-xs font-bold uppercase tracking-wide text-white/60">Título</label>
@@ -66,7 +66,7 @@ export default async function AvisosPage() {
           </div>
           <button
             type="submit"
-            className="min-h-11 w-full rounded-xl bg-gradient-to-r from-fuchsia-500 to-violet-600 px-4 text-sm font-black text-white shadow-[0_6px_18px_rgba(168,85,247,0.35)] active:scale-[0.99]"
+            className="min-h-11 w-full rounded-2xl bg-[#c6f432] px-4 text-sm font-black text-[#1b0b47] active:scale-[0.99]"
           >
             Publicar aviso
           </button>

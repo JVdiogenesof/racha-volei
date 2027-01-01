@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Bell, ChevronDown, IdCard, Medal, Palette, SlidersHorizontal, Sparkles, Star } from "lucide-react";
+import { Bell, ChevronDown, IdCard, SlidersHorizontal, Star } from "lucide-react";
 import { canSeePlayerNotes } from "@/lib/noteVisibility";
 import { getPlayerRatings, getRatingWeights } from "@/lib/ratings";
 import { formatPointsDiff, ROLLING_INDEX_EVENT_COUNT } from "@/lib/seasonRanking";
@@ -10,7 +10,9 @@ import { COIN_PATH, getCoinBalance } from "@/lib/coins";
 import { canSeeStore } from "@/lib/store";
 import { payAchievementCoins } from "@/lib/coinAchievements";
 import { ScoreBar } from "@/components/ScoreBar";
-import { SharePlayerCard } from "@/components/SharePlayerCard";
+import { LockerRoom } from "@/components/LockerRoom";
+import { albumFor, albumMark, packFor, sharedAlbumRachas } from "@/lib/album";
+import { getActiveCommunity } from "@/lib/community";
 import { UnlockCelebration } from "@/components/UnlockCelebration";
 import { ProfileMenu, type ProfileMenuItem } from "@/components/ProfileMenu";
 
@@ -23,48 +25,35 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
 
   const data = await loadProfileOverview();
   const { profile, supabase, season, stats } = data;
+  // O álbum é um extra: se a leitura falhar, o perfil abre sem ele.
+  const loadAlbumSummary = async () => {
+    try {
+      const rachas = await sharedAlbumRachas(supabase, await getActiveCommunity());
+      const members = new Set(data.approvedIds);
+      return {
+        stickers: [...albumFor(rachas, profile.id).keys()].filter((id) => members.has(id)).length + 1,
+        hasPack: packFor(rachas, profile.id, albumMark(data.extras.seen_unlocks)).some((item) => members.has(item.id)),
+      };
+    } catch {
+      return { stickers: 1, hasPack: false };
+    }
+  };
   const approved = profile.status === "approved";
   payAchievementCoins(profile, data.tracks);
   const showNotes = canSeePlayerNotes(profile);
-  const [coins, ratings] = await Promise.all([
+  const [coins, ratings, album] = await Promise.all([
     approved ? getCoinBalance(supabase, profile.id) : Promise.resolve(null),
     showNotes ? Promise.all([getPlayerRatings(supabase, profile.id), getRatingWeights(supabase)]) : Promise.resolve(null),
+    approved ? loadAlbumSummary() : Promise.resolve(null),
   ]);
   const finalScores = ratings ? finalScoresForPlayer(ratings[0].self, ratings[0].organizer, ratings[1].selfWeight, ratings[1].organizerWeight) : null;
 
   const matches = season ? season.totalWins + season.totalLosses : 0;
-  // O desempenho recente e o saldo, que antes ficavam em quadros separados, vão dentro do cartão.
+  // O desempenho recente e o saldo, que antes ficavam em quadros separados, vão dentro da camisa.
   const recordLine = season && matches > 0
     ? `Últimos ${ROLLING_INDEX_EVENT_COUNT} rachas: ${season.totalWins} ${season.totalWins === 1 ? "vitória" : "vitórias"}, ${season.totalLosses} ${season.totalLosses === 1 ? "derrota" : "derrotas"}${season.pointsFor + season.pointsAgainst > 0 ? `, saldo ${formatPointsDiff(season.pointsDiff)}` : ""}`
     : null;
 
-  const featured = data.featuredBadges.length;
-  const mine: ProfileMenuItem[] = [
-    ...(approved
-      ? [{
-          href: COIN_PATH,
-          // eslint-disable-next-line @next/next/no-img-element
-          icon: <img src="/moeda-vpa-icone-v3.webp" alt="" width={26} height={26} />,
-          title: canSeeStore(profile) ? "Loja VPA" : "Moedas VPA",
-          detail: canSeeStore(profile) ? "Itens, vantagens e suas moedas" : "Saldo, recompensas e extrato",
-          value: coins === null ? undefined : String(coins),
-        }]
-      : []),
-    { href: "/perfil/visual", icon: <Palette className="h-4 w-4" />, title: "Meu visual", detail: "Foto, moldura, banner e efeito" },
-    {
-      href: "/perfil/medalhas",
-      icon: <Medal className="h-4 w-4" />,
-      title: "Medalhas",
-      detail: data.earnedCount ? `${data.earnedCount} ${data.earnedCount === 1 ? "ganha" : "ganhas"} · ${featured} no cartão` : "Nenhuma ainda",
-    },
-    {
-      href: "/perfil/conquistas",
-      icon: <Sparkles className="h-4 w-4" />,
-      title: "Conquistas",
-      detail: `${data.unlockedLevelCount} ${data.unlockedLevelCount === 1 ? "nível liberado" : "níveis liberados"}`,
-      badge: data.newUnlocks.length ? `${data.newUnlocks.length} ${data.newUnlocks.length === 1 ? "nova" : "novas"}` : undefined,
-    },
-  ];
   const account: ProfileMenuItem[] = approved
     ? [
         { href: "/perfil/dados", icon: <IdCard className="h-4 w-4" />, title: "Meus dados", detail: "Nome, telefone, aniversário e posição" },
@@ -77,30 +66,36 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-2xl space-y-3 pc:grid pc:max-w-6xl pc:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] pc:items-start pc:gap-6 pc:space-y-0">
       <h1 className="sr-only">Meu perfil</h1>
 
-      {/* No PC (visual 2027): cartão parado à esquerda, menus à direita. */}
-      <div id="cartao-vpa" className="scroll-mt-24 pc:sticky pc:top-24">
-        <SharePlayerCard
+      {/* No PC (visual 2027): vestiário parado à esquerda, menu à direita. */}
+      <div id="cartao-vpa" className="scroll-mt-24">
+        <LockerRoom
           fullName={profile.full_name}
           avatarUrl={profile.avatar_url}
-          nickname={profile.nickname_badge}
-          stats={{
-            attendance: stats.attendance,
-            wins: stats.wins,
-            mvp: stats.mvp,
-            performance: season && matches > 0 ? Math.round((season.totalWins / matches) * 100) : null,
-          }}
-          rankings={getPlayerRankingPositions(data.rankingCounts, data.seasonScores, profile.id, data.approvedIds)}
-          recordLine={recordLine}
           avatarFrame={profile.avatar_frame}
+          nickname={profile.nickname_badge}
           banner={data.extras.profile_banner}
           effect={data.extras.profile_effect}
           isSetter={profile.is_setter}
           featuredBadges={data.featuredBadges}
+          medalCount={data.earnedCount}
+          achievementLevels={data.unlockedLevelCount}
+          newAchievements={data.newUnlocks.length}
+          numbers={{
+            stats: {
+              attendance: stats.attendance,
+              wins: stats.wins,
+              mvp: stats.mvp,
+              performance: season && matches > 0 ? Math.round((season.totalWins / matches) * 100) : null,
+            },
+            rankings: getPlayerRankingPositions(data.rankingCounts, data.seasonScores, profile.id, data.approvedIds),
+            recordLine,
+          }}
+          store={approved ? { href: COIN_PATH, label: canSeeStore(profile) ? "Loja" : "Moedas", coins } : null}
+          album={approved ? album : null}
         />
       </div>
 
       <div className="min-w-0 space-y-3">
-      <ProfileMenu title="Meu VPA" items={mine} />
       <ProfileMenu title="Minha conta" items={account} />
 
       {finalScores && (

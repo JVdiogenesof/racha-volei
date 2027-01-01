@@ -6,7 +6,6 @@ import { getActiveCommunity } from "@/lib/community";
 import { getMonthRecap, monthName, resolveRecapMonth } from "@/lib/monthRecap";
 import { formatPointsDiff } from "@/lib/pointsDiff";
 import { todayStringInFortaleza } from "@/lib/today";
-import { NeonCard } from "@/components/NeonCard";
 import { PageHeader } from "@/components/PageHeader";
 import { ShareArtButton } from "@/components/ShareArtButton";
 
@@ -39,32 +38,32 @@ export default async function RetrospectivaDoMesPage({ searchParams }: { searchP
       />
 
       {recap.rachas === 0 ? (
-        <NeonCard solid innerClassName="p-5 text-center">
+        <section className="mz-bloco bg-[#2b1763] p-5 text-center !text-white">
           <p className="text-base font-black text-white">Você não jogou em {name}.</p>
           <p className="mt-1 text-sm text-white/70">{recap.totalRachas ? `O VPA teve ${count(recap.totalRachas, "racha", "rachas")} no mês. Bora no próximo?` : "Não teve racha nesse mês."}</p>
-        </NeonCard>
+        </section>
       ) : (
         <>
-          <NeonCard innerClassName="p-4">
-            <div className="relative z-10">
-              <p className="text-sm font-bold text-white/85">Você jogou {recap.rachas} de {count(recap.totalRachas, "racha", "rachas")} do mês</p>
+          <section className="mz-bloco mz-lima p-4">
+            <div>
+              <p className="text-sm font-black">Você jogou {recap.rachas} de {count(recap.totalRachas, "racha", "rachas")} do mês</p>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                 {[["Jogos", recap.games], ["Vitórias", recap.wins], ["Derrotas", recap.losses]].map(([label, value]) => (
-                  <div key={label} className="flex flex-col-reverse rounded-xl bg-black/25 px-2 py-3">
+                  <div key={label} className="flex flex-col-reverse rounded-xl bg-[#1b0b47] text-white px-2 py-3">
                     <dt className="text-xs font-semibold text-white/75">{label}</dt>
-                    <dd className="text-3xl font-black tabular-nums text-white">{value}</dd>
+                    <dd className="mz-titulo text-4xl tabular-nums text-[#c6f432]">{value}</dd>
                   </div>
                 ))}
               </dl>
               {recap.percentage !== null && (
-                <p className="mt-3 text-sm text-white/85">
+                <p className="mt-3 text-sm font-bold">
                   Aproveitamento de <b>{recap.percentage}%</b> e saldo de <b>{formatPointsDiff(recap.balance)}</b> pontos.
                 </p>
               )}
             </div>
-          </NeonCard>
+          </section>
           {lines.length > 0 && (
-            <NeonCard solid innerClassName="divide-y divide-white/10 px-4">
+            <section className="mz-bloco bg-[#2b1763] divide-y divide-white/10 px-4 !text-white">
               {lines.map(([label, value, detail]) => (
                 <div key={label} className="py-3">
                   <p className="text-xs font-semibold text-white/65">{label}</p>
@@ -72,7 +71,7 @@ export default async function RetrospectivaDoMesPage({ searchParams }: { searchP
                   <p className="text-xs text-white/65">{detail}</p>
                 </div>
               ))}
-            </NeonCard>
+            </section>
           )}
           <ShareArtButton url={`/retrospectiva/mes/imagem?m=${monthKey}`} filename={`meu-${monthKey}-vpa.png`} title={`Meu ${name} no VPA`} text={`Meu ${name} no Vôlei Por Amor 🏐💜`} />
         </>

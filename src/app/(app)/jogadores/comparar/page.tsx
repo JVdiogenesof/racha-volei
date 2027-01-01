@@ -7,7 +7,6 @@ import { comparePlayers, type SideStats } from "@/lib/comparePlayers";
 import { formatPointsDiff } from "@/lib/pointsDiff";
 import { sharedRead } from "@/lib/sharedRead";
 import { Avatar } from "@/components/Avatar";
-import { NeonCard } from "@/components/NeonCard";
 import { PageHeader } from "@/components/PageHeader";
 
 type Person = { id: string; full_name: string; avatar_url: string | null; avatar_frame: string | null };
@@ -57,19 +56,19 @@ export default async function CompararPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <PageHeader title="Comparar jogadores" description="Quem ganha mais, juntos e frente a frente." icon={<Scale className="h-5 w-5" />} backHref="/jogadores" backLabel="Jogadores" />
 
-      <form key={`${a?.id}-${b?.id}`} action="/jogadores/comparar" className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3.5">
+      <form key={`${a?.id}-${b?.id}`} action="/jogadores/comparar" className="space-y-3 rounded-2xl bg-[#2b1763] p-3.5">
         <div className="flex gap-2">
           {picker("a", "Jogador 1", a?.id ?? "")}
           {picker("b", "Jogador 2", b?.id ?? "")}
         </div>
-        <button type="submit" className="min-h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-black text-white">Comparar</button>
+        <button type="submit" className="min-h-11 w-full rounded-xl bg-[#c6f432] px-4 text-sm font-black text-[#1b0b47]">Comparar</button>
       </form>
 
       {a && b && a.id === b.id && <p className="text-center text-sm text-white/70">Escolha duas pessoas diferentes.</p>}
 
       {ready && result && (
         <>
-          <NeonCard solid innerClassName="p-4">
+          <section className="mz-bloco bg-[#2b1763] p-4 !text-white">
             <div className="grid grid-cols-2 gap-3">
               {[a, b].map((person) => (
                 <div key={person.id} className="flex min-w-0 flex-col items-center gap-2 pt-2 text-center">
@@ -82,7 +81,7 @@ export default async function CompararPage({ searchParams }: { searchParams: Pro
               {ROWS.map((row) => {
                 const left = row.value(result.a), right = row.value(result.b);
                 const text = (value: number | null) => (value === null ? "0" : row.show ? row.show(value) : String(value));
-                const look = (mine: number | null, other: number | null) => ((mine ?? -Infinity) > (other ?? -Infinity) ? "text-emerald-300" : "text-white/80");
+                const look = (mine: number | null, other: number | null) => ((mine ?? -Infinity) > (other ?? -Infinity) ? "text-[#c6f432]" : "text-white/80");
                 return (
                   <div key={row.label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2.5 text-center">
                     <dd className={`text-xl font-black tabular-nums ${look(left, right)}`}>{left === null ? "sem jogos" : text(left)}</dd>
@@ -92,37 +91,37 @@ export default async function CompararPage({ searchParams }: { searchParams: Pro
                 );
               })}
             </dl>
-          </NeonCard>
+          </section>
 
-          <NeonCard solid innerClassName="p-4">
-            <h2 className="flex items-center gap-1.5 text-sm font-black text-white"><Swords className="h-4 w-4 text-purple-200" /> Frente a frente</h2>
+          <section className="mz-bloco mz-azul p-4">
+            <h2 className="mz-titulo flex items-center gap-1.5 text-2xl"><Swords className="h-5 w-5" /> Frente a frente</h2>
             {result.against.games ? (
               <>
-                <p className="mt-2 text-center text-4xl font-black tabular-nums text-white">{result.against.aWins} x {result.against.bWins}</p>
-                <p className="mt-1 text-center text-sm text-white/75">
+                <p className="mt-2 mz-titulo text-center text-5xl tabular-nums">{result.against.aWins} x {result.against.bWins}</p>
+                <p className="mt-1 text-center text-sm font-bold">
                   {result.against.aWins === result.against.bWins
                     ? "Tudo igual"
                     : `${first((result.against.aWins > result.against.bWins ? a : b).full_name)} leva vantagem`}
                   {" em "}{result.against.games} {result.against.games === 1 ? "jogo" : "jogos"}
                 </p>
-                {result.lastDuel && <p className="mt-1 text-center text-xs text-white/60">Último encontro: {result.lastDuel.split("-").reverse().join("/")}</p>}
+                {result.lastDuel && <p className="mt-1 text-center text-xs font-bold">Último encontro: {result.lastDuel.split("-").reverse().join("/")}</p>}
               </>
             ) : (
-              <p className="mt-2 text-sm text-white/70">Ainda não se enfrentaram.</p>
+              <p className="mt-2 text-sm font-bold">Ainda não se enfrentaram.</p>
             )}
-          </NeonCard>
+          </section>
 
-          <NeonCard solid innerClassName="p-4">
-            <h2 className="flex items-center gap-1.5 text-sm font-black text-white"><UsersRound className="h-4 w-4 text-purple-200" /> No mesmo time</h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/80">
+          <section className="mz-bloco mz-amarelo p-4">
+            <h2 className="mz-titulo flex items-center gap-1.5 text-2xl"><UsersRound className="h-5 w-5" /> No mesmo time</h2>
+            <p className="mt-2 text-sm font-bold leading-relaxed">
               {result.together.games
                 ? `Jogaram juntos ${times(result.together.games)} e venceram ${result.together.wins} (${Math.round((result.together.wins / result.together.games) * 100)}%).`
                 : "Ainda não caíram no mesmo time."}
               {" "}Estiveram no mesmo racha {times(result.sharedRachas)}.
             </p>
-          </NeonCard>
+          </section>
 
-          <p className="px-2 text-center text-xs leading-relaxed text-white/55">Conta todos os jogos lançados no app, inclusive pré-torneios. Por isso pode ser diferente do ranking.</p>
+          <p className="px-2 text-center text-xs leading-relaxed text-white/75">Conta todos os jogos lançados no app, inclusive pré-torneios. Por isso pode ser diferente do ranking.</p>
         </>
       )}
     </div>

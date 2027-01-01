@@ -254,20 +254,20 @@ export function PlayerSearch({ players, showNotes = false, initialPlayerId, view
 
   return (
     <div className="mt-5">
-      <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-3">
+      <div className="rounded-3xl bg-[#2b1763] p-3">
         <div className="flex items-center gap-2">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Buscar jogador pelo nome</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" strokeWidth={2} />
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#1b0b47]/60" strokeWidth={2} />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar jogador..."
-              className="h-11 w-full rounded-xl border border-white/10 bg-black/15 pl-9 pr-3 text-sm text-white placeholder:text-white/35 focus:border-purple-300/50 focus:outline-none focus:ring-2 focus:ring-purple-400/10"
+              className="h-11 w-full !rounded-2xl !border-0 !bg-white pl-9 pr-3 text-sm font-semibold !text-[#1b0b47] placeholder:!text-[#1b0b47]/55 focus:outline-none focus:ring-2 focus:ring-[#c6f432]"
             />
           </label>
-          <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-purple-300/10 px-3 text-sm font-black text-purple-200">{filtered.length}</span>
+          <span className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-2xl bg-[#c6f432] px-3 text-sm font-black text-[#1b0b47]">{filtered.length}</span>
         </div>
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((item) => (
@@ -276,7 +276,7 @@ export function PlayerSearch({ players, showNotes = false, initialPlayerId, view
               key={item.id}
               onClick={() => setFilter(item.id)}
               aria-pressed={filter === item.id}
-              className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-bold transition ${filter === item.id ? "bg-white text-brand-navy" : "border border-white/10 bg-white/5 text-white/55 hover:bg-white/10 hover:text-white"}`}
+              className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-bold transition ${filter === item.id ? "bg-[#c6f432] text-[#1b0b47]" : "bg-white/10 text-white/75 hover:text-white"}`}
             >
               {item.label}
             </button>
@@ -284,7 +284,7 @@ export function PlayerSearch({ players, showNotes = false, initialPlayerId, view
         </div>
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {filtered.map((player) => {
           const rank = rankById.get(player.id) ?? 0;
           return (
@@ -293,63 +293,46 @@ export function PlayerSearch({ players, showNotes = false, initialPlayerId, view
               key={player.id}
               onClick={() => setSelectedPlayer(player)}
               aria-label={`Ver perfil de ${player.full_name}`}
-              className="group relative flex min-h-[6.5rem] min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.075] to-white/[0.025] p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-purple-300/25 hover:bg-white/[0.09] active:translate-y-0"
+              className="relative flex min-w-0 flex-col overflow-hidden rounded-3xl bg-[#fff] text-[#1b0b47] transition active:scale-95"
             >
-              {isBannerId(player.profile_banner) ? (
-                <>
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-y-0 right-0 w-[62%]"
-                    style={{ WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 60%)", maskImage: "linear-gradient(to right, transparent 0%, #000 60%)" }}
-                  >
-                    <ProfileBannerArt id={player.profile_banner} className="h-full w-full" />
-                  </div>
-                  <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to right, rgba(20,16,48,.92) 0%, rgba(20,16,48,.7) 45%, rgba(20,16,48,.38) 100%)" }} />
-                </>
-              ) : (
-                <span className="absolute inset-y-3 left-0 w-0.5 rounded-r-full bg-gradient-to-b from-purple-300 to-brand-purple opacity-50 transition group-hover:opacity-100" />
-              )}
-              <div className="relative shrink-0">
-                <Avatar src={player.avatar_url} name={player.full_name} size="lg" frame={player.avatar_frame} />
-                {showNotes ? <span className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#1a1836] bg-white px-1 text-[10px] font-black text-brand-navy">{rank}</span> : null}
-              </div>
-              <div className="relative min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{player.full_name}</p>
-                <div className="mt-1 flex min-w-0 items-center gap-1.5">
-                  <NicknameBadge text={player.nickname_badge} />
-                  {player.is_setter ? <span className="shrink-0 rounded-full bg-sky-300/10 px-2 py-0.5 text-[9px] font-bold text-sky-200">🏐 Lev.</span> : null}
-                </div>
-                <div className="mt-1.5 flex items-center gap-2 text-[10px] font-semibold text-white/60">
-                  <span>{player.performance ? `${player.performance.percentage}% aproveit.` : "Sem confrontos"}</span>
-                  {player.achievementCount > 0 ? (
-                    <><span className="h-1 w-1 rounded-full bg-white/30" /><span className="text-amber-200">🏆 {player.achievementCount}</span></>
-                  ) : null}
-                </div>
+              <span className="relative block aspect-[4/5] w-full overflow-hidden bg-[#6d3bf0]">
+                {isBannerId(player.profile_banner) || player.avatar_frame ? (
+                  // Quem comprou capa ou moldura na loja continua com elas no cartão.
+                  <>
+                    {isBannerId(player.profile_banner) && <ProfileBannerArt id={player.profile_banner} className="absolute inset-0 h-full w-full" />}
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <Avatar src={player.avatar_url} name={player.full_name} size="lg" frame={player.avatar_frame} />
+                    </span>
+                  </>
+                ) : player.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- foto do perfil, mesmo endereço usado pelo Avatar
+                  <img src={player.avatar_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="mz-titulo flex h-full w-full items-center justify-center text-5xl text-white">{player.full_name.slice(0, 1)}</span>
+                )}
+              </span>
+              {showNotes ? <span className="absolute left-1.5 top-1.5 rounded-lg bg-[#1b0b47] px-1.5 text-[11px] font-black text-white">{rank}º</span> : null}
+              {showNotes && player.overall !== null ? <span className="absolute right-1.5 top-1.5 rounded-lg bg-[#c6f432] px-1.5 text-[11px] font-black">{player.overall.toFixed(1)}</span> : null}
+              <span className="block w-full px-1.5 pb-2 pt-1 text-center">
+                <span className="mz-titulo block truncate text-lg">{player.full_name.split(" ")[0]}</span>
+                <span className="block truncate text-[10px] font-bold opacity-70">
+                  {[player.is_setter ? "Lev." : null, player.achievementCount > 0 ? `🏆 ${player.achievementCount}` : null].filter(Boolean).join(" · ") || "\u00a0"}
+                </span>
+                {player.nickname_badge ? <span className="mt-0.5 flex justify-center"><NicknameBadge text={player.nickname_badge} /></span> : null}
                 {player.earnedBadges.length > 0 ? (
-                  <div className="mt-2 flex items-center gap-1">
+                  <span className="mt-1 flex items-center justify-center gap-0.5">
                     {player.earnedBadges.slice(0, MINI_BADGES).map(({ badge }) => (
                       <BadgeIcon key={badge.id} badge={badge} size="sm" />
                     ))}
-                    {player.earnedBadges.length > MINI_BADGES ? (
-                      <span className="ml-0.5 text-[10px] font-black text-white/60">+{player.earnedBadges.length - MINI_BADGES}</span>
-                    ) : null}
-                  </div>
+                    {player.earnedBadges.length > MINI_BADGES ? <span className="text-[10px] font-black">+{player.earnedBadges.length - MINI_BADGES}</span> : null}
+                  </span>
                 ) : null}
-              </div>
-              <div className="relative flex shrink-0 items-center gap-1.5">
-                {showNotes && player.overall !== null ? (
-                  <div className="text-right">
-                    <strong className="block text-xl leading-none text-white drop-shadow">{player.overall.toFixed(1)}</strong>
-                    <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/55">Geral</span>
-                  </div>
-                ) : null}
-                <ChevronRight className="h-4 w-4 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-purple-200" />
-              </div>
+              </span>
             </button>
           );
         })}
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center sm:col-span-2 lg:col-span-3">
+          <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center col-span-full">
             <Search className="mx-auto h-5 w-5 text-white/25" />
             <p className="mt-2 text-sm font-semibold text-white/55">Nenhum jogador encontrado</p>
             <p className="mt-1 text-xs text-white/35">Tente outro nome ou escolha o filtro Todos.</p>

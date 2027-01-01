@@ -3,7 +3,6 @@ import { ArrowRight, ChevronRight, MapPin, Map as MapIcon, Trophy, type LucideIc
 import { EVENT_STATUS_LABELS } from "@/lib/eventStatus";
 import { teamFormatLabel } from "@/lib/rachaFormat";
 import { isRegistrationOpen, registrationInputParts } from "@/lib/registrationSchedule";
-import { LigaBadge } from "./LigaBadge";
 import { NR_SPORT_TRAINING_ADDRESS, isNrSportTraining } from "@/lib/places";
 
 /** Cartões da lista de rachas (aba Rachas). */
@@ -61,16 +60,16 @@ function Place({ location, teamSize, size = "sm" }: { location: string | null; t
   const isArena = isNrSportTraining(location);
   const name = isArena ? "NR Sport Training" : location ?? "Local a definir";
   return (
-    <p className={`flex min-w-0 items-center gap-1.5 text-white/60 ${size === "md" ? "text-[13px]" : "text-[12px]"}`}>
+    <p className={`flex min-w-0 items-center gap-1.5 font-bold ${size === "md" ? "text-[13px]" : "text-[12px]"}`}>
       {isArena ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/nr-sport-training-logo.jpg" alt="" className={`shrink-0 rounded-full object-cover ring-1 ring-white/20 ${size === "md" ? "h-5 w-5" : "h-4 w-4"}`} />
+        <img src="/nr-sport-training-logo.jpg" alt="" className={`shrink-0 rounded-full object-cover ${size === "md" ? "h-5 w-5" : "h-4 w-4"}`} />
       ) : (
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-fuchsia-200/70" />
+        <MapPin className="h-3.5 w-3.5 shrink-0" />
       )}
       <span className="truncate">{name} · {teamFormatLabel(teamSize)}</span>
       {isArena && (
-        <a href={NR_SPORT_TRAINING_MAPS_URL} target="_blank" rel="noopener noreferrer" title="Ver no Google Maps" aria-label="Ver localização no Google Maps" className="relative z-10 shrink-0 rounded-md p-0.5 text-white/40 hover:text-fuchsia-200">
+        <a href={NR_SPORT_TRAINING_MAPS_URL} target="_blank" rel="noopener noreferrer" title="Ver no Google Maps" aria-label="Ver localização no Google Maps" className="relative z-10 shrink-0 rounded-md p-0.5 opacity-70 hover:opacity-100">
           <MapIcon className="h-3.5 w-3.5" strokeWidth={2} />
         </a>
       )}
@@ -78,76 +77,85 @@ function Place({ location, teamSize, size = "sm" }: { location: string | null; t
   );
 }
 
+/** Etiquetas de situação sobre fundo escuro, para lerem em cima de qualquer cor. */
+function Pills({ status, indicator }: { status: ReturnType<typeof listStatus>; indicator: AttendanceIndicatorData }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {status && <span className="inline-flex rounded-full bg-[#1b0b47]"><StatusPill status={status} /></span>}
+      {indicator && <span className="inline-flex rounded-full bg-[#1b0b47]"><AttendanceIndicator indicator={indicator} /></span>}
+    </div>
+  );
+}
+
+function dateParts(date: string) {
+  const dateObj = new Date(`${date}T00:00:00`);
+  return {
+    day: dateObj.toLocaleDateString("pt-BR", { day: "2-digit" }),
+    month: dateObj.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
+    weekday: dateObj.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", ""),
+  };
+}
+
+const hourLabel = (time: string | null) => (time ? time.slice(0, 5).replace(":00", "h").replace(":", "h") : null);
+
 /** O próximo racha ganha destaque: data grande, local e o atalho para a lista. */
 export function FeaturedEventCard({ event, indicator }: { event: RowEvent; indicator: AttendanceIndicatorData }) {
-  const dateObj = new Date(`${event.date}T00:00:00`);
+  const date = dateParts(event.date);
   const status = listStatus(event);
   return (
-    <div className={`group relative overflow-hidden rounded-[1.6rem] border border-fuchsia-300/25 bg-[linear-gradient(140deg,#4c1d95_0%,#2e1065_45%,#1a0846_100%)] p-4 shadow-[0_20px_50px_rgba(10,0,40,0.45)] ${event.is_mini_torneio ? "liga-card" : ""}`}>
-      <Link href={`/racha/${event.id}`} className="absolute inset-0 z-[1] rounded-[1.6rem]" aria-label="Abrir racha" />
-      <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-fuchsia-400/20 blur-3xl" />
-      <span aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-violet-400/15 blur-3xl" />
-      <div className="relative">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-black uppercase tracking-[0.22em] text-fuchsia-200/80">Próximo racha</span>
-          <div className="flex flex-wrap justify-end gap-1.5">
-            {event.is_mini_torneio && <LigaBadge />}
-            {event.is_pre_torneio && <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-200"><Trophy className="h-3 w-3" />Pré-torneio</span>}
-          </div>
-        </div>
-        <div className="mt-3 flex items-center gap-3.5">
-          <div className="flex h-[4.5rem] w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-400 to-violet-600 shadow-[0_10px_26px_rgba(192,38,211,0.4)]">
-            <strong className="text-[26px] font-black leading-none text-white">{dateObj.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
-            <span className="mt-1 text-[10px] font-black uppercase tracking-wider text-white/85">{dateObj.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[22px] font-black capitalize leading-tight text-white">{dateObj.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}</p>
-            <p className="text-[15px] font-bold text-white/75">{event.time ? event.time.slice(0, 5) : "Horário a definir"}</p>
-            <div className="mt-1"><Place location={event.location} teamSize={event.team_size} size="md" /></div>
-          </div>
-        </div>
-        <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-          {status && <StatusPill status={status} />}
-          {indicator && <AttendanceIndicator indicator={indicator} />}
-        </div>
-        <span className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-black text-[#2a1260] transition group-hover:bg-fuchsia-50">
-          Ver racha <ArrowRight className="h-4 w-4" strokeWidth={2.75} />
-        </span>
+    <div className="mz-bloco mz-lima p-4">
+      <Link href={`/racha/${event.id}`} className="absolute inset-0 z-[1] rounded-[1.5rem]" aria-label="Abrir racha" />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mz-escuro rounded-lg px-2.5 py-1 text-[11px] font-black">Próximo</span>
+        {event.is_mini_torneio && <span className="mz-roxo rounded-lg px-2.5 py-1 text-[11px] font-black">Liga VPA</span>}
+        {event.is_pre_torneio && <span className="mz-amarelo flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-black"><Trophy className="h-3 w-3" />Pré-torneio</span>}
       </div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="mz-titulo break-words text-[clamp(2.2rem,11vw,3.4rem)]">{date.weekday}</p>
+          <p className="mz-titulo mb-1 text-2xl">{hourLabel(event.time) ?? "Horário a definir"}</p>
+          <Place location={event.location} teamSize={event.team_size} size="md" />
+        </div>
+        <p className="shrink-0 text-center">
+          <span className="mz-titulo block text-[clamp(4rem,22vw,6rem)] leading-[1.05]">{date.day}</span>
+          <span className="mz-titulo -mt-1 block text-lg">{date.month}</span>
+        </p>
+      </div>
+      <div className="mt-3"><Pills status={status} indicator={indicator} /></div>
+      <span className="mz-botao mt-3 flex w-full items-center justify-center gap-2 text-sm">
+        Ver o racha <ArrowRight className="h-4 w-4" strokeWidth={2.75} />
+      </span>
     </div>
   );
 }
 
 export function EventRow({ event, indicator }: { event: RowEvent; indicator: AttendanceIndicatorData }) {
-  const dateObj = new Date(`${event.date}T00:00:00`);
+  const date = dateParts(event.date);
   const past = event.status === "finished" || event.status === "cancelled";
   const status = listStatus(event);
+  const tone = past ? "bg-white" : event.is_pre_torneio ? "mz-amarelo" : event.is_mini_torneio ? "mz-laranja" : "mz-azul";
 
   return (
-    <div className={`relative flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3 transition hover:border-fuchsia-300/25 hover:bg-white/[0.07] ${event.is_mini_torneio && !past ? "liga-card" : ""}`}>
-      <Link href={`/racha/${event.id}`} className="absolute inset-0 rounded-2xl" aria-label="Ver racha" />
-      <div className={`flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${past ? "bg-white/[0.07]" : "bg-gradient-to-br from-fuchsia-400/90 to-violet-600"}`}>
-        <strong className="text-[18px] font-black leading-none text-white">{dateObj.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
-        <span className={`mt-1 text-[9px] font-black uppercase tracking-wider ${past ? "text-white/50" : "text-white/85"}`}>{dateObj.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span>
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-[14px] font-black capitalize text-white">
-            {dateObj.toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}
-            {event.time ? <span className="font-bold text-white/60"> · {event.time.slice(0, 5)}</span> : null}
-          </p>
-          {event.is_mini_torneio && <LigaBadge className="shrink-0" />}
-        </div>
-        <div className="mt-0.5"><Place location={event.location} teamSize={event.team_size} /></div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {status && <StatusPill status={status} />}
-          {indicator && <AttendanceIndicator indicator={indicator} />}
+    <div className={`mz-bloco ${tone} flex items-center gap-3 p-3.5`}>
+      <Link href={`/racha/${event.id}`} className="absolute inset-0 rounded-[1.5rem]" aria-label="Ver racha" />
+      <p className="w-14 shrink-0 text-center">
+        <strong className="mz-titulo block text-4xl font-normal">{date.day}</strong>
+        <span className="mz-titulo block text-sm">{date.month}</span>
+      </p>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="mz-titulo truncate text-xl">
+          {date.weekday}{event.time ? ` · ${hourLabel(event.time)}` : ""}
+        </p>
+        <Place location={event.location} teamSize={event.team_size} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Pills status={status} indicator={indicator} />
+          {event.is_mini_torneio && <span className="mz-roxo rounded-lg px-2 py-0.5 text-[10px] font-black">Liga VPA</span>}
           {event.is_pre_torneio && (
-            <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300"><Trophy className="h-3 w-3" strokeWidth={2} />Pré-torneio</span>
+            <span className="mz-escuro flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-black"><Trophy className="h-3 w-3" strokeWidth={2} />Pré-torneio</span>
           )}
         </div>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
+      <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.75} />
     </div>
   );
 }

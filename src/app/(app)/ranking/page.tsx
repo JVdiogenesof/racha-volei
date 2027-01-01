@@ -1,4 +1,3 @@
-import { CalendarRange } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { TOURNAMENT_QUALIFYING_SLOTS, TOURNAMENT_QUALIFYING_LABEL } from "@/lib/rankings";
@@ -9,7 +8,6 @@ import { type RankingEntry } from "@/components/Leaderboard";
 import { RankingTabs } from "@/components/RankingTabs";
 import { getActiveCommunity } from "@/lib/community";
 import { formatMonthLabel, normalizeMonthKey } from "@/lib/monthlyReport";
-import { FormSelect } from "@/components/FormSelect";
 
 export default async function RankingPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const currentProfile = await requireProfile();
@@ -153,25 +151,16 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     isSeasonView ? list.map((entry) => ({ ...entry, streak: counts.streaks.get(entry.profileId) ?? 0 })) : list;
 
   return (
-    <div className="space-y-3">
-      {/* O título já está no cabeçalho e no cartão do pódio: aqui fica só o período. */}
-      <form className="flex items-center justify-end gap-1.5" action="/ranking">
-        {!isSeasonView && <p className="mr-auto text-xs text-white/55">Foto de um mês só, para conferir como estava.</p>}
-        <FormSelect id="month" aria-label="Período" name="month" defaultValue={monthKey ?? "season"} className="min-w-[10rem] capitalize text-xs font-semibold">
-          <option value="season">Últimos {ROLLING_INDEX_EVENT_COUNT} rachas</option>
-          {availableMonths.map((key) => <option key={key} value={key}>{formatMonthLabel(key)}</option>)}
-        </FormSelect>
-        <button type="submit" aria-label="Ver período" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/15">
-          <CalendarRange className="h-4 w-4" strokeWidth={2.25} />
-        </button>
-      </form>
       <RankingTabs
         currentProfileId={currentProfile.id}
+        period={{
+          value: monthKey ?? "season",
+          options: [{ value: "season", label: `Últimos ${ROLLING_INDEX_EVENT_COUNT} rachas` }, ...availableMonths.map((key) => ({ value: key, label: formatMonthLabel(key) }))],
+        }}
         eyebrow={`Quadra · ${isSeasonView ? `${ROLLING_INDEX_EVENT_COUNT} rachas` : formatMonthLabel(monthKey!)}`}
         badge={isSeasonView ? "ao vivo" : "histórico"}
         rankings={{ performance: withStreak(performanceRanking), wins: withStreak(winsRanking), mvp: withStreak(mvpRanking), attendance: withStreak(attendanceRanking) }}
         qualifying={isSeasonView ? { slots: TOURNAMENT_QUALIFYING_SLOTS, label: TOURNAMENT_QUALIFYING_LABEL } : undefined}
       />
-    </div>
   );
 }

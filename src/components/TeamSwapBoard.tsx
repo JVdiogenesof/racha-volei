@@ -78,9 +78,9 @@ export function TeamSwapBoard({
         selected &&
         createPortal(
           <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 flex justify-center px-4">
-            <div className="flex w-full max-w-md flex-col gap-2 rounded-2xl border border-purple-300/30 bg-[#171122]/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-xl">
+            <div className="flex w-full max-w-md flex-col gap-2 rounded-3xl border-2 border-[#c6f432] bg-[#1b0b47] p-3 shadow-2xl shadow-black/60 backdrop-blur-xl">
               <div className="flex items-center gap-2">
-                <ArrowLeftRight className="h-4 w-4 shrink-0 text-purple-300" />
+                <ArrowLeftRight className="h-4 w-4 shrink-0 text-[#c6f432]" />
                 <p className="min-w-0 flex-1 text-sm text-white">
                   {pending ? "Trocando..." : (
                     <>
@@ -133,11 +133,11 @@ export function SwapPlayerRow({
       disabled={pending}
       aria-pressed={isSelected}
       aria-label={isSelected ? `${fullName} marcado(a) para troca` : isTarget ? `Trocar com ${fullName}` : `Marcar ${fullName} para troca`}
-      className={`-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors disabled:cursor-wait ${
+      className={`flex w-full min-w-0 flex-col items-center rounded-2xl p-1 transition-colors disabled:cursor-wait ${
         isSelected
-          ? "bg-purple-500/25 ring-2 ring-purple-300/70"
+          ? "bg-[#c6f432] text-[#1b0b47] ring-2 ring-white"
           : isTarget
-            ? "bg-white/[0.03] hover:bg-purple-500/15 active:bg-purple-500/25"
+            ? "bg-white/10 hover:bg-white/25 active:bg-white/30"
             : "hover:bg-white/5 active:bg-white/10"
       }`}
     >

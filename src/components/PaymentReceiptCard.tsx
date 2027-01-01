@@ -1,49 +1,35 @@
-import { BadgeCheck, CalendarDays, MapPin, Receipt } from "lucide-react";
 import { SaveReceiptImageButton } from "./SaveReceiptImageButton";
-import { SOURCE_LABEL, dateTime, eventDayLabel, money, playRoleLabel } from "@/lib/receiptFormat";
+import { VagaTicket, type VagaTicketData } from "./VagaTicket";
+import { SOURCE_LABEL, dateTime, money, playRoleLabel } from "@/lib/receiptFormat";
 
 /**
- * "Minha vaga": comprovante de quem está confirmado, pra tirar a dúvida
- * "será que eu entrei?" sem precisar perguntar pra organização.
+ * "Minha vaga": o ingresso de quem está confirmado e, embaixo, o comprovante,
+ * pra tirar a dúvida "será que eu entrei?" sem precisar perguntar pra organização.
  */
 export function PaymentReceiptCard({
-  playerName,
-  eventDate,
-  eventTime,
-  location,
-  position,
-  total,
+  eventId,
+  ticket,
   confirmedAt,
   payment,
   orderId,
-  eventId,
   usesSetterSpot,
   isSetter,
 }: {
-  usesSetterSpot: boolean;
-  isSetter: boolean;
   eventId: string;
-  playerName: string;
-  eventDate: string;
-  eventTime: string | null;
-  location: string | null;
-  position: number | null;
-  total: number;
+  ticket: VagaTicketData;
   confirmedAt: string | null;
   payment: { paid: boolean; payment_source: string | null; paid_at: string | null; amount: number | null } | null;
   orderId: string | null;
+  usesSetterSpot: boolean;
+  isSetter: boolean;
 }) {
-  const day = eventDayLabel(eventDate);
-  const paid = Boolean(payment?.paid);
   const source = payment?.payment_source ? SOURCE_LABEL[payment.payment_source] ?? payment.payment_source : null;
 
   const rows: [string, string][] = [
-    ["Jogador(a)", playerName],
-    ["Posição na lista", position ? `${position}º de ${total}` : "—"],
     ["Entrou como", playRoleLabel(usesSetterSpot, isSetter)],
     ["Confirmado em", dateTime(confirmedAt)],
   ];
-  if (paid) {
+  if (ticket.paid) {
     rows.push(["Forma", source ?? "—"]);
     if (payment?.payment_source !== "exempt" && payment?.payment_source !== "coin") rows.push(["Valor", money(payment?.amount)]);
     rows.push(["Pago em", dateTime(payment?.paid_at)]);
@@ -53,51 +39,24 @@ export function PaymentReceiptCard({
   }
 
   return (
-    <section
-      id="minha-vaga"
-      className="scroll-mt-24 overflow-hidden rounded-2xl border border-emerald-300/25 bg-gradient-to-br from-emerald-400/10 via-white/[0.04] to-purple-500/10"
-    >
-      <div className="flex items-center justify-between gap-3 border-b border-dashed border-white/15 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Receipt className="h-4 w-4 text-emerald-200" aria-hidden />
-          <h2 className="text-sm font-bold uppercase tracking-wide text-white">Minha vaga</h2>
+    <section id="minha-vaga" aria-label="Minha vaga" className="grid scroll-mt-24 gap-4 pb-1 pt-4">
+      <VagaTicket ticket={ticket} />
+      {ticket.paid && <div className="mx-auto w-full max-w-[330px]"><SaveReceiptImageButton eventId={eventId} story /></div>}
+
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035]">
+        <h3 className="px-4 pt-3 text-sm font-bold text-white">Comprovante</h3>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 py-3 text-sm">
+          {rows.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-white/60">{label}</dt>
+              <dd className="break-words text-right font-semibold text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5">
+          <p className="text-xs text-white/60">Você aparece na aba &quot;Confirmados&quot; da lista.</p>
+          <SaveReceiptImageButton eventId={eventId} />
         </div>
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
-            paid ? "bg-emerald-400/20 text-emerald-100" : "bg-amber-400/20 text-amber-100"
-          }`}
-        >
-          <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-          {paid ? "Vaga garantida" : "Falta pagar"}
-        </span>
-      </div>
-
-      <div className="space-y-1.5 px-4 pt-3 text-xs text-white/70">
-        <p className="flex items-center gap-2 capitalize">
-          <CalendarDays className="h-3.5 w-3.5 text-white/50" aria-hidden />
-          {day}
-          {eventTime ? ` · ${eventTime.slice(0, 5)}` : ""}
-        </p>
-        {location && (
-          <p className="flex items-center gap-2">
-            <MapPin className="h-3.5 w-3.5 text-white/50" aria-hidden />
-            {location}
-          </p>
-        )}
-      </div>
-
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 py-3 text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-white/50">{label}</dt>
-            <dd className="break-all text-right font-semibold text-white">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5">
-        <p className="text-[11px] text-white/45">Você aparece na aba &quot;Confirmados&quot; da lista.</p>
-        <SaveReceiptImageButton eventId={eventId} />
       </div>
     </section>
   );

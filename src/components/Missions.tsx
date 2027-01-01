@@ -30,8 +30,8 @@ function Row({ icon: Icon, title, hint, value, done = false, bar, children }: { 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-1.5 px-0.5 text-[11px] font-black uppercase tracking-[0.12em] text-white/45">{title}</h2>
-      <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">{children}</ul>
+      <h2 className="mz-titulo mb-1.5 px-0.5 text-2xl text-white">{title}</h2>
+      <ul className="divide-y divide-white/10 overflow-hidden rounded-3xl bg-[#2b1763]">{children}</ul>
     </section>
   );
 }

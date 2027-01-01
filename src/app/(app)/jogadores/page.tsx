@@ -87,7 +87,7 @@ export default async function JogadoresPage({ searchParams }: { searchParams: Pr
     <div className="space-y-4">
       <PageHeader title="Jogadores" description="Toque em um jogador para ver o perfil completo." icon={<Users className="h-5 w-5" />} />
 
-      <Link href="/jogadores/comparar" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3 text-sm font-bold text-white">
+      <Link href="/jogadores/comparar" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#59c3f0] px-3 text-sm font-black text-[#1b0b47]">
         <Scale className="h-4 w-4" /> Comparar dois jogadores
       </Link>
 

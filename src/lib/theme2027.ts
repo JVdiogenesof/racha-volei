@@ -1,10 +1,10 @@
 /**
- * Visual 2027 (roxo + verde-limão). Estreia para todo mundo à meia-noite de
- * 01/01/2027 (horário de Fortaleza); antes disso, só quem testa.
+ * Visual 2027 (roxo + verde-limão). Estreou para todo mundo em 31/12/2026, junto com o visual
+ * mosaico (jv pediu para não esperar a meia-noite).
  * Para voltar todo mundo ao visual antigo, é só trocar THEME_2027_ENABLED para false.
  */
 const THEME_2027_ENABLED = true;
-const LAUNCH_MS = Date.parse("2027-01-01T00:00:00-03:00");
+const LAUNCH_MS = Date.parse("2026-12-31T21:00:00-03:00");
 
 /** Quem já via o visual antes da estreia (e tem acesso à página /tema-novo). */
 export const THEME_2027_TESTERS = new Set<string>(["ea6c4b3a-a774-4ccd-a705-c14220193812"]);
