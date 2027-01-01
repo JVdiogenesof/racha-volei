@@ -26,7 +26,7 @@ export type ExportShirtOrder = {
 export function ShirtOrderExports({ orders, community, batch }: { orders: ExportShirtOrder[]; community: Community; batch: number }) {
   const [filter, setFilter] = useState<"received" | "half" | "paid" | "all">("received");
 
-  return <section className="rounded-2xl border border-purple-300/20 bg-purple-500/[0.07] p-4 sm:p-5">
+  return <section className="space-y-1">
     <h2 className="font-bold text-white">Exportar para a loja</h2>
     <p className="mt-1 text-sm text-white/50">Regatas e camisas com manga têm listas e artes próprias. Escolha o pagamento e exporte cada modelo abaixo.</p>
     <label className="mt-4 block text-sm">Incluir pagamentos
@@ -117,8 +117,8 @@ function ModelExports({ orders, community, batch, model, filter }: {
   }
 
   return (
-    <section className="rounded-2xl border border-purple-300/20 bg-purple-500/[0.07] p-4 sm:p-5">
-      <h3 className="text-lg font-black text-purple-100">{modelLabel}</h3>
+    <section className="mz-bloco mz-escuro p-4 sm:p-5">
+      <h3 className="mz-titulo text-2xl text-[#c6f432]">{modelLabel}</h3>
       <p className="mt-1 text-xs text-white/55">{selected.length} pedidos · {selected.reduce((total, order) => total + order.quantity, 0)} peças · {communityLabel}</p>
       {empty && <p className="mt-2 text-xs text-white/50">Nenhum pedido deste modelo com o pagamento selecionado.</p>}
       <div className="mt-4 grid grid-cols-2 gap-2">
@@ -131,4 +131,4 @@ function ModelExports({ orders, community, batch, model, filter }: {
   );
 }
 
-const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/5 px-3 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-50";
+const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-50";

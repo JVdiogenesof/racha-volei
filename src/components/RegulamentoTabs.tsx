@@ -6,6 +6,8 @@ import { CalendarDays, Wallet, ShieldAlert, Gauge, Trophy, type LucideIcon } fro
 type Topic = {
   id: string;
   label: string;
+  color: string;
+  accent: string;
   icon: LucideIcon;
   items: { title: string; points: string[] }[];
 };
@@ -13,6 +15,8 @@ type Topic = {
 const TOPICS: Topic[] = [
   {
     id: "lista",
+    color: "mz-lima",
+    accent: "#c6f432",
     label: "Lista e vagas",
     icon: CalendarDays,
     items: [
@@ -47,6 +51,8 @@ const TOPICS: Topic[] = [
   },
   {
     id: "pagamento",
+    color: "mz-amarelo",
+    accent: "#ffd23f",
     label: "Pagamento",
     icon: Wallet,
     items: [
@@ -75,6 +81,8 @@ const TOPICS: Topic[] = [
   },
   {
     id: "conduta",
+    color: "mz-coral",
+    accent: "#ff6b78",
     label: "Presença e conduta",
     icon: ShieldAlert,
     items: [
@@ -123,6 +131,8 @@ const TOPICS: Topic[] = [
   },
   {
     id: "indice",
+    color: "mz-azul",
+    accent: "#59c3f0",
     label: "Índice VPA",
     icon: Gauge,
     items: [
@@ -160,6 +170,8 @@ const TOPICS: Topic[] = [
   },
   {
     id: "torneios",
+    color: "mz-laranja",
+    accent: "#ff9a5c",
     label: "Torneios",
     icon: Trophy,
     items: [
@@ -188,8 +200,8 @@ export function RegulamentoTabs() {
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 sm:grid-cols-3">
-        {TOPICS.map((topic) => {
+      <div className="grid grid-cols-6 gap-2">
+        {TOPICS.map((topic, index) => {
           const Icon = topic.icon;
           const selected = topic.id === active;
           return (
@@ -198,25 +210,24 @@ export function RegulamentoTabs() {
               type="button"
               onClick={() => setActive(topic.id)}
               aria-pressed={selected}
-              className={`flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold leading-tight transition ${
-                selected ? "bg-brand-purple text-white shadow-md shadow-purple-950/30" : "text-white/45 hover:bg-white/5 hover:text-white/75"
-              }`}
+              className={`mz-bloco ${selected ? topic.color : "mz-escuro"} ${index < 3 ? "col-span-2" : "col-span-3"} grid min-h-20 min-w-0 content-center justify-items-center gap-1.5 px-1 py-2 text-center text-xs font-extrabold leading-tight active:scale-[0.98]`}
             >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-              <span className="min-w-0 truncate">{topic.label}</span>
+              <Icon className="h-5 w-5" strokeWidth={2.25} style={selected ? undefined : { color: topic.accent }} />
+              <span>{topic.label}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-5 space-y-3">
+        <h2 className="mz-titulo text-2xl text-white">{activeTopic.label}</h2>
         {activeTopic.items.map((item) => (
-          <section key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.025] p-4">
-            <h2 className="text-sm font-bold text-white">{item.title}</h2>
-            <ul className="mt-2 space-y-1.5">
+          <section key={item.title} className="mz-bloco mz-escuro p-4">
+            <h3 className="mz-titulo text-lg" style={{ color: activeTopic.accent }}>{item.title}</h3>
+            <ul className="mt-2 space-y-2">
               {item.points.map((point) => (
-                <li key={point} className="flex gap-2 text-sm leading-relaxed text-white/70">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-purple-300" />
+                <li key={point} className="flex gap-2.5 text-sm leading-relaxed text-white/85">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-sm" style={{ background: activeTopic.accent }} />
                   {point}
                 </li>
               ))}
