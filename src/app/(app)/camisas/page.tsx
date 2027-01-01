@@ -35,7 +35,7 @@ export default async function CamisasPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#100620] via-transparent to-black/10" />
           <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200/20 bg-black/35 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-purple-100 backdrop-blur">{SHIRT_ORDERS_OPEN ? <><Sparkles className="h-3.5 w-3.5" />Nova coleção</> : <><CircleAlert className="h-3.5 w-3.5" />Pedidos encerrados</>}</span>
-            <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-5xl">A nova pele do VPA</h1>
+            <h1 className="mz-titulo mt-3 text-[2.75rem] text-white sm:text-6xl">A nova pele do VPA</h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-white/75 sm:text-base">{SHIRT_ORDERS_OPEN ? "Escolha seu modelo, personalize nome e número e garanta sua nova camisa." : "A encomenda desta coleção foi encerrada. Acompanhe por aqui o andamento do seu pedido."}</p>
           </div>
         </div>

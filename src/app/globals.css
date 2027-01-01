@@ -1754,3 +1754,29 @@ html.tema-2027 main :is(
 }
 html.tema-2027 main :is([class*=" bg-fuchsia-"], [class*=" bg-pink-"], [class*=" bg-cyan-"])[class*="blur-"] { background-color: rgb(143 107 255 / 0.25); }
 html.tema-2027 main .bg-gradient-to-r.from-fuchsia-500\/20 { background-image: none; }
+
+/* Estilo mosaico: blocos de cor chapada e títulos grandes. */
+.mz-titulo { font-family: var(--font-anton), Impact, sans-serif; font-weight: 400; text-transform: uppercase; line-height: 1.22; }
+.mz-bloco { position: relative; overflow: hidden; border-radius: 1.5rem; color: #1b0b47; }
+.mz-lima { background: #c6f432; }
+.mz-amarelo { background: #ffd23f; }
+.mz-azul { background: #59c3f0; }
+.mz-coral { background: #ff6b78; }
+.mz-roxo { background: #6d3bf0; color: #fff; }
+.mz-laranja { background: #ff9a5c; }
+.mz-escuro { background: #1b0b47; color: #fff; }
+.mz-botao { display: inline-flex; min-height: 3.25rem; align-items: center; justify-content: center; gap: 0.4rem; border-radius: 1.05rem; background: #1b0b47; color: #c6f432; padding: 0 1rem; font-weight: 800; text-align: center; }
+.mz-botao-claro { background: transparent; color: #1b0b47; border: 2.5px solid #1b0b47; }
+
+/* Fundo do site inteiro: um roxo fosco, liso (pedido de 31/12/2026). */
+:root, html.tema-2027 {
+  --mz-fundo: #35127d;
+  --background: linear-gradient(var(--mz-fundo), var(--mz-fundo));
+  --app-top-color: #35127d;
+}
+html, html.tema-2027, body, .community-court { background-color: var(--mz-fundo); }
+.community-aura { display: none; }
+.app-header-background, html.tema-2027 .app-header-background { background: var(--mz-fundo); }
+footer.bg-brand-navy, html.tema-2027 footer.bg-brand-navy { background: #2c0f6b; border-top-color: rgb(255 255 255 / 0.08); }
+/* Barra de navegação escura e firme, para não ficar acinzentada sobre o roxo claro. */
+nav[aria-label="Navegação principal"], html.tema-2027 nav[aria-label="Navegação principal"] { background-color: rgb(27 11 71 / 0.92); }

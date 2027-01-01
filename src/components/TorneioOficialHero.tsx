@@ -43,7 +43,7 @@ export function TorneioOficialHero({
               <Volleyball className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
               {eyebrow}
             </p>
-            <h1 className="copa-title theme-gold mt-2 text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
+            <h1 className="copa-title theme-gold mt-2 mz-titulo text-5xl sm:text-7xl">
               Torneio
               <br />
               Oficial VPA

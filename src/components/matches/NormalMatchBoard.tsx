@@ -116,7 +116,7 @@ export function NormalMatchBoard({
   return (
     <div ref={top} className="scroll-mt-24 space-y-3">
       {canManage && choosing && (
-        <section className="rounded-2xl border border-purple-300/30 bg-gradient-to-br from-[#51339a] via-[#2f205e] to-[#171136] p-3">
+        <section className="rounded-3xl bg-[#6d3bf0] p-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-black text-white">Quem vai jogar? Toque em dois times.</h2>
             <button type="button" onClick={() => setChoosing(null)} className="min-h-9 text-xs font-bold text-purple-200 underline">Voltar</button>
@@ -159,14 +159,14 @@ export function NormalMatchBoard({
           {upcoming.map(([a, b], index) => {
             const content = (
               <>
-                <span className="mb-1.5 block text-left text-[10px] font-black uppercase tracking-wider text-white/40">{index === 0 ? (canManage ? "Em seguida" : "Próximo") : "Depois"}</span>
+                <span className="mb-1.5 block text-left text-[10px] font-black uppercase tracking-wider opacity-60">{index === 0 ? (canManage ? "Em seguida" : "Próximo") : "Depois"}</span>
                 <MatchLine a={byId.get(a)} b={byId.get(b)} middle="×" />
               </>
             );
             return (
               <li key={`${a}-${b}-${index}`}>
                 {canManage ? (
-                  <button type="button" onClick={() => choose([a, b])} className="block w-full px-3 py-2.5 hover:bg-white/5">{content}</button>
+                  <button type="button" onClick={() => choose([a, b])} className="block w-full px-3 py-2.5 hover:bg-[#1b0b47]/5">{content}</button>
                 ) : (
                   <div className="px-3 py-2.5">{content}</div>
                 )}
@@ -176,7 +176,7 @@ export function NormalMatchBoard({
         </MatchBlock>
       )}
 
-      <MatchBlock title="Placar do dia">
+      <MatchBlock title="Placar do dia" tone="bg-[#59c3f0]">
         <TeamTable rows={standings.map((row) => ({ key: row.teamId, team: byId.get(row.teamId), value: `${row.wins}V · ${row.losses}D` }))} />
       </MatchBlock>
 
@@ -192,13 +192,13 @@ export function NormalMatchBoard({
               />
             </span>
             {canManage && (
-              <button type="button" onClick={() => undo(match)} disabled={pending} aria-label="Desfazer confronto" title="Desfazer confronto" className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white disabled:opacity-50">
+              <button type="button" onClick={() => undo(match)} disabled={pending} aria-label="Desfazer confronto" title="Desfazer confronto" className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-[#1b0b47]/60 hover:bg-[#1b0b47]/10 hover:text-[#1b0b47] disabled:opacity-50">
                 <RotateCcw className="h-4 w-4" />
               </button>
             )}
           </li>
         ))}
-        {!confrontations.length && <li className="px-3 py-4 text-center text-sm text-white/50">Nenhum jogo registrado ainda.</li>}
+        {!confrontations.length && <li className="px-3 py-4 text-center text-sm opacity-60">Nenhum jogo registrado ainda.</li>}
       </MatchBlock>
     </div>
   );

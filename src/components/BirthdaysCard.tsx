@@ -12,10 +12,10 @@ export function BirthdaysCard({ profiles, embedded = false }: { profiles: Birthd
   const restOfMonth = entries.filter((p) => !p.isToday);
 
   return (
-    <section className={embedded ? "p-3.5" : "rounded-2xl border border-white/10 bg-white/5 p-5"}>
+    <section className={embedded ? "p-3.5" : "rounded-3xl bg-[#6d3bf0] p-5"}>
       <div className="flex items-center gap-2">
-        <Cake className={embedded ? "h-4 w-4 text-purple-300" : "h-5 w-5 text-purple-300"} strokeWidth={2} />
-        <h2 className={embedded ? "text-sm font-bold text-white" : "font-semibold text-white"}>
+        <Cake className={embedded ? "h-4 w-4 text-purple-300" : "h-5 w-5 text-[#c6f432]"} strokeWidth={2} />
+        <h2 className={embedded ? "text-sm font-bold text-white" : "mz-titulo text-2xl text-white"}>
           Aniversariantes de {monthName}
         </h2>
       </div>
@@ -25,7 +25,7 @@ export function BirthdaysCard({ profiles, embedded = false }: { profiles: Birthd
           {today.map((p) => (
             <li
               key={p.id}
-              className="flex items-center gap-3 rounded-xl border border-brand-purple/40 bg-gradient-to-r from-brand-purple/25 to-transparent px-3 py-3"
+              className="flex items-center gap-3 rounded-2xl bg-[#1b0b47] px-3 py-3"
             >
               <Avatar src={p.avatar_url} name={p.full_name} size="lg" />
               <div className="min-w-0 flex-1">
@@ -46,9 +46,9 @@ export function BirthdaysCard({ profiles, embedded = false }: { profiles: Birthd
             <li key={p.id} className="flex items-center gap-3 text-sm">
               <Avatar src={p.avatar_url} name={p.full_name} size="sm" />
               <span className="flex-1 truncate text-white">{p.full_name}</span>
-              <span className="text-xs text-white/40">dia {p.day}</span>
+              <span className="text-xs font-bold text-white/75">dia {p.day}</span>
               {p.isThisWeek && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-purple/25 px-2 py-0.5 text-[10px] font-medium text-purple-200">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#c6f432] px-2 py-0.5 text-[10px] font-black text-[#1b0b47]">
                   <PartyPopper className="h-3 w-3" strokeWidth={2} />
                   essa semana
                 </span>

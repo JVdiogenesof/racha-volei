@@ -52,7 +52,7 @@ export function CadastroView({
 }) {
   return (
     <div className="relative isolate min-h-[100svh] overflow-hidden bg-[#0b0320] text-white">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_55%_at_50%_0%,#3b1690_0%,#1a0846_45%,#0b0320_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[var(--mz-fundo)]" />
 
       <div className="mx-auto max-w-xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:py-12">
         {/* Só para quem é novo e ainda não viu nenhuma apresentação neste aparelho. */}
@@ -62,7 +62,7 @@ export function CadastroView({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-vpa-v3.webp" alt="Vôlei Por Amor" className="h-24 w-auto drop-shadow-[0_10px_28px_rgba(124,58,237,0.55)]" />
           <p className="mt-4 text-[10px] font-black uppercase tracking-[0.32em] text-fuchsia-200/80">{completingApprovedProfile ? "Seu perfil" : "Cadastro VPA"}</p>
-          <h1 className="mt-1.5 text-balance text-3xl font-black uppercase leading-[1.05] tracking-tight sm:text-4xl">
+          <h1 className="mz-titulo mt-1.5 text-balance text-5xl">
             {completingApprovedProfile ? "Complete seu perfil" : "Bem-vindo ao VPA"}
           </h1>
           <p className="mt-2 max-w-sm text-balance text-sm leading-relaxed text-white/65">

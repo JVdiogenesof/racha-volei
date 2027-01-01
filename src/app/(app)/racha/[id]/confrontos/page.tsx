@@ -15,6 +15,7 @@ import {
   resetGroupStage,
   undoFinal,
 } from "../times/actions";
+import { MzHeader } from "@/components/MzHeader";
 import { LigaBadge } from "@/components/LigaBadge";
 
 export default async function ConfrontosPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,19 +26,12 @@ export default async function ConfrontosPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
-      <header className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <Link href={`/racha/${id}`} className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300 hover:text-purple-200">← Racha · {eventDateLabel}</Link>
-          <h1 className="mt-0.5 flex flex-wrap items-center gap-2 text-2xl font-black text-white">
-            Confrontos
-            {event.is_pre_torneio && <span className="rounded-full border border-amber-300/20 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">PRÉ-TORNEIO</span>}
-            {event.is_mini_torneio && <LigaBadge />}
-          </h1>
-        </div>
-        <Link href={`/racha/${id}/times`} className="mb-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-sm font-bold text-white hover:bg-white/10">
-          <ArrowLeft className="h-4 w-4" /> Times
-        </Link>
-      </header>
+      <MzHeader title="Confrontos" tag={eventDateLabel}>
+        <Link href={`/racha/${id}`} className="inline-flex items-center gap-1 text-xs font-bold text-white/70 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" /> Racha</Link>
+        <Link href={`/racha/${id}/times`} className="ml-2 text-xs font-bold text-white/70 hover:text-white">Times</Link>
+        {event.is_pre_torneio && <span className="rounded-lg bg-[#ffd23f] px-2 py-0.5 text-[10px] font-black text-[#1b0b47]">PRÉ-TORNEIO</span>}
+        {event.is_mini_torneio && <LigaBadge />}
+      </MzHeader>
 
       {event.special_rank_bonus && (
         <p className="rounded-xl border border-fuchsia-300/30 bg-fuchsia-400/10 px-3 py-2 text-xs font-bold text-fuchsia-100">

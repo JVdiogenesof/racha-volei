@@ -25,7 +25,7 @@ export default async function TemaNovoPage() {
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-black">Visual 2027</h1>
       <p className="text-sm text-white/70">
-        Abre para todo mundo à meia-noite de 01/01/2027. Aqui você desliga ou liga de novo só neste aparelho e pode rever a tela de boas-vindas.
+        Já está aberto para todo mundo. Aqui você desliga ou liga de novo só neste aparelho e pode rever a tela de boas-vindas.
       </p>
       <ThemeTestSwitch />
       <WelcomePreview firstName={(profile.full_name ?? "").split(" ")[0]} opener={opener ? seasonOpenerNote(opener) : null} />

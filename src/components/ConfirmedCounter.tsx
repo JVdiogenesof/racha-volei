@@ -5,6 +5,8 @@ import { Users, Volleyball } from "lucide-react";
 import { useLiveSpots } from "@/lib/useLiveSpots";
 import { setterSpotsFor } from "@/lib/rachaSpots";
 
+const NUMBERS_FROM = 10;
+
 export function ConfirmedCounter({
   eventId,
   maxPlayers: initialMaxPlayers,
@@ -64,6 +66,11 @@ export function ConfirmedCounter({
     : showFullCapacity
       ? `${totalSlotsRemaining} vaga${totalSlotsRemaining === 1 ? "" : "s"} livre${totalSlotsRemaining === 1 ? "" : "s"}`
       : "Ainda tem vaga";
+  // Participantes só veem a quantidade nas 10 últimas vagas.
+  const showCount = showFullCapacity || (totalSlotsRemaining !== null && totalSlotsRemaining <= NUMBERS_FROM);
+  const publicText = !showFullCapacity && showCount && !isFull
+    ? `${totalSlotsRemaining === 1 ? "Resta 1 vaga" : `Restam ${totalSlotsRemaining} vagas`}`
+    : availabilityText;
   const pct = visibleMax ? Math.min(100, Math.round(((count + reserved) / visibleMax) * 100)) : null;
 
   if (compact) {
@@ -75,8 +82,8 @@ export function ConfirmedCounter({
             Lista confirmada
           </span>
           <span className="flex items-center gap-2">
-            {shouldShowAvailability && <span className={`font-semibold ${isFull ? "text-red-300" : "text-green-300"}`}>{availabilityText}</span>}
-            <b className="tabular-nums text-white">{count}{showFullCapacity && maxPlayers != null ? ` / ${maxPlayers}` : ""}</b>
+            {shouldShowAvailability && <span className={`font-semibold ${isFull ? "text-red-300" : "text-green-300"}`}>{publicText}</span>}
+            {showFullCapacity && <b className="tabular-nums text-white">{count}{maxPlayers != null ? ` / ${maxPlayers}` : ""}</b>}
           </span>
         </div>
         {showFullCapacity && setterCapacity !== null && (
@@ -100,7 +107,7 @@ export function ConfirmedCounter({
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-medium text-white">
           <Users className="h-4 w-4 text-purple-300" strokeWidth={2} />
-          {count} confirmado{count === 1 ? "" : "s"}
+          {showFullCapacity ? `${count} confirmado${count === 1 ? "" : "s"}` : "Lista confirmada"}
           {showFullCapacity && maxPlayers != null && <span className="text-white/50"> de {maxPlayers} vagas</span>}
         </p>
         {shouldShowAvailability && (
@@ -109,7 +116,7 @@ export function ConfirmedCounter({
               isFull ? "bg-red-500/15 text-red-300" : "bg-green-500/15 text-green-300"
             }`}
           >
-            {availabilityText}
+            {publicText}
           </span>
         )}
       </div>

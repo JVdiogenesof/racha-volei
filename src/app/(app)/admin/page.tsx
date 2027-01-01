@@ -68,8 +68,8 @@ export default async function AdminPainelPage() {
   return (
     <div className="space-y-4">
       <header>
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">Administração · {COMMUNITY_INFO[community].shortLabel}</p>
-        <h1 className="mt-0.5 text-2xl font-black text-white">Painel</h1>
+        <p className="inline-block rounded-md bg-[#c6f432] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#1b0b47]">Administração · {COMMUNITY_INFO[community].shortLabel}</p>
+        <h1 className="mz-titulo mt-1 text-4xl text-white">Painel</h1>
       </header>
 
       <section className="grid gap-2.5 rounded-2xl border border-purple-300/20 bg-gradient-to-br from-[#51339a] via-[#2f205e] to-[#171136] p-3.5">

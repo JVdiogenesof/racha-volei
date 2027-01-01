@@ -123,8 +123,8 @@ export default async function AdminReservaPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-4">
       <header>
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">Administração · Quadra</p>
-        <h1 className="mt-0.5 text-2xl font-black text-white">Cadastros</h1>
+        <p className="inline-block rounded-md bg-[#c6f432] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#1b0b47]">Administração · Quadra</p>
+        <h1 className="mz-titulo mt-1 text-4xl text-white">Cadastros</h1>
       </header>
 
       <nav aria-label="Quem mostrar" className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">

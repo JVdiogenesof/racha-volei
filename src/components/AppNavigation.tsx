@@ -54,6 +54,18 @@ const MORE: NavItem[] = [
   { href: "/evolucao", label: "Evolução", icon: TrendingUp },
 ];
 const ADMIN: NavItem = { href: "/admin/reserva", label: "Admin", icon: ShieldCheck };
+/** Cores dos blocos do menu "Mais" no celular. */
+const TILE: Record<string, string> = {
+  "/jogadores": "bg-[#6d3bf0] text-white",
+  "/selecao-do-mes": "bg-[#c6f432]",
+  "/momentos": "bg-[#ff9a5c]",
+  "/apoiar": "bg-[#59c3f0]",
+  "/camisas": "bg-white",
+  "/avisos": "bg-[#ff6b78]",
+  "/historico": "bg-[#ffd23f]",
+  "/evolucao": "bg-[#ff9a5c]",
+  "/admin/reserva": "bg-[#3b2285] text-white",
+};
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -225,7 +237,7 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
     <div className="lg:hidden">
       {sheet && (
         <div className="fixed inset-0 z-[45] flex items-end bg-black/50 px-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] backdrop-blur-sm" role="presentation" onClick={(event) => event.target === event.currentTarget && setSheet(false)}>
-          <div role="dialog" data-tap="clean" aria-label="Mais opções" className="animate-payment-sheet-in w-full rounded-[2rem] border border-white/15 bg-[#17103a]/80 p-3 shadow-2xl shadow-black/50 backdrop-blur-2xl">
+          <div role="dialog" data-tap="clean" aria-label="Mais opções" className="animate-payment-sheet-in max-h-full w-full overflow-y-auto rounded-[2rem] bg-[#1b0b47] p-3 shadow-2xl shadow-black/60">
             <div className="mb-2 grid grid-cols-2 gap-2">
               {FEATURED.map((item) => (
                 <Link
@@ -237,24 +249,24 @@ export function BottomTabBar({ badgeByHref, isOrganizer }: NavProps) {
                 >
                   <item.icon className="h-8 w-8 shrink-0" strokeWidth={2} />
                   <span className="min-w-0 leading-tight">
-                    <span className="block text-base font-black">{item.label}</span>
+                    <span className="mz-titulo block text-xl">{item.label}</span>
                     <span className="block text-xs font-bold">{item.hint}</span>
                   </span>
                   <Badge count={badgeByHref[item.href] ?? 0} className="right-1.5 top-1.5" />
                 </Link>
               ))}
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-3 gap-2">
               {extras.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => follow(item.href)}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                  className={`tab-item relative flex min-h-[4.5rem] touch-manipulation flex-col items-center justify-center gap-1.5 rounded-3xl px-1 py-2.5 text-center active:bg-white/15 ${isActive(pathname, item.href) ? "bg-purple-500/30" : "bg-white/[0.06]"}`}
+                  className={`tab-item relative flex min-h-[4.75rem] touch-manipulation flex-col justify-between gap-1.5 rounded-3xl px-3 py-2.5 text-[#1b0b47] ${TILE[item.href]} ${isActive(pathname, item.href) ? "ring-2 ring-white" : ""}`}
                 >
-                  <item.icon className={`h-5 w-5 ${item.href === ADMIN.href ? "text-red-300" : "text-purple-100"}`} strokeWidth={2.2} />
-                  <span className="text-[10px] font-bold leading-tight text-white/90">{item.label}</span>
+                  <item.icon className="h-6 w-6" strokeWidth={2.2} />
+                  <span className="text-[11px] font-black leading-tight">{item.label}</span>
                   <Badge count={badgeByHref[item.href] ?? 0} className="right-1.5 top-1.5" />
                 </Link>
               ))}

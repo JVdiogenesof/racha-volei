@@ -91,8 +91,8 @@ export default async function AdminPessoasPage({ searchParams }: { searchParams:
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <header>
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-purple-300">Administração · {COMMUNITY_INFO[community].shortLabel}</p>
-        <h1 className="mt-0.5 text-2xl font-black text-white">Pessoas</h1>
+        <p className="inline-block rounded-md bg-[#c6f432] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#1b0b47]">Administração · {COMMUNITY_INFO[community].shortLabel}</p>
+        <h1 className="mz-titulo mt-1 text-4xl text-white">Pessoas</h1>
         <p className="mt-1 text-sm text-white/55">Toque em alguém para ver as presenças, dar a nota ou remover.</p>
       </header>
 

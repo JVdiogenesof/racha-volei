@@ -111,12 +111,12 @@ export function TournamentMatchBoard({
   return (
     <div ref={top} className={`scroll-mt-24 space-y-3 ${mini ? "liga-board" : ""}`}>
       {champion && (
-        <div className="rounded-2xl border border-amber-300/40 bg-amber-400/10 px-3.5 py-3">
-          <p className="flex items-start gap-2 text-sm font-black text-amber-100">
-            <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <div className="mz-bloco mz-amarelo px-3.5 py-3">
+          <p className="flex items-start gap-2 text-sm font-black">
+            <Trophy className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{champion.name}{champion.hint ? ` (com ${champion.hint})` : ""} {championText}</span>
           </p>
-          {third && <p className="mt-1 pl-6 text-xs text-white/70">🥉 {third.name} ficou em 3º lugar.</p>}
+          {third && <p className="mt-1 pl-6 text-xs font-bold">🥉 {third.name} ficou em 3º lugar.</p>}
         </div>
       )}
 
@@ -142,7 +142,7 @@ export function TournamentMatchBoard({
             const blocked = locked(match);
             const content = (
               <>
-                <span className={`mb-1.5 block text-left text-[10px] font-black uppercase tracking-wider ${match.stage === "final" ? "text-amber-200" : "text-white/40"}`}>
+                <span className={`mb-1.5 block text-left text-[10px] font-black uppercase tracking-wider ${match.stage === "final" ? "text-[#6d3bf0]" : "opacity-60"}`}>
                   {match.title}{index === 0 && !blocked ? " · em seguida" : ""}{blocked ? ` · libera depois do ${thirdTitle.toLowerCase()}` : ""}
                 </span>
                 <MatchLine a={byId.get(match.teamAId)} b={byId.get(match.teamBId)} middle="×" />
@@ -151,7 +151,7 @@ export function TournamentMatchBoard({
             return (
               <li key={match.id}>
                 {canManage && !blocked ? (
-                  <button type="button" onClick={() => choose(match.id)} className="block w-full px-3 py-2.5 hover:bg-white/5">{content}</button>
+                  <button type="button" onClick={() => choose(match.id)} className="block w-full px-3 py-2.5 hover:bg-[#1b0b47]/5">{content}</button>
                 ) : (
                   <div className={`px-3 py-2.5 ${blocked ? "opacity-60" : ""}`}>{content}</div>
                 )}
@@ -159,16 +159,16 @@ export function TournamentMatchBoard({
             );
           })}
           {!finalMatch && (
-            <li className="px-3 py-2.5 text-xs leading-snug text-white/55">
-              <strong className="text-white/80">{groupDone ? "Fase inicial encerrada:" : "Depois dos grupos:"}</strong>{" "}
-              {mini ? "jogo dos dois últimos (3º × 4º)" : "disputa de 3º lugar (3º × 4º)"} e a <strong className="text-amber-200">final</strong> (1º × 2º). {groupDone ? "Salve de novo um placar de grupo para gerar os jogos." : "Os times entram sozinhos aqui."}
+            <li className="px-3 py-2.5 text-xs leading-snug">
+              <strong>{groupDone ? "Fase inicial encerrada:" : "Depois dos grupos:"}</strong>{" "}
+              {mini ? "jogo dos dois últimos (3º × 4º)" : "disputa de 3º lugar (3º × 4º)"} e a <strong>final</strong> (1º × 2º). {groupDone ? "Salve de novo um placar de grupo para gerar os jogos." : "Os times entram sozinhos aqui."}
             </li>
           )}
         </MatchBlock>
       )}
 
       {standings.length > 0 && (
-        <MatchBlock title={groupDone ? "Classificação" : "Classificação ao vivo"} note="os 2 primeiros vão à final">
+        <MatchBlock title={groupDone ? "Classificação" : "Classificação ao vivo"} note="os 2 primeiros vão à final" tone="bg-[#59c3f0]">
           <TeamTable
             highlight={2}
             rows={standings.map((row) => ({
@@ -186,7 +186,7 @@ export function TournamentMatchBoard({
           {done.map((match) => {
             const content = (
               <>
-                <span className="mb-1.5 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-white/40">
+                <span className="mb-1.5 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider opacity-60">
                   {match.title}
                   {canManage && <Pencil className="h-3 w-3" />}
                 </span>
@@ -196,7 +196,7 @@ export function TournamentMatchBoard({
             return (
               <li key={match.id}>
                 {canManage ? (
-                  <button type="button" onClick={() => choose(match.id)} className="block w-full px-3 py-2.5 hover:bg-white/5">{content}</button>
+                  <button type="button" onClick={() => choose(match.id)} className="block w-full px-3 py-2.5 hover:bg-[#1b0b47]/5">{content}</button>
                 ) : (
                   <div className="px-3 py-2.5">{content}</div>
                 )}
