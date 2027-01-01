@@ -1757,6 +1757,7 @@ html.tema-2027 main .bg-gradient-to-r.from-fuchsia-500\/20 { background-image: n
 
 /* Estilo mosaico: blocos de cor chapada e títulos grandes. */
 .mz-titulo { font-family: var(--font-anton), Impact, sans-serif; font-weight: 400; text-transform: uppercase; line-height: 1.22; }
+.font-anton { font-family: var(--font-anton), Impact, sans-serif; font-weight: 400; }
 .mz-bloco { position: relative; overflow: hidden; border-radius: 1.5rem; color: #1b0b47; }
 .mz-lima { background: #c6f432; }
 .mz-amarelo { background: #ffd23f; }
