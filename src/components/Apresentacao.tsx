@@ -29,7 +29,7 @@ const src = (photo: string, background = false) => `/apresentacao/${photo}${back
 
 /**
  * Apresentação do racha em tela cheia: fotos ao fundo em carrossel, com
- * movimento e troca suave, e legendas em rosa-roxo neon por cima.
+ * movimento e troca suave, e legendas no estilo mosaico por cima.
  */
 export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; onFinish: () => void }) {
   const [index, setIndex] = useState(0);
@@ -71,7 +71,7 @@ export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; o
   }, [index]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Conheça o Vôlei Por Amor" className={`apr fixed inset-0 z-[80] overflow-hidden bg-[#0b0320] text-white ${held ? "apr-held" : ""}`}>
+    <div role="dialog" aria-modal="true" aria-label="Conheça o Vôlei Por Amor" className={`apr fixed inset-0 z-[80] overflow-hidden bg-[#1b0b47] text-white ${held ? "apr-held" : ""}`}>
       {APRESENTACAO_SLIDES.map((item, position) => {
         // Só as fotos vizinhas ficam montadas.
         if (Math.abs(position - index) > 1) return null;
@@ -88,7 +88,7 @@ export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; o
         );
       })}
 
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(11,3,32,0.75)_0%,rgba(11,3,32,0)_16%,rgba(11,3,32,0)_46%,rgba(11,3,32,0.78)_68%,rgba(11,3,32,0.97)_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(27,11,71,0.75)_0%,rgba(27,11,71,0)_16%,rgba(27,11,71,0)_46%,rgba(27,11,71,0.78)_68%,rgba(27,11,71,0.97)_100%)]" />
 
       {/* Toque: esquerda volta, direita avança; segurar pausa. */}
       <div className="absolute inset-0 grid select-none grid-cols-[1fr_2fr] [-webkit-touch-callout:none]" onPointerDown={(event) => { pressedAt.current = event.timeStamp; setHeld(true); }} onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)} onPointerLeave={() => setHeld(false)}>
@@ -103,7 +103,7 @@ export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; o
             <span key={position} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
               <span
                 key={position === index ? `ativo-${index}` : "parado"}
-                className={`block h-full rounded-full bg-gradient-to-r from-[#ff7ae8] to-[#c084fc] ${position < index ? "w-full" : position > index || !ready ? "w-0" : "apr-progress"}`}
+                className={`block h-full rounded-full bg-[#c6f432] ${position < index ? "w-full" : position > index || !ready ? "w-0" : "apr-progress"}`}
                 style={position === index ? { animationDuration: `${SLIDE_MS}ms` } : undefined}
                 // A barra cheia é o relógio: quando termina, passa para a próxima.
                 onAnimationEnd={position === index && !last ? next : undefined}
@@ -116,7 +116,7 @@ export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; o
           <img src="/vpa-nova-logo-v3.webp" alt="Vôlei Por Amor" className="h-10 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]" />
           <div className="flex items-center gap-2">
             {held && <Pause aria-label="Pausado" className="h-4 w-4 text-white/80" />}
-            <button type="button" onClick={onFinish} className="pointer-events-auto min-h-10 rounded-full border border-white/25 bg-black/35 px-4 text-xs font-bold text-white backdrop-blur">Pular</button>
+            <button type="button" onClick={onFinish} className="pointer-events-auto min-h-10 rounded-xl bg-[#1b0b47] px-4 text-xs font-black text-white">Pular</button>
           </div>
         </div>
 
@@ -129,11 +129,11 @@ export function Apresentacao({ finishLabel, onFinish }: { finishLabel: string; o
 
           <div className="mt-5 flex min-h-12 items-center gap-2">
             {index > 0 && (
-              <button type="button" onClick={previous} aria-label="Voltar" className="pointer-events-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur">
+              <button type="button" onClick={previous} aria-label="Voltar" className="pointer-events-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1b0b47]">
                 <ChevronLeft className="h-5 w-5" />
               </button>
             )}
-            <button type="button" onClick={last ? onFinish : next} className={`pointer-events-auto flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-black uppercase tracking-wide ${last ? "liga-neon" : "border border-white/25 bg-white/10 backdrop-blur"}`}>
+            <button type="button" onClick={last ? onFinish : next} className={`pointer-events-auto flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-black uppercase tracking-wide ${last ? "bg-[#ffd23f] text-[#1b0b47]" : "bg-[#c6f432] text-[#1b0b47]"}`}>
               {last ? finishLabel : "Próximo"} <ArrowRight className="h-4 w-4" strokeWidth={2.75} />
             </button>
           </div>

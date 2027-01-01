@@ -72,60 +72,60 @@ export default async function AdminPainelPage() {
         <h1 className="mz-titulo mt-1 text-4xl text-white">Painel</h1>
       </header>
 
-      <section className="grid gap-2.5 rounded-2xl border border-purple-300/20 bg-gradient-to-br from-[#51339a] via-[#2f205e] to-[#171136] p-3.5">
+      <section className="mz-bloco mz-lima grid gap-2.5 p-4">
         {next ? (
           <>
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-              <span className="rounded-full bg-white/12 px-2 py-1 text-purple-100">Próximo racha</span>
-              {next.is_pre_torneio && <span className="rounded-full bg-amber-300/15 px-2 py-1 text-amber-200">Pré-torneio</span>}
-              {opensLater && <span className="ml-auto rounded-full bg-amber-300/15 px-2 py-1 text-amber-200">Inscrição ainda não abriu</span>}
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-black uppercase">
+              <span className="rounded-md bg-[#1b0b47] px-2 py-1 text-[#c6f432]">Próximo racha</span>
+              {next.is_pre_torneio && <span className="rounded-md bg-[#ffd23f] px-2 py-1">Pré-torneio</span>}
+              {opensLater && <span className="ml-auto rounded-md border-2 border-[#1b0b47] px-2 py-0.5">Inscrição ainda não abriu</span>}
             </div>
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-white">
-              <strong className="text-lg font-black capitalize">{formatDay(next.date)}{next.time ? ` · ${next.time.slice(0, 5)}` : ""}</strong>
-              {next.location && <span className="inline-flex items-center gap-1 text-xs text-white/60"><MapPin className="h-3.5 w-3.5" />{next.location}</span>}
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <strong className="mz-titulo text-3xl">{formatDay(next.date)}{next.time ? ` · ${next.time.slice(0, 5)}` : ""}</strong>
+              {next.location && <span className="inline-flex items-center gap-1 text-xs font-bold"><MapPin className="h-3.5 w-3.5" />{next.location}</span>}
             </p>
             <div>
-              <div className="mb-1.5 flex items-center justify-between text-xs text-white/60"><span>Lista confirmada</span><strong className="text-white">{confirmed}{capacity ? ` / ${capacity}` : ""}</strong></div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-purple-200" style={{ width: `${fill}%` }} /></div>
+              <div className="mb-1.5 flex items-end justify-between text-xs font-black"><span>Lista confirmada</span><strong className="font-anton text-2xl font-normal leading-none">{confirmed}{capacity ? ` / ${capacity}` : ""}</strong></div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-[#1b0b47]/20"><div className="h-full rounded-full bg-[#1b0b47]" style={{ width: `${fill}%` }} /></div>
             </div>
             <div className="flex gap-2">
-              <Link href={`/racha/${next.id}`} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-purple px-3 text-sm font-bold text-white hover:bg-brand-purple-dark"><Users className="h-4 w-4" />Gerenciar lista</Link>
-              <Link href="/racha" className="flex min-h-10 items-center justify-center rounded-xl border border-white/15 px-3 text-sm font-semibold text-white/80 hover:bg-white/5">Rachas</Link>
+              <Link href={`/racha/${next.id}`} className="mz-botao flex-1 text-sm"><Users className="h-4 w-4" />Gerenciar lista</Link>
+              <Link href="/racha" className="mz-botao mz-botao-claro text-sm">Rachas</Link>
             </div>
           </>
         ) : (
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-purple-100"><Clock className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1"><p className="font-bold text-white">Nenhum racha agendado</p><p className="text-xs text-white/55">Crie o próximo racha pra abrir a lista.</p></div>
-            <Link href="/racha" className="flex min-h-10 shrink-0 items-center rounded-xl bg-brand-purple px-3 text-sm font-bold text-white">Criar</Link>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#1b0b47] text-[#c6f432]"><Clock className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1"><p className="font-black">Nenhum racha agendado</p><p className="text-xs font-bold">Crie o próximo racha pra abrir a lista.</p></div>
+            <Link href="/racha" className="mz-botao shrink-0 text-sm">Criar</Link>
           </div>
         )}
       </section>
 
       {isFull && <section className="grid grid-cols-3 gap-1.5">
-        <Tile label="Na reserva" value={reserve.count ?? 0} href="/admin/reserva" />
-        <Tile label="Nunca chamados" value={neverContacted.count ?? 0} href="/admin/reserva" warn />
-        <Tile label="Camisas a receber" value={shirts.count ?? 0} href="/admin/camisas" warn />
+        <Tile label="Na reserva" value={reserve.count ?? 0} href="/admin/reserva" color="mz-azul" />
+        <Tile label="Nunca chamados" value={neverContacted.count ?? 0} href="/admin/reserva" color="mz-coral" />
+        <Tile label="Camisas a receber" value={shirts.count ?? 0} href="/admin/camisas" color="mz-amarelo" />
       </section>}
 
       {isFull && <section className="space-y-1.5">
-        <h2 className="px-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-white/40">Pendências</h2>
+        <h2 className="mz-titulo pt-1 text-2xl text-white">Pendências</h2>
         {pending.length ? pending.map((item, index) => (
-          <Link key={`${item.href}-${index}`} href={item.href} className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] px-3 py-2.5 transition hover:bg-white/[0.06]">
-            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/[0.07] ${item.tone}`}><item.icon className="h-4 w-4" /></span>
+          <Link key={`${item.href}-${index}`} href={item.href} className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#1b0b47] px-3 py-2.5 transition hover:brightness-125">
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/10 ${item.tone}`}><item.icon className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1"><strong className="block truncate text-[13px] text-white">{item.title}</strong><span className="block truncate text-[11px] text-white/50">{item.detail}</span></span>
             <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
           </Link>
-        )) : <p className="rounded-2xl border border-white/10 px-3 py-4 text-center text-sm text-white/50">Tudo em dia por aqui.</p>}
+        )) : <p className="rounded-2xl bg-[#1b0b47] px-3 py-4 text-center text-sm font-bold text-white/80">Tudo em dia por aqui.</p>}
       </section>}
 
       <section className="space-y-1.5">
-        <h2 className="px-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-white/40">Atalhos</h2>
+        <h2 className="mz-titulo pt-1 text-2xl text-white">Atalhos</h2>
         <div className="grid grid-cols-2 gap-2">
-          {shortcuts.map((item) => (
-            <Link key={item.href} href={item.href} className="grid min-w-0 gap-2 rounded-2xl border border-white/10 bg-white/[0.035] p-3 transition hover:bg-white/[0.06]">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-purple-400/15 text-purple-200"><item.icon className="h-4 w-4" /></span>
-              <span><strong className="block text-[13px] text-white">{item.title}</strong><span className="block text-[11px] leading-snug text-white/50">{item.detail}</span></span>
+          {shortcuts.map((item, index) => (
+            <Link key={item.href} href={item.href} className={`mz-bloco ${SHORTCUT_COLORS[index % SHORTCUT_COLORS.length]} grid min-w-0 content-start gap-2 p-3 active:scale-[0.99]`}>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#1b0b47] text-white"><item.icon className="h-5 w-5" /></span>
+              <span><strong className="block text-sm font-black">{item.title}</strong><span className="block text-[11px] font-bold leading-snug opacity-80">{item.detail}</span></span>
             </Link>
           ))}
         </div>
@@ -134,11 +134,13 @@ export default async function AdminPainelPage() {
   );
 }
 
-function Tile({ label, value, href, warn = false }: { label: string; value: number; href: string; warn?: boolean }) {
+const SHORTCUT_COLORS = ["mz-amarelo", "mz-azul", "mz-coral", "mz-roxo", "mz-laranja", "mz-lima"];
+
+function Tile({ label, value, href, color }: { label: string; value: number; href: string; color: string }) {
   return (
-    <Link href={href} className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.035] px-1.5 py-2 text-center transition hover:bg-white/[0.06]">
-      <strong className={`block text-lg font-black leading-tight tabular-nums ${warn && value > 0 ? "text-amber-300" : "text-white"}`}>{value}</strong>
-      <span className="block text-[9px] font-bold uppercase tracking-wide text-white/40">{label}</span>
+    <Link href={href} className={`mz-bloco ${color} min-w-0 px-1.5 py-2.5 text-center active:scale-[0.99]`}>
+      <strong className="block font-anton text-3xl font-normal leading-none tabular-nums">{value}</strong>
+      <span className="mt-1 block text-[9px] font-black uppercase leading-tight tracking-wide">{label}</span>
     </Link>
   );
 }

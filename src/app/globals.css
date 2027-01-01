@@ -1781,3 +1781,9 @@ html, html.tema-2027, body, .community-court { background-color: var(--mz-fundo)
 footer.bg-brand-navy, html.tema-2027 footer.bg-brand-navy { background: #2c0f6b; border-top-color: rgb(255 255 255 / 0.08); }
 /* Barra de navegação escura e firme, para não ficar acinzentada sobre o roxo claro. */
 nav[aria-label="Navegação principal"], html.tema-2027 nav[aria-label="Navegação principal"] { background-color: rgb(27 11 71 / 0.92); }
+
+/* Apresentações no estilo mosaico: título em Anton e etiqueta limão, sem brilho neon. */
+.apr .apr-kicker { display: inline-block; border-radius: .5rem; background: #c6f432; color: #1b0b47; padding: .3rem .6rem; text-shadow: none; }
+.apr .apr-caption .apr-neon { font-family: var(--font-anton), Impact, sans-serif; font-weight: 400; color: #fff; text-shadow: none; letter-spacing: 0; line-height: 1.18; font-size: clamp(2rem, min(12vw, 6.4svh), 3.5rem); animation: apr-sobe .75s cubic-bezier(.16, 1, .3, 1) .4s both; }
+@media (prefers-reduced-motion: reduce) { .apr .apr-caption .apr-neon { animation: none; } }
+@media (max-height: 700px) { .plt .plt-stage > * { zoom: 0.84; } }

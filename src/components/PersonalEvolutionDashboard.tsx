@@ -40,13 +40,13 @@ function ConnectionsCard({
   icon: typeof UsersRound;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
+    <section className="overflow-hidden rounded-3xl bg-[#1b0b47]">
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-purple-400/10 text-purple-200">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#c6f432] text-[#1b0b47]">
           <Icon className="h-4.5 w-4.5" strokeWidth={2} />
         </span>
         <div>
-          <h2 className="text-sm font-bold text-white">{title}</h2>
+          <h2 className="mz-titulo text-xl text-white">{title}</h2>
           <p className="text-[11px] text-white/45">{subtitle}</p>
         </div>
       </div>
@@ -62,7 +62,7 @@ function ConnectionsCard({
                 {person.events} {person.events === 1 ? "racha" : "rachas"}
               </p>
             </div>
-            <span className="rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-bold text-purple-100">
+            <span className="rounded-lg bg-[#ffd23f] px-2.5 py-1 text-[11px] font-black text-[#1b0b47]">
               {person.confrontations}x
             </span>
           </div>
@@ -82,13 +82,13 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
 
   return (
     <div className="mt-5">
-      <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.04] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#1b0b47] p-1">
         <button
           type="button"
           aria-pressed={activeTab === "overview"}
           onClick={() => setActiveTab("overview")}
           className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition ${
-            activeTab === "overview" ? "bg-purple-500 text-white shadow-lg shadow-purple-950/30" : "text-white/55 hover:text-white"
+            activeTab === "overview" ? "bg-[#c6f432] font-black text-[#1b0b47]" : "text-white/70 hover:text-white"
           }`}
         >
           <TrendingUp className="h-4 w-4" />
@@ -99,7 +99,7 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
           aria-pressed={activeTab === "history"}
           onClick={() => setActiveTab("history")}
           className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition ${
-            activeTab === "history" ? "bg-purple-500 text-white shadow-lg shadow-purple-950/30" : "text-white/55 hover:text-white"
+            activeTab === "history" ? "bg-[#c6f432] font-black text-[#1b0b47]" : "text-white/70 hover:text-white"
           }`}
         >
           <History className="h-4 w-4" />
@@ -109,28 +109,27 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
 
       {activeTab === "overview" ? (
         <div className="mt-4 space-y-4">
-          <section className="relative overflow-hidden rounded-3xl border border-purple-300/15 bg-gradient-to-br from-purple-600/30 via-purple-950/35 to-white/[0.035] p-5">
-            <div className="absolute -right-12 -top-14 h-40 w-40 rounded-full bg-fuchsia-400/10 blur-3xl" />
-            <div className="relative flex items-center gap-5">
+          <section className="mz-bloco mz-lima p-5">
+            <div className="flex items-center gap-4">
               <div
                 className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full"
-                style={{ background: `conic-gradient(#a855f7 ${percentage * 3.6}deg, rgba(255,255,255,.09) 0deg)` }}
+                style={{ background: `conic-gradient(#6d3bf0 ${percentage * 3.6}deg, rgba(27,11,71,.18) 0deg)` }}
               >
-                <div className="grid h-[76px] w-[76px] place-items-center rounded-full bg-[#17102b] text-center">
+                <div className="grid h-[76px] w-[76px] place-items-center rounded-full bg-[#1b0b47] text-center text-white">
                   <div>
-                    <p className="text-2xl font-black text-white">{totals.percentage === null ? "—" : `${totals.percentage}%`}</p>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-purple-200/65">aproveitamento</p>
+                    <p className="font-anton text-3xl leading-none">{totals.percentage === null ? "—" : `${totals.percentage}%`}</p>
+                    <p className="mt-1 text-[8px] font-black uppercase tracking-[0.06em] opacity-70">aproveit.</p>
                   </div>
                 </div>
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-purple-200/65">Seu momento</p>
-                <h2 className="mt-1 text-xl font-black leading-tight text-white">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em]">Seu momento</p>
+                <h2 className="mz-titulo mt-1 text-[1.75rem]">
                   {totals.matches
                     ? `${totals.performanceWins} vitórias em ${totals.matches} confrontos`
                     : "Seu histórico começa aqui"}
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-white/55">
+                <p className="mt-1 text-xs font-bold leading-relaxed">
                   {totals.matches
                     ? `${totals.losses} derrotas registradas nos confrontos normais.`
                     : "Quando os confrontos forem registrados, sua evolução aparecerá automaticamente."}
@@ -141,43 +140,43 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
 
           <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
-              { label: "Presenças", value: totals.attendance, icon: CalendarCheck, color: "text-sky-300" },
-              { label: "Vitórias", value: totals.wins, icon: Crown, color: "text-amber-300" },
-              { label: "Destaques", value: totals.highlights, icon: Trophy, color: "text-purple-300" },
-              { label: "Confrontos", value: totals.matches, icon: Target, color: "text-emerald-300" },
+              { label: "Presenças", value: totals.attendance, icon: CalendarCheck, color: "mz-azul" },
+              { label: "Vitórias", value: totals.wins, icon: Crown, color: "mz-amarelo" },
+              { label: "Destaques", value: totals.highlights, icon: Trophy, color: "mz-coral" },
+              { label: "Confrontos", value: totals.matches, icon: Target, color: "mz-laranja" },
             ].map((item) => (
-              <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.045] p-3.5">
-                <item.icon className={`h-4.5 w-4.5 ${item.color}`} strokeWidth={2} />
-                <p className="mt-3 text-2xl font-black text-white">{item.value}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-white/45">{item.label}</p>
+              <div key={item.label} className={`mz-bloco ${item.color} p-3.5`}>
+                <item.icon className="h-5 w-5" strokeWidth={2.5} />
+                <p className="mt-2 font-anton text-5xl leading-none">{item.value}</p>
+                <p className="mt-1 text-xs font-black">{item.label}</p>
               </div>
             ))}
           </section>
 
-          <section className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.045] p-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-purple-400/10 text-purple-200">
+          <section className="mz-bloco mz-escuro flex items-center gap-4 p-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#c6f432] text-[#1b0b47]">
               <Scale className="h-5 w-5" strokeWidth={2} />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-white">Saldo de pontos</h2>
+              <h2 className="mz-titulo text-xl text-white">Saldo de pontos</h2>
               <p className="mt-0.5 text-[11px] text-white/45">
                 {hasPoints
                   ? `${totals.pointsFor} pontos feitos · ${totals.pointsAgainst} sofridos`
                   : "Aparece quando houver jogos com placar."}
               </p>
             </div>
-            <p className={`text-3xl font-black tabular-nums ${!hasPoints ? "text-white/30" : pointsDiff > 0 ? "text-emerald-300" : pointsDiff < 0 ? "text-rose-300" : "text-white"}`}>
+            <p className={`font-anton text-4xl tabular-nums ${!hasPoints ? "text-white/30" : pointsDiff > 0 ? "text-emerald-300" : pointsDiff < 0 ? "text-rose-300" : "text-white"}`}>
               {hasPoints ? formatPointsDiff(pointsDiff) : "—"}
             </p>
           </section>
 
-          <section className="rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+          <section className="mz-bloco mz-roxo p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-white">Evolução mensal</h2>
-                <p className="mt-0.5 text-[11px] text-white/45">Seus últimos meses com rachas encerrados</p>
+                <h2 className="mz-titulo text-2xl text-white">Evolução mensal</h2>
+                <p className="mt-0.5 text-[11px] font-bold text-white/85">Seus últimos meses com rachas encerrados</p>
               </div>
-              <Medal className="h-5 w-5 text-purple-300" />
+              <Medal className="h-5 w-5 text-[#c6f432]" />
             </div>
             {!recentMonths.length ? (
               <p className="mt-5 text-center text-xs text-white/45">Ainda não há meses concluídos para comparar.</p>
@@ -185,17 +184,17 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
               <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {recentMonths.map((month) => (
                   <div key={month.monthKey} className="flex min-w-0 flex-col items-center">
-                    <div className="flex h-24 w-full items-end justify-center rounded-xl bg-white/[0.035] px-2 pt-2">
+                    <div className="flex h-24 w-full items-end justify-center rounded-xl bg-[#1b0b47] px-2 pt-2">
                       <div
-                        className="w-full max-w-9 rounded-t-lg bg-gradient-to-t from-purple-700 to-fuchsia-400 transition-all"
+                        className="w-full max-w-9 rounded-t-lg bg-[#c6f432] transition-all"
                         style={{ height: `${Math.max(month.percentage ?? 0, month.matches ? 10 : 4)}%` }}
                       />
                     </div>
                     <p className="mt-2 text-xs font-black text-white">{month.percentage === null ? "—" : `${month.percentage}%`}</p>
-                    <p className="truncate text-[10px] capitalize text-white/45">{month.monthLabel}</p>
-                    <p className="mt-0.5 text-[9px] text-white/35">{month.wins}V · {month.losses}D</p>
+                    <p className="truncate text-[10px] font-bold capitalize text-white/85">{month.monthLabel}</p>
+                    <p className="mt-0.5 text-[9px] text-white/75">{month.wins}V · {month.losses}D</p>
                     {month.pointsFor + month.pointsAgainst > 0 && (
-                      <p className={`text-[9px] font-bold ${month.pointsFor - month.pointsAgainst >= 0 ? "text-emerald-300/80" : "text-rose-300/80"}`}>
+                      <p className={`text-[9px] font-bold ${month.pointsFor - month.pointsAgainst >= 0 ? "text-[#c6f432]" : "text-[#ffd23f]"}`}>
                         saldo {formatPointsDiff(month.pointsFor - month.pointsAgainst)}
                       </p>
                     )}
@@ -222,7 +221,7 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
             />
           </div>
 
-          <p className="px-2 text-center text-[10px] leading-relaxed text-white/35">
+          <p className="px-2 text-center text-[10px] leading-relaxed text-white/60">
             O aproveitamento e as conexões usam confrontos normais com vencedor e perdedor registrados. As vitórias de pré-torneios continuam no total de vitórias. O saldo de pontos soma todos os jogos com placar, inclusive de pré-torneios.
           </p>
         </div>
@@ -239,12 +238,12 @@ export function PersonalEvolutionDashboard({ report }: { report: PersonalEvoluti
             const StatusIcon = statusInfo.icon;
             const eventDate = new Date(`${entry.date}T12:00:00`);
             return (
-              <article key={entry.eventId} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
+              <article key={entry.eventId} className="overflow-hidden rounded-3xl bg-[#1b0b47]">
                 <div className="flex items-center gap-3 p-4">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-purple-400/10 text-purple-200">
+                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#c6f432] text-[#1b0b47]">
                     <span className="text-center leading-none">
-                      <strong className="block text-base font-black">{eventDate.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
-                      <small className="mt-0.5 block text-[9px] font-bold uppercase text-purple-200/65">
+                      <strong className="block font-anton text-2xl font-normal">{eventDate.toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
+                      <small className="mt-0.5 block text-[9px] font-black uppercase">
                         {eventDate.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}
                       </small>
                     </span>
