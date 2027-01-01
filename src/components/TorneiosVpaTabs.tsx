@@ -24,7 +24,7 @@ export function TorneiosVpaTabs() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={`flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold leading-none transition ${
-              active ? "bg-brand-purple text-white shadow-md shadow-purple-950/30" : "text-white/50 hover:bg-white/5 hover:text-white/80"
+              active ? "bg-[#c6f432] font-black text-[#1b0b47]" : "text-white/50 hover:bg-white/5 hover:text-white/80"
             }`}
           >
             <tab.icon className="h-4 w-4 shrink-0" strokeWidth={2.25} />

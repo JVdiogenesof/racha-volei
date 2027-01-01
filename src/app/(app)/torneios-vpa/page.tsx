@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "@/components/AppLink";
-import { ArrowRight, Award, BadgeCheck, CalendarDays, Crown, Gauge, ListChecks, Settings2, Target, Trophy, Users } from "lucide-react";
+import { ArrowRight, Award, BadgeCheck, CalendarDays, Crown, Gauge, Settings2, Target, Trophy, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
@@ -155,24 +155,19 @@ export default async function TorneiosVpaPage() {
         <section className="space-y-3">
           <SectionTitle icon={CalendarDays} title="Próximos pré-torneios" subtitle="O time campeão garante as vagas direto no torneio oficial." />
           <div className="grid gap-2 sm:grid-cols-2">
-            {upcomingPreTournaments!.map((event) => (
-              <Link
-                key={event.id}
-                href={`/racha/${event.id}`}
-                className="flex items-center gap-3 rounded-2xl border border-amber-300/25 bg-gradient-to-r from-amber-400/15 to-violet-500/10 px-4 py-3 transition hover:border-amber-300/45"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-200">
-                  <Award className="h-5 w-5" strokeWidth={2} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-black capitalize text-white">
-                    {new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")}
-                  </p>
-                  <p className="text-xs text-white/55">{event.time ? `Às ${event.time.slice(0, 5)}` : "Horário a definir"} · pré-torneio</p>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-amber-200" strokeWidth={2.25} />
-              </Link>
-            ))}
+            {upcomingPreTournaments!.map((event) => {
+              const date = new Date(`${event.date}T00:00:00`);
+              return (
+                <Link key={event.id} href={`/racha/${event.id}`} className="mz-bloco mz-laranja flex items-center gap-3 px-4 py-3 active:scale-[0.99]">
+                  <span className="font-anton text-4xl leading-none">{shortDate(event.date)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-black capitalize">{date.toLocaleDateString("pt-BR", { weekday: "long" })}</span>
+                    <span className="block text-xs font-bold">{event.time ? `Às ${event.time.slice(0, 5)}` : "Horário a definir"} · pré-torneio</span>
+                  </span>
+                  <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={2.75} />
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}
@@ -185,7 +180,7 @@ export default async function TorneiosVpaPage() {
           ["#indice", "Índice VPA"],
           ["#regras", "Regras"],
         ].map(([href, label]) => (
-          <a key={href} href={href} className="min-h-9 shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-white/70 transition hover:bg-white/10 hover:text-white">
+          <a key={href} href={href} className="min-h-9 shrink-0 rounded-xl bg-[#1b0b47] px-3.5 py-2 text-xs font-black text-white">
             {label}
           </a>
         ))}
@@ -195,53 +190,39 @@ export default async function TorneiosVpaPage() {
       <section id="classificados" className="scroll-mt-20 space-y-3">
         <SectionTitle icon={Users} title={`Classificados hoje · ${reservedIds.size + indexQualified.length}`} subtitle="Quem já está dentro do torneio oficial, hoje. A parte do Índice VPA ainda pode mudar até abril." />
 
-        <div className="space-y-2.5 rounded-2xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-violet-500/5 to-transparent p-3 sm:p-4">
-          <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-200">
+        <div className="mz-bloco mz-escuro p-3 sm:p-4">
+          <p className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffd23f] px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-[#1b0b47]">
             <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.5} /> Vaga garantida · {reservedIds.size}
           </p>
           {reservedRows.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <ul className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-6">
               {[...reservedRows]
                 .sort((a, b) => (b.events?.date ?? "").localeCompare(a.events?.date ?? "") || (a.profiles?.full_name ?? "").localeCompare(b.profiles?.full_name ?? "", "pt-BR"))
                 .map((row) => {
                   const number = row.source_event_id ? numberByEvent.get(row.source_event_id) : null;
                   return (
-                    <li key={row.profile_id} className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-2 ${row.profile_id === profile.id ? "border-amber-300/60 bg-amber-400/15" : "border-white/10 bg-black/15"}`}>
-                      <Avatar src={row.profiles?.avatar_url ?? null} name={row.profiles?.full_name ?? "?"} size="sm" ring="ring-amber-300/50" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-xs font-bold leading-tight text-white">{row.profiles?.full_name}</span>
-                        <span className="text-[10px] font-semibold text-amber-200/90">{number ? `Pré-torneio ${number}` : "Organização"}</span>
-                      </span>
-                    </li>
+                    <Face key={row.profile_id} src={row.profiles?.avatar_url ?? null} name={row.profiles?.full_name ?? "?"} detail={number ? `Pré-torneio ${number}` : "Organização"} ring="ring-[#ffd23f]" mine={row.profile_id === profile.id} />
                   );
                 })}
             </ul>
           ) : (
-            <p className="text-sm text-white/55">Ninguém garantiu vaga ainda. O time campeão de cada pré-torneio entra aqui sozinho.</p>
+            <p className="mt-2 text-sm text-white/75">Ninguém garantiu vaga ainda. O time campeão de cada pré-torneio entra aqui sozinho.</p>
           )}
         </div>
 
-        <div className="space-y-2.5 rounded-2xl border border-violet-300/20 bg-violet-500/[0.06] p-3 sm:p-4">
-          <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-violet-200">
-            <Gauge className="h-3.5 w-3.5" strokeWidth={2.5} /> Pelo Índice VPA · {indexQualified.length} de {TOURNAMENT_QUALIFYING_SLOTS} <span className="font-semibold normal-case tracking-normal text-white/45">(provisório)</span>
+        <div className="mz-bloco mz-roxo p-3 sm:p-4">
+          <p className="inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-[#1b0b47] px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-white">
+            <Gauge className="h-3.5 w-3.5" strokeWidth={2.5} /> Pelo Índice VPA · {indexQualified.length} de {TOURNAMENT_QUALIFYING_SLOTS} <span className="font-semibold normal-case tracking-normal text-white/70">(provisório)</span>
           </p>
           {indexQualified.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <ul className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-6">
               {indexQualified.map((score) => {
                 const player = profileById.get(score.profileId)!;
-                return (
-                  <li key={score.profileId} className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-2 ${score.profileId === profile.id ? "border-violet-300/60 bg-violet-400/15" : "border-white/10 bg-black/15"}`}>
-                    <Avatar src={player.avatar_url} name={player.full_name} size="sm" ring="ring-violet-300/50" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-xs font-bold leading-tight text-white">{player.full_name}</span>
-                      <span className="text-[10px] font-semibold text-violet-200/90">{score.averageIndex.toFixed(1)} pts</span>
-                    </span>
-                  </li>
-                );
+                return <Face key={score.profileId} src={player.avatar_url} name={player.full_name} detail={`${score.averageIndex.toFixed(1)} pts`} ring="ring-white" mine={score.profileId === profile.id} />;
               })}
             </ul>
           ) : (
-            <p className="text-sm text-white/55">Ainda não há jogadores ranqueados no Índice VPA.</p>
+            <p className="mt-2 text-sm">Ainda não há jogadores ranqueados no Índice VPA.</p>
           )}
         </div>
       </section>
@@ -257,7 +238,7 @@ export default async function TorneiosVpaPage() {
       </section>
 
       {profile.is_organizer && (
-        <details className="group rounded-2xl border border-white/10 bg-white/[0.02]">
+        <details className="group rounded-3xl bg-[#1b0b47]">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-bold text-white/80">
             <Settings2 className="h-4 w-4 text-amber-200" />
             <span className="flex-1">Gerenciar vagas garantidas (organização)</span>
@@ -327,16 +308,16 @@ export default async function TorneiosVpaPage() {
           subtitle="Quem já garantiu vaga no pré-torneio aparece aqui, mas não ocupa vaga do ranking. A nota é viva e muda a cada racha até o torneio."
         />
         {zone.length ? (
-          <ol className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10">
+          <ol className="space-y-1.5">
             {zone.map((score, index) => {
               const player = profileById.get(score.profileId)!;
               const topTier = index < TOURNAMENT_TOP_TIER_SLOTS;
               const mine = score.profileId === profile.id;
               return (
-                <li key={score.profileId} className={`flex items-center gap-3 px-3 py-2.5 ${mine ? "bg-amber-400/10" : topTier ? "bg-violet-500/[0.06]" : ""}`}>
+                <li key={score.profileId} className={`flex items-center gap-3 rounded-2xl bg-[#1b0b47] px-3 py-2.5 ${mine ? "ring-2 ring-[#c6f432]" : ""}`}>
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${
-                      index < 3 ? "bg-gradient-to-br from-amber-200 to-amber-500 text-amber-950" : topTier ? "bg-violet-400/30 text-violet-100" : "bg-white/10 text-white/70"
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-anton text-lg ${
+                      index < 3 ? "bg-[#ffd23f] text-[#1b0b47]" : topTier ? "bg-[#6d3bf0] text-white" : "bg-white/10 text-white/80"
                     }`}
                   >
                     {index + 1}
@@ -347,11 +328,13 @@ export default async function TorneiosVpaPage() {
                     <p className="text-[11px] text-white/45">
                       {score.averageIndex.toFixed(1)} pts · {score.totalWins}V-{score.totalLosses}D
                     </p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                    {player.is_setter && <SetterBadge />}
-                    {reservedIds.has(score.profileId) && (
-                      <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Garantido</span>
+                    {(player.is_setter || reservedIds.has(score.profileId)) && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {player.is_setter && <SetterBadge />}
+                        {reservedIds.has(score.profileId) && (
+                          <span className="rounded-full bg-[#ffd23f] px-2 py-0.5 text-[10px] font-black text-[#1b0b47]">Garantido</span>
+                        )}
+                      </div>
                     )}
                   </div>
                 </li>
@@ -363,7 +346,7 @@ export default async function TorneiosVpaPage() {
         )}
 
         {chasing.length > 0 && (
-          <div className="rounded-2xl border border-dashed border-white/15 p-3">
+          <div className="rounded-3xl border-2 border-dashed border-[#c6f432]/60 bg-[#1b0b47]/60 p-3">
             <p className="text-[11px] font-bold uppercase tracking-wider text-white/45">Na briga pela vaga</p>
             <ul className="mt-2 space-y-1.5">
               {chasing.map(({ score, position }) => {
@@ -382,22 +365,22 @@ export default async function TorneiosVpaPage() {
           </div>
         )}
 
-        <Link href="/ranking" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-200 hover:underline">
+        <Link href="/ranking" className="inline-flex items-center gap-1 text-xs font-black text-[#c6f432] hover:underline">
           Ver Índice VPA completo <ArrowRight className="h-3 w-3" strokeWidth={2} />
         </Link>
       </section>
 
       {/* Como funciona */}
-      <section id="regras" className="scroll-mt-20 rounded-2xl border border-white/10 p-4 sm:p-5">
-        <SectionTitle icon={ListChecks} title="Como funciona" />
-        <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-white/75">
+      <section id="regras" className="mz-bloco mz-azul scroll-mt-20 p-4 sm:p-5">
+        <h2 className="mz-titulo text-3xl">Como funciona</h2>
+        <ol className="mt-3 space-y-2.5 text-sm font-bold leading-relaxed">
           <Rule n={1}>O torneio oficial está previsto para abril de 2027. Data e local ainda vão ser definidos.</Rule>
           <Rule n={2}>O time campeão de cada racha pré-torneio garante vaga direto, sem depender da nota do Índice.</Rule>
           <Rule n={3}>O ranking do Índice VPA dá mais {TOURNAMENT_QUALIFYING_SLOTS} vagas, além dos campeões. Quem já garantiu vaga no pré-torneio continua aparecendo no ranking, mas não ocupa uma dessas {TOURNAMENT_QUALIFYING_SLOTS}: a zona desce até completar as vagas. A nota vale os últimos rachas, então a zona muda até o torneio.</Rule>
           <Rule n={4}>Quem for removido do grupo por faltas perde a vaga, que é redistribuída pelos critérios do ranking.</Rule>
           <Rule n={5}>O uniforme oficial do VPA é obrigatório no torneio.</Rule>
         </ol>
-        <Link href="/regulamento" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-200 hover:underline">
+        <Link href="/regulamento" className="mt-3 inline-flex items-center gap-1 text-xs font-black underline">
           Ler o regulamento completo <ArrowRight className="h-3 w-3" strokeWidth={2} />
         </Link>
       </section>
@@ -408,11 +391,11 @@ export default async function TorneiosVpaPage() {
 function SectionTitle({ icon: Icon, title, subtitle }: { icon: typeof Trophy; title: string; subtitle?: string }) {
   return (
     <div>
-      <h2 className="flex items-center gap-2 text-base font-bold text-white">
-        <Icon className="h-4 w-4 text-amber-300" strokeWidth={2.25} />
-        {title}
+      <h2 className="flex items-start gap-2">
+        <Icon className="mt-1.5 h-5 w-5 shrink-0 text-[#c6f432]" strokeWidth={2.5} />
+        <span className="mz-titulo text-3xl text-white">{title}</span>
       </h2>
-      {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-white/55">{subtitle}</p>}
+      {subtitle && <p className="mt-1 text-xs leading-relaxed text-white/75">{subtitle}</p>}
     </div>
   );
 }
@@ -420,26 +403,32 @@ function SectionTitle({ icon: Icon, title, subtitle }: { icon: typeof Trophy; ti
 function Rule({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-xs font-black text-amber-200">{n}</span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1b0b47] font-anton text-base text-[#c6f432]">{n}</span>
       <span>{children}</span>
     </li>
   );
 }
 
-function StatusCard({ tone, icon, title, children }: { tone: "gold" | "violet" | "neutral"; icon: ReactNode; title: string; children: ReactNode }) {
-  const style =
-    tone === "gold"
-      ? "border-amber-300/35 bg-gradient-to-r from-amber-400/15 to-violet-500/10"
-      : tone === "violet"
-        ? "border-violet-300/30 bg-violet-500/10"
-        : "border-white/10 bg-white/[0.03]";
+/** Uma pessoa classificada: foto grande, nome e de onde veio a vaga. */
+function Face({ src, name, detail, ring, mine }: { src: string | null; name: string; detail: string; ring: string; mine: boolean }) {
   return (
-    <section className={`flex items-start gap-3 rounded-2xl border p-4 ${style}`}>
-      {icon}
-      <div>
-        <p className="font-bold text-white">{title}</p>
-        <p className="mt-0.5 text-sm leading-relaxed text-white/70">{children}</p>
+    <li className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center ${mine ? "bg-[#c6f432] text-[#1b0b47]" : ""}`}>
+      <Avatar src={src} name={name} size="lg" ring={ring} />
+      <span className="w-full break-words text-[11px] font-black leading-tight">{name}</span>
+      <span className="text-[10px] font-bold opacity-75">{detail}</span>
+    </li>
+  );
+}
+
+function StatusCard({ tone, icon, title, children }: { tone: "gold" | "violet" | "neutral"; icon: ReactNode; title: string; children: ReactNode }) {
+  const color = tone === "gold" ? "mz-lima" : tone === "violet" ? "mz-azul" : "mz-coral";
+  return (
+    <section className={`mz-bloco ${color} p-4`}>
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1b0b47] text-white [&>svg]:mt-0 [&>svg]:text-white">{icon}</span>
+        <p className="mz-titulo min-w-0 flex-1 text-2xl">{title}</p>
       </div>
+      <p className="mt-2 text-sm font-bold leading-relaxed">{children}</p>
     </section>
   );
 }

@@ -26,49 +26,47 @@ export function PreTorneioHall({ results, guaranteedIds, myId }: { results: PreT
         const champion = result.podium.find((team) => team.place === 1);
         const others = result.podium.filter((team) => team.place !== 1);
         return (
-          <li key={result.eventId} className="relative overflow-hidden rounded-3xl border border-amber-300/30 bg-gradient-to-br from-amber-400/15 via-violet-600/10 to-transparent p-4 sm:p-5">
+          <li key={result.eventId} className="mz-bloco mz-escuro p-3 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-amber-200">
+                <p className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#ffd23f]">
                   <Trophy className="h-3.5 w-3.5" strokeWidth={2.5} /> Pré-torneio {result.number}
-                  {index === 0 && <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[9px] tracking-wider text-amber-950">Último</span>}
+                  {index === 0 && <span className="rounded-md bg-[#c6f432] px-2 py-0.5 text-[9px] tracking-wider text-[#1b0b47]">Último</span>}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/60">
                   <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" strokeWidth={2.25} /> {longDate(result.date)}</span>
                   {result.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" strokeWidth={2.25} /> {result.location}</span>}
                 </p>
               </div>
-              <Link href={`/racha/${result.eventId}`} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-amber-200 hover:underline">
+              <Link href={`/racha/${result.eventId}`} className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-[#c6f432] hover:underline">
                 Ver racha <ArrowRight className="h-3 w-3" strokeWidth={2} />
               </Link>
             </div>
 
             {champion ? (
               <>
-                <div className="mt-4 rounded-2xl border border-amber-300/40 bg-black/20 p-3 sm:p-4">
+                <div className="mt-3 rounded-2xl bg-[#ffd23f] p-3 text-[#1b0b47] sm:p-4">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-200 to-amber-500 text-amber-950 shadow-[0_0_24px_rgba(251,191,36,.45)]">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1b0b47] text-[#ffd23f]">
                       <Crown className="h-6 w-6" strokeWidth={2.25} />
                     </span>
                     <div className="min-w-0 flex-1 basis-40">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200/80">Campeão</p>
-                      <h3 className="break-words text-2xl font-black leading-tight text-white">{champion.teamName}</h3>
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em]">Campeão</p>
+                      <h3 className="mz-titulo break-words text-3xl">{champion.teamName}</h3>
                     </div>
                     <p className="flex w-full items-baseline justify-between gap-2 sm:block sm:w-auto sm:shrink-0 sm:text-right">
-                      <span className="block text-xl font-black tabular-nums text-amber-100">{champion.scoreFor} × {champion.scoreAgainst}</span>
-                      <span className="block text-[10px] text-white/50">na final contra {champion.against}</span>
+                      <span className="block font-anton text-3xl tabular-nums">{champion.scoreFor} × {champion.scoreAgainst}</span>
+                      <span className="block text-[10px] font-bold">na final contra {champion.against}</span>
                     </p>
                   </div>
-                  <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <ul className="mt-3 grid grid-cols-3 gap-1 sm:grid-cols-6">
                     {champion.members.map((member) => (
-                      <li key={member.id} className={`flex min-w-0 items-center gap-2 rounded-xl border px-2 py-2 ${member.id === myId ? "border-amber-300/60 bg-amber-400/15" : "border-white/10 bg-white/[0.04]"}`}>
-                        <Avatar src={member.avatarUrl} name={member.name} size="sm" ring="ring-amber-300/60" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block break-words text-xs font-bold leading-tight text-white">{member.name}</span>
-                          {guaranteedIds.has(member.id) && (
-                            <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-200"><BadgeCheck className="h-3 w-3" strokeWidth={2.5} /> Vaga garantida</span>
-                          )}
-                        </span>
+                      <li key={member.id} className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-center ${member.id === myId ? "bg-[#c6f432]" : ""}`}>
+                        <Avatar src={member.avatarUrl} name={member.name} size="lg" ring="ring-[#1b0b47]" />
+                        <span className="w-full break-words text-[11px] font-black leading-tight">{member.name}</span>
+                        {guaranteedIds.has(member.id) && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold"><BadgeCheck className="h-3 w-3" strokeWidth={2.5} /> Garantido</span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -93,7 +91,7 @@ export function PreTorneioHall({ results, guaranteedIds, myId }: { results: PreT
 function RunnerUp({ team }: { team: PodiumTeam }) {
   const style = PLACE_STYLE[team.place as 2 | 3];
   return (
-    <details className="group rounded-2xl border border-white/10 bg-white/[0.03]">
+    <details className="group rounded-2xl bg-white/10">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2">
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${style.medal}`}>
           <Medal className="h-4 w-4" strokeWidth={2.5} />
