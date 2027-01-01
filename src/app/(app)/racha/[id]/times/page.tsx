@@ -14,10 +14,16 @@ import { TeamsToolbar } from "@/components/TeamsToolbar";
 import { ShareTeamArtButton } from "@/components/ShareTeamArtButton";
 import { generateTeams, cancelTeams, addToTeam, moveMember, swapMembers, replaceMember, removeFromTeam, simulateTeams, applySimulatedTeams } from "./actions";
 import { LigaBadge } from "@/components/LigaBadge";
+import { ChampionGuessCard } from "@/components/ChampionGuessCard";
+import { createClient } from "@/lib/supabase/server";
+import { getGuessState, hourLabel } from "@/lib/rachaPlay";
+import { saveChampionGuess } from "../jogo-actions";
 
 export default async function TimesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { profile, event, generation, isTournament, teams, attendance, finalMatch, canManage, eventDateLabel } = await loadEventTeams(id);
+  const guess = generation && event.status !== "cancelled" ? await getGuessState(await createClient(), id) : null;
+  const showGuess = guess && (guess.can_guess || (!guess.open && Object.keys(guess.counts ?? {}).length > 0));
   const canRegenerate = canManage && event.status !== "finished";
   const showNotes = canSeePlayerNotes(profile);
   const finalDone = finalMatch?.scoreA != null && finalMatch.scoreB != null;
@@ -86,6 +92,19 @@ export default async function TimesPage({ params }: { params: Promise<{ id: stri
         <Link href={`/racha/${id}/resumo`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 text-sm font-bold text-amber-100 hover:bg-amber-400/20">
           <Trophy className="h-4 w-4 text-amber-300" /> Ver como foi o racha
         </Link>
+      )}
+
+      {showGuess && (
+        <ChampionGuessCard
+          eventId={id}
+          teams={teams.map((team) => ({ id: team.id, name: team.name, color: teamColor(team.name, team.teamNumber) }))}
+          canGuess={guess.can_guess}
+          closesLabel={guess.closes_at ? hourLabel(guess.closes_at) : null}
+          myTeamId={guess.my_team_id}
+          reward={guess.reward}
+          counts={guess.counts}
+          action={saveChampionGuess}
+        />
       )}
 
       {generation && canManage && orphanedMembers.length > 0 && (

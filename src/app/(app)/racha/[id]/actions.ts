@@ -7,6 +7,7 @@ import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { sendPushToProfiles } from "@/lib/push";
+import { getMvpPoll } from "@/lib/rachaPlay";
 import { applyAttendancePolicy } from "@/lib/attendancePolicy";
 import type { Community } from "@/lib/community";
 import { COPA_PATH, settleCupAfterEventFinished } from "@/lib/copaVpa";
@@ -72,8 +73,20 @@ export async function finishEvent(formData: FormData) {
   await sendPushToProfiles(
     supabase,
     (organizers ?? []).map((p) => p.id),
-    { title: "Racha finalizado!", body: "Escolha o Jogador Destaque.", url: `/racha/${eventId}/mvp` },
+    { title: "Racha finalizado!", body: "A galera tem 24h para votar no Destaque. Acompanhe a votação ou escolha você.", url: `/racha/${eventId}/mvp` },
   );
+  const [{ data: players }, poll] = await Promise.all([
+    supabase.from("attendance").select("profile_id").eq("event_id", eventId).eq("status", "confirmed"),
+    getMvpPoll(supabase, eventId),
+  ]);
+  if (poll?.open) {
+    const organizerIds = new Set((organizers ?? []).map((p) => p.id));
+    await sendPushToProfiles(
+      supabase,
+      (players ?? []).map((row) => row.profile_id).filter((playerId) => !organizerIds.has(playerId)),
+      { title: "Quem foi o Destaque do racha? 🏆", body: "Vote em até 2 jogadores. A votação fica aberta por 24h.", url: `/racha/${eventId}/resumo` },
+    );
+  }
 
   expireSharedRanking();
   revalidatePath(`/racha/${eventId}`);

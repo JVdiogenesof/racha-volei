@@ -103,7 +103,17 @@ async function persistTeamGeneration(
   }
 
   // Só sai de "aberto": refazer os times com o racha rolando não pode "desiniciar" o evento.
-  await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId).eq("status", "open");
+  const { data: firstGeneration } = await supabase.from("events").update({ status: "teams_generated" }).eq("id", eventId).eq("status", "open").select("id");
+
+  // Refazer os times não avisa de novo: só a primeira geração tira o racha de "aberto".
+  if (firstGeneration?.length) {
+    const { data: confirmed } = await supabase.from("attendance").select("profile_id").eq("event_id", eventId).eq("status", "confirmed");
+    await sendPushToProfiles(supabase, (confirmed ?? []).map((row) => row.profile_id), {
+      title: "Times prontos! Quem vai ser o campeão? 🏐",
+      body: "Veja seu time e dê seu palpite. O prazo é curto, e quem acertar ganha moedas VPA.",
+      url: `/racha/${eventId}/times`,
+    });
+  }
 
   const dateLabel = new Date(`${event.date}T00:00:00`).toLocaleDateString("pt-BR");
   await sendPushToProfiles(

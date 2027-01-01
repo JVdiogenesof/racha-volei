@@ -63,6 +63,7 @@ import { teamFormatLabel } from "@/lib/rachaFormat";
 import { COPA_ENABLED } from "@/lib/copaFlag";
 import { COPA_PATH } from "@/lib/copaVpa";
 import { finishEvent, startEvent } from "../actions";
+import { AddToCalendar } from "@/components/AddToCalendar";
 
 /** "qui 19/11 às 20:00:51": quando a pessoa entrou na lista e confirmou (horário de Fortaleza). */
 function confirmedAtLabel(iso: string) {
@@ -588,6 +589,7 @@ export default async function ConfirmarPresencaPage({
         myStatus === "confirmed" ? null : <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/70">Esse racha já terminou.</p>
       ) : myStatus === "confirmed" ? (
         <div className="space-y-2.5">
+          {event.time && !isInProgress && <AddToCalendar event={{ id, date: event.date, time: event.time, location: event.location }} />}
           {canPayWithBalance && <BalanceRachaPanel eventId={id} balance={myBalance} price={price} confirmed action={payWithBalance} />}
           {myPayment?.paid && myPayment.payment_source === "balance" && (
             <p className="text-xs leading-relaxed text-white/75">Pago com saldo. Desistindo até {pixCancellationDeadline.toLocaleDateString("pt-BR")} às {pixDeadlineHour}h, o saldo volta sozinho.</p>

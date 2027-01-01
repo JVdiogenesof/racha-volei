@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Cake, CalendarDays, HandHeart, Megaphone, Scale, Sparkles, Star, Trophy } from "lucide-react";
+import { Cake, CalendarDays, CalendarRange, HandHeart, Megaphone, Scale, Sparkles, Star, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { organizerCan, requireProfile } from "@/lib/auth";
 import { HomeRachaCard } from "@/components/HomeRachaCard";
@@ -42,6 +42,7 @@ import { canSeeYearRecap, getYearRecap } from "@/lib/yearRecap";
 import { ChristmasDecor, ChristmasGreeting } from "@/components/Christmas";
 import { isChristmasSeason } from "@/lib/christmas";
 import { SeasonCard } from "@/components/SeasonCard";
+import { monthName, resolveRecapMonth } from "@/lib/monthRecap";
 import { SeasonWelcome } from "@/components/SeasonWelcome";
 import { seasonCountdown, seasonOpenerNote } from "@/lib/seasonOpening";
 import { SEASON_YEAR, THEME_2027_TESTERS, isSeasonOpening } from "@/lib/theme2027";
@@ -376,7 +377,17 @@ export default async function HomePage() {
   const todayKey = todayStringInFortaleza();
   const homeEvents = ((homeEventRows ?? []) as HomeEvent[]).filter((event) => !event.event_date || event.event_date >= todayKey);
 
+  // Nos primeiros dias do mês, a retrospectiva do mês que passou (só o link, sem consulta).
+  const recapMonth = resolveRecapMonth(null, today).monthKey;
   const highlights: (NewsItem | null | false)[] = [
+    approved && Number(today.slice(8, 10)) <= 5 && {
+      key: "mes",
+      href: "/retrospectiva/mes",
+      icon: <CalendarRange className="h-[18px] w-[18px]" />,
+      title: `Seu ${monthName(recapMonth)} no VPA`,
+      detail: "Veja seus números e baixe a arte",
+      badge: "NOVO",
+    },
     !feedbackDone && { key: "avaliacao", href: "/avaliacao", icon: <Star className="h-[18px] w-[18px]" />, title: "Pesquisa de satisfação", detail: "1 a 2 min · vale Moedas VPA" },
     surveyPending && { key: "survey", href: "/pesquisa", icon: <Scale className="h-[18px] w-[18px]" />, title: "Pesquisa dos times", detail: "Dê sua opinião" },
     {

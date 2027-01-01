@@ -7,6 +7,7 @@ import { expireSharedRanking } from "@/lib/sharedRead";
 import { createClient } from "@/lib/supabase/server";
 import { requireOrganizer } from "@/lib/auth";
 import { sendPushToProfiles } from "@/lib/push";
+import { getEventPlayers } from "@/lib/eventPlayers";
 
 const SLOT_COLUMN = { "1": "mvp_profile_id", "2": "mvp_profile_id_2" } as const;
 
@@ -36,9 +37,8 @@ export async function setMvp(formData: FormData) {
     .from("attendance")
     .select("profile_id, status")
     .eq("event_id", eventId);
-  const myAttendance = attendanceRows?.find((a) => a.profile_id === profileId);
-  if (myAttendance?.status !== "confirmed") {
-    throw userError("O Jogador Destaque precisa ser alguém confirmado nesse racha.");
+  if (!(await getEventPlayers(supabase, eventId)).some((person) => person.profileId === profileId)) {
+    throw userError("O Jogador Destaque precisa ser alguém que jogou esse racha.");
   }
 
   const { error } = await supabase.from("events").update({ [column]: profileId }).eq("id", eventId);

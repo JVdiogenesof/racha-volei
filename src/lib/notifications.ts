@@ -93,9 +93,24 @@ export async function getNotifications(
       items.push({
         id: `mvp-${event.id}`,
         type: "mvp",
-        message: `Escolha o Jogador Destaque do racha de ${dateLabel}`,
+        message: `Destaque do racha de ${dateLabel}: veja a votação ou escolha`,
         href: `/racha/${event.id}/mvp`,
       });
+    }
+  }
+
+  // Votação do Destaque aberta e ainda sem o voto da pessoa (só rachas recém-encerrados que ela jogou).
+  const votable = (events ?? []).filter((event) => event.status === "finished" && !event.mvp_profile_id && !event.mvp_profile_id_2 && attendanceByEvent.get(event.id) === "confirmed");
+  if (votable.length) {
+    const ids = votable.map((event) => event.id);
+    const [{ data: polls }, { data: votes }] = await Promise.all([
+      supabase.from("racha_mvp_polls").select("event_id").in("event_id", ids).is("closed_at", null).gt("closes_at", new Date().toISOString()),
+      supabase.from("racha_mvp_votes").select("event_id").in("event_id", ids),
+    ]);
+    const voted = new Set((votes ?? []).map((row) => row.event_id));
+    for (const { event_id: eventId } of polls ?? []) {
+      if (voted.has(eventId)) continue;
+      items.push({ id: `mvp-vote-${eventId}`, type: "mvp", message: "Vote no Destaque do último racha", href: `/racha/${eventId}/resumo` });
     }
   }
 
