@@ -38,7 +38,7 @@ export default async function AdminPesquisaPage() {
     else none.push(person);
   }
 
-  const button = "inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-bold";
+  const button = "inline-flex min-h-11 items-center justify-center rounded-2xl px-4 text-sm font-extrabold";
   const status = !settings.active ? "Encerrada" : settings.test_only ? "Em teste: só os testadores veem" : "Aberta para todos os membros";
 
   return (
@@ -46,31 +46,31 @@ export default async function AdminPesquisaPage() {
       <PageHeader eyebrow="Administração" title="Pesquisa dos times" description={status} icon={<Scale className="h-5 w-5" />} />
 
       <section className="grid grid-cols-3 gap-2 text-center">
-        {[
-          ["Concluíram", done.length],
-          ["Pela metade", partial.length],
-          ["Faltam", none.length],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.035] p-3">
-            <p className="text-2xl font-black tabular-nums text-white">{value}</p>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-white/45">{label}</p>
+        {([
+          ["Concluíram", done.length, "mz-lima"],
+          ["Pela metade", partial.length, "mz-amarelo"],
+          ["Faltam", none.length, "mz-coral"],
+        ] as const).map(([label, value, color]) => (
+          <div key={label} className={`mz-bloco ${color} px-1.5 py-3`}>
+            <p className="mz-titulo text-3xl tabular-nums">{value}</p>
+            <p className="text-[11px] font-extrabold">{label}</p>
           </div>
         ))}
       </section>
 
       <section className="flex flex-wrap gap-2">
-        <Link href="/pesquisa" className={`${button} border border-white/15 text-white`}>Abrir a pesquisa</Link>
+        <Link href="/pesquisa" className={`${button} bg-[#1b0b47] text-white`}>Abrir a pesquisa</Link>
         {settings.active && settings.test_only && (
-          <ConfirmActionButton action={setSurveyMode} fields={{ mode: "todos" }} confirmMessage="Liberar a pesquisa para todos os membros aprovados? Ela vai aparecer para eles assim que entrarem no app." successMessage="Liberada." className={`${button} bg-emerald-400 text-emerald-950`}>
+          <ConfirmActionButton action={setSurveyMode} fields={{ mode: "todos" }} confirmMessage="Liberar a pesquisa para todos os membros aprovados? Ela vai aparecer para eles assim que entrarem no app." successMessage="Liberada." className={`${button} bg-[#c6f432] text-[#1b0b47]`}>
             Liberar para todos
           </ConfirmActionButton>
         )}
         {settings.active && !settings.test_only && (
-          <ConfirmActionButton action={setSurveyMode} fields={{ mode: "teste" }} confirmMessage="Voltar para o teste? Os outros membros deixam de ver a pesquisa." successMessage="Modo de teste." className={`${button} border border-amber-300/40 text-amber-100`}>
+          <ConfirmActionButton action={setSurveyMode} fields={{ mode: "teste" }} confirmMessage="Voltar para o teste? Os outros membros deixam de ver a pesquisa." successMessage="Modo de teste." className={`${button} bg-[#ffd23f] text-[#1b0b47]`}>
             Voltar ao teste
           </ConfirmActionButton>
         )}
-        <ConfirmActionButton action={setSurveyMode} fields={{ mode: settings.active ? "encerrar" : "reabrir" }} confirmMessage={settings.active ? "Encerrar a pesquisa? Ninguém consegue responder enquanto estiver encerrada." : undefined} successMessage="Pronto." className={`${button} border border-white/15 text-white/75`}>
+        <ConfirmActionButton action={setSurveyMode} fields={{ mode: settings.active ? "encerrar" : "reabrir" }} confirmMessage={settings.active ? "Encerrar a pesquisa? Ninguém consegue responder enquanto estiver encerrada." : undefined} successMessage="Pronto." className={`${button} bg-[#1b0b47] text-white/80`}>
           {settings.active ? "Encerrar" : "Reabrir"}
         </ConfirmActionButton>
       </section>
@@ -85,11 +85,11 @@ export default async function AdminPesquisaPage() {
 function PeopleList({ title, people, showProgress = false }: { title: string; people: Person[]; showProgress?: boolean }) {
   if (!people.length) return null;
   return (
-    <section className="space-y-1.5">
-      <h2 className="text-sm font-bold text-white">{title} · {people.length}</h2>
+    <section className="space-y-2">
+      <h2 className="mz-titulo pt-1 text-2xl text-white">{title} · {people.length}</h2>
       <ul className="grid gap-1.5 sm:grid-cols-2">
         {people.map((person) => (
-          <li key={person.id} className="flex items-center gap-2.5 rounded-xl border border-white/10 px-2.5 py-1.5">
+          <li key={person.id} className="flex items-center gap-2.5 rounded-2xl bg-[#1b0b47] px-2.5 py-2">
             <Avatar src={person.avatar} name={person.name} size="sm" />
             <span className="min-w-0 flex-1 truncate text-sm text-white">{person.name}</span>
             {showProgress && <span className="text-xs tabular-nums text-white/50">{person.answered}/{person.total}</span>}

@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "@/components/AppLink";
-import { ArrowDownRight, ArrowLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Clock, CircleDollarSign, FileText, Package, PackageCheck, Shirt, FileDown, Wallet, Ruler, User, Users, Search, X } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Clock, CircleDollarSign, FileText, Package, PackageCheck, FileDown, Wallet, Ruler, User, Users, Search, X } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
+import { PageHeader } from "@/components/PageHeader";
 import { FormField } from "@/components/FormField";
 import { FormSelect } from "@/components/FormSelect";
 import { ShirtProgressBadges } from "@/components/ShirtProgressBadges";
@@ -43,6 +44,7 @@ const TOOLS = {
   production: { label: "Produção", description: "Quantidades por tamanho", icon: Ruler },
 } as const;
 type View = ShirtListView | keyof typeof TOOLS | "home";
+const LIST_COLORS: Record<ShirtListView, string> = { pending: "mz-coral", partial: "mz-amarelo", paid: "mz-lima", ordered: "mz-azul", delivered: "mz-laranja", all: "mz-roxo" };
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export default async function AdminCamisasPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; q?: string; lote?: string }> }) {
@@ -100,20 +102,13 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
   })) : [];
   const title = listView ? LIST_VIEWS[listView].label : view === "home" ? "Camisas" : TOOLS[view as keyof typeof TOOLS].label;
   return <div className="space-y-4">
-    <header>
-      {view !== "home" && <Link href={adminHref()} className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm text-purple-200"><ArrowLeft className="h-4 w-4" />Voltar às camisas</Link>}
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-purple-200"><Shirt className="h-5 w-5" /></span>
-        <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-widest text-purple-300">Camisas VPA · {COMMUNITY_INFO[community].shortLabel}</p>
-          <h1 className="text-2xl font-black">{title}</h1></div>
-      </div>
-      <p className="mt-2 text-xs text-white/50">{view === "home" ? `${groups.length} pessoas · ${orders.reduce((sum, o) => sum + o.quantity, 0)} peças. Escolha o que deseja consultar.` : listView ? LIST_VIEWS[listView].description + ". Toque na pessoa para ver e gerenciar o pedido." : TOOLS[view as keyof typeof TOOLS].description}</p>
-    </header>
+    <PageHeader eyebrow={`Camisas VPA · ${COMMUNITY_INFO[community].shortLabel}`} title={title} backHref={view === "home" ? undefined : adminHref()} backLabel="Voltar às camisas"
+      description={view === "home" ? `${groups.length} pessoas · ${orders.reduce((sum, o) => sum + o.quantity, 0)} peças. Escolha o que deseja consultar.` : listView ? LIST_VIEWS[listView].description + ". Toque na pessoa para ver e gerenciar o pedido." : TOOLS[view as keyof typeof TOOLS].description} />
 
     {view !== "finance" && <nav aria-label="Lote das camisas" className="flex gap-2">
       {Array.from({ length: SHIRT_BATCH }, (_, index) => SHIRT_BATCH - index).map((number) => {
         const query = [view === "home" ? "" : `view=${view}`, number === SHIRT_BATCH ? "" : `lote=${number}`].filter(Boolean).join("&");
-        return <Link key={number} href={query ? `/admin/camisas?${query}` : "/admin/camisas"} aria-current={number === batch ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-bold ${number === batch ? "bg-purple-500 text-white" : "bg-white/5 text-white/65 hover:bg-white/10"}`}>
+        return <Link key={number} href={query ? `/admin/camisas?${query}` : "/admin/camisas"} aria-current={number === batch ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-bold ${number === batch ? "bg-[#c6f432] text-[#1b0b47]" : "bg-[#1b0b47] text-white/70"}`}>
           Lote {number}{number === SHIRT_BATCH ? " (atual)" : ""}
         </Link>;
       })}
@@ -123,47 +118,46 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
       {(Object.entries(LIST_VIEWS) as [ShirtListView, typeof LIST_VIEWS[ShirtListView]][]).map(([key, config]) => {
         const Icon = config.icon;
         const count = groups.filter((g) => shirtGroupMatchesView(g, key)).length;
-        const green = key === "paid" || key === "delivered";
-        return <Link key={key} href={adminHref(`view=${key}`)} className={`flex min-h-28 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center transition hover:bg-white/10 ${green ? "border-emerald-300/20 bg-emerald-500/[0.08] text-emerald-200" : "border-white/10 bg-white/[0.035] text-purple-200"}`}>
-          <Icon className="h-6 w-6" /><span className="text-xl font-black">{count}</span><span className="text-xs font-semibold">{config.label}</span>
+        return <Link key={key} href={adminHref(`view=${key}`)} className={`mz-bloco ${LIST_COLORS[key]} flex min-h-28 min-w-0 flex-col items-center justify-center gap-1 p-2 text-center active:scale-[0.98]`}>
+          <Icon className="h-5 w-5" /><span className="mz-titulo text-3xl">{count}</span><span className="text-xs font-extrabold">{config.label}</span>
         </Link>;
       })}
-      {Object.entries(TOOLS).map(([key, config]) => <Link key={key} href={adminHref(`view=${key}`)} className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] p-2 text-center text-purple-200 hover:bg-white/10"><config.icon className="h-6 w-6" /><span className="text-xs font-semibold">{config.label}</span></Link>)}
+      {Object.entries(TOOLS).map(([key, config]) => <Link key={key} href={adminHref(`view=${key}`)} className="mz-bloco mz-escuro flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 p-2 text-center active:scale-[0.98]"><config.icon className="h-6 w-6 text-[#c6f432]" /><span className="text-xs font-extrabold">{config.label}</span></Link>)}
     </nav>}
 
     {view === "finance" && <section className="space-y-4">
-    <div className="flex items-center justify-between gap-3"><div><h2 className="font-black text-white">Caixa das camisas</h2><p className="mt-1 text-xs text-white/45">Valores exclusivos desta coleção.</p></div><span className="rounded-full bg-purple-400/10 px-3 py-1.5 text-[10px] font-black uppercase text-purple-200">Caixa separado</span></div>
+    <div className="flex items-center justify-between gap-3"><div><h2 className="mz-titulo text-2xl text-white">Caixa das camisas</h2><p className="mt-1 text-xs text-white/45">Valores exclusivos desta coleção.</p></div><span className="rounded-full bg-purple-400/10 px-3 py-1.5 text-[10px] font-black uppercase text-purple-200">Caixa separado</span></div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {[["Valor dos pedidos", totalOrdered.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })],
         ["Já recebido", totalReceived.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })],
         ["No caixa agora", shirtCashTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })],
-        ["Falta receber", (totalOrdered - totalReceived).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })]].map(([label, value]) =>
-        <div key={label} className="min-w-0 rounded-xl border border-white/10 bg-white/5 p-3"><p className="truncate text-xl font-black sm:text-2xl">{value}</p><p className="text-xs text-white/55">{label}</p></div>)}
+        ["Falta receber", (totalOrdered - totalReceived).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })]].map(([label, value], index) =>
+        <div key={label} className={`mz-bloco ${["mz-azul", "mz-amarelo", "mz-lima", "mz-coral"][index]} min-w-0 p-3`}><p className="mz-titulo truncate text-2xl">{value}</p><p className="text-xs font-extrabold">{label}</p></div>)}
     </div>
-    <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5"><div className="flex items-center gap-2"><CircleDollarSign className="h-5 w-5 text-purple-300" /><div><h3 className="font-black text-white">Nova movimentação manual</h3><p className="text-xs text-white/45">Registre uma entrada, como a parte paga pelo Vidal, ou uma saída deste caixa.</p></div></div>
+    <div className="mz-bloco mz-escuro p-4 sm:p-5"><div className="flex items-center gap-2"><CircleDollarSign className="h-5 w-5 text-purple-300" /><div><h3 className="font-black text-white">Nova movimentação manual</h3><p className="text-xs text-white/45">Registre uma entrada, como a parte paga pelo Vidal, ou uma saída deste caixa.</p></div></div>
       <ActionForm action={addManualShirtFinanceTransaction} successMessage="Movimentação das camisas registrada!" resetOnSuccess className="mt-4 grid gap-3 sm:grid-cols-2">
         <FormSelect label="Tipo" icon={ArrowLeftRight} name="transactionType"><option value="income">Entrada</option><option value="expense">Saída</option></FormSelect>
         <FormSelect label="Pessoa" icon={User} optional name="profileId" defaultValue=""><option value="">Sem pessoa vinculada</option>{shirtProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</FormSelect>
         <FormField label="Valor" icon={CircleDollarSign} name="amount" inputMode="decimal" required placeholder="0,00" />
         <FormField label="Data" icon={CalendarDays} type="date" name="transactionDate" defaultValue={today} required />
         <div className="sm:col-span-2"><FormField label="Descrição" icon={FileText} name="description" maxLength={160} required placeholder="Ex.: Vidal pagou parte das camisas" /></div>
-        <button type="submit" className="min-h-11 rounded-xl bg-purple-500 px-4 text-sm font-black text-white transition hover:bg-purple-400 sm:col-span-2">Registrar movimentação</button>
+        <button type="submit" className="min-h-11 rounded-2xl bg-[#c6f432] px-4 text-sm font-black text-[#1b0b47] sm:col-span-2">Registrar movimentação</button>
       </ActionForm>
     </div>
-    <details className="rounded-2xl border border-purple-300/15 bg-purple-500/[0.04] p-4">
+    <details className="mz-bloco mz-escuro p-4">
       <summary className="cursor-pointer font-bold text-purple-100">Extrato exclusivo das camisas ({activeShirtTransactions.length})</summary>
       <div className="mt-3 divide-y divide-white/10">{shirtTransactions.length ? shirtTransactions.slice(0, 80).map((transaction) => <div key={transaction.id} className={`flex items-center gap-3 py-3 ${transaction.voided_at ? "opacity-40" : ""}`}><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${transaction.transaction_type === "income" ? "bg-emerald-400/10 text-emerald-300" : "bg-red-400/10 text-red-300"}`}>{transaction.transaction_type === "income" ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-white">{transaction.profiles?.full_name ?? "Caixa das camisas"}</p><p className="mt-0.5 text-xs text-white/45">{transaction.description} · {new Date(`${transaction.transaction_date}T12:00:00`).toLocaleDateString("pt-BR")}{transaction.payment_stage === "manual" ? " · Manual" : ""}{transaction.voided_at ? " · Estornado" : ""}</p></div><strong className={`shrink-0 ${transaction.transaction_type === "income" ? "text-emerald-300" : "text-red-300"}`}>{transaction.transaction_type === "income" ? "+" : "−"}{Number(transaction.amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>{!transaction.voided_at && transaction.payment_stage === "manual" && <ActionForm action={voidManualShirtFinanceTransaction} successMessage="Movimentação estornada."><input type="hidden" name="transactionId" value={transaction.id} /><button type="submit" title="Estornar movimentação" className="grid h-8 w-8 place-items-center rounded-full text-white/30 hover:bg-red-400/10 hover:text-red-300"><X className="h-3.5 w-3.5" /></button></ActionForm>}</div>) : <p className="py-4 text-center text-sm text-white/40">Nenhuma movimentação de camisa registrada.</p>}</div>
     </details>
 
     </section>}
     {view === "production" && <section>
-    <details open className="rounded-2xl border border-white/10 p-4">
+    <details open className="mz-bloco mz-escuro p-4">
       <summary className="cursor-pointer font-bold">Resumo para produção</summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">{(["tank", "sleeve"] as ShirtModel[]).flatMap((model) =>
         (Object.keys(SHIRT_FITS) as ShirtFit[]).map((fit) => {
           const items = orders.filter((o) => o.model === model && o.fit === fit);
           if (!items.length) return null;
-          return <div key={model + fit} className="rounded-xl bg-white/5 p-3"><p className="font-bold">{SHIRT_MODELS[model].label} · {SHIRT_FITS[fit]}</p>
+          return <div key={model + fit} className="rounded-2xl bg-white/10 p-3"><p className="font-bold text-[#c6f432]">{SHIRT_MODELS[model].label} · {SHIRT_FITS[fit]}</p>
             <div className="mt-2 flex flex-wrap gap-3">{SHIRT_SIZES.map((size) => <span key={size} className="text-sm text-white/65">{size}: {items.filter((o) => o.size === size).reduce((n, o) => n + o.quantity, 0)}</span>)}</div></div>;
         }))}</div>
     </details>
@@ -179,7 +173,7 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
           <input type="search" name="q" defaultValue={params.q ?? ""} placeholder="Buscar pessoa..." className="field pl-9" />
         </label>
-        <button type="submit" aria-label="Buscar pedido" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 transition hover:bg-white/10"><Search className="h-4 w-4" /></button>
+        <button type="submit" aria-label="Buscar pedido" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#c6f432] text-[#1b0b47]"><Search className="h-4 w-4" /></button>
       </form>
       <p className="text-xs text-white/45">{selected.length} {selected.length === 1 ? "pessoa" : "pessoas"} · Peças da mesma pessoa ficam juntas.</p>
       <div className="grid items-start gap-2 lg:grid-cols-2">{selected.map((group) => {
@@ -188,7 +182,7 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
           const groupReceived = group.items.reduce((sum, order) => sum + (order.paid ? shirtOrderTotal(order) : order.half_paid ? shirtOrderTotal(order) / 2 : 0), 0);
 
           const allDelivered = group.items.every((o) => o.fulfillment_status === "delivered");
-          return <details key={group.profileId} className={`group min-w-0 self-start overflow-hidden rounded-2xl border ${group.payment === "paid" || allDelivered ? "border-emerald-300/25 bg-emerald-500/[0.06]" : "border-white/10 bg-white/[0.035]"}`}>
+          return <details key={group.profileId} className={`mz-bloco mz-escuro group min-w-0 self-start border-l-[6px] ${group.payment === "paid" || allDelivered ? "border-[#c6f432]" : group.payment === "pending" ? "border-[#ff6b78]" : "border-[#ffd23f]"}`}>
             <summary className="flex cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden">
               <Avatar src={person?.avatar_url} name={person?.full_name ?? "Atleta"} />
               <div className="min-w-0 flex-1">
@@ -220,7 +214,7 @@ export default async function AdminCamisasPage({ searchParams }: { searchParams:
           </details>;
 
       })}</div>
-      {!selected.length && <p className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-sm text-white/50">Nenhum pedido nesta lista{query ? " com esse nome" : ""}.</p>}
+      {!selected.length && <p className="mz-bloco mz-escuro p-6 text-center text-sm font-semibold text-white/70">Nenhum pedido nesta lista{query ? " com esse nome" : ""}.</p>}
     </section>}
   </div>;
 }
